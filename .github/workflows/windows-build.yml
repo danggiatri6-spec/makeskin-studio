@@ -45,3 +45,50 @@ jobs:
 
       - name: Run tests
         run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Package portable Windows x64 ZIP
+        shell: pwsh
+        run: |
+          $exe = "build/Release/MakeSkinStudio.exe"
+          if (!(Test-Path $exe)) {
+            throw "Expected Release executable was not produced: $exe"
+          }
+
+          $stage = "package/MakeSkinStudio-Windows-x64"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item $exe "$stage/MakeSkinStudio.exe"
+
+          $assetSource = "build/Release/assets/makehuman"
+          if (Test-Path $assetSource) {
+            Copy-Item $assetSource "$stage/assets/makehuman" -Recurse -Force
+          } else {
+            Write-Warning "Bundled MakeHuman assets were not found; the application may need to download or locate assets separately."
+          }
+
+          $windeployqt = Get-Command windeployqt -ErrorAction SilentlyContinue
+          if (!$windeployqt) {
+            throw "windeployqt was not found on PATH after installing Qt."
+          }
+          & $windeployqt.Source --release --compiler-runtime --no-translations "$stage/MakeSkinStudio.exe"
+          if ($LASTEXITCODE -ne 0) {
+            throw "windeployqt failed with exit code $LASTEXITCODE"
+          }
+
+          @(
+            "MakeSkin Studio - Windows x64 portable package"
+            ""
+            "Run MakeSkinStudio.exe. Qt runtime libraries and platform plugins are bundled."
+            "This package does not require Qt or CMake to be installed separately."
+            ""
+            "If MakeHuman assets are not present, use the in-app asset browser/download workflow."
+          ) | Set-Content "$stage/README.txt" -Encoding UTF8
+
+          Compress-Archive -Path "$stage/*" -DestinationPath "package/MakeSkinStudio-Windows-x64.zip" -Force
+
+      - name: Upload Windows x64 portable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: MakeSkinStudio-Windows-x64
+          path: package/MakeSkinStudio-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30
