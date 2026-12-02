@@ -5,7 +5,13 @@
 #include <QResizeEvent>
 #include <QWheelEvent>
 #include <QFrame>
+#include <QVariant>
 #include <QtMath>
+
+namespace {
+constexpr int OriginalScaleData = 0;
+constexpr int OriginalPositionData = 1;
+}
 
 UVEditor::UVEditor(QWidget *parent)
     : QGraphicsView(parent), m_scene(new QGraphicsScene(this))
@@ -14,21 +20,20 @@ UVEditor::UVEditor(QWidget *parent)
     setBackgroundBrush(QColor(38, 42, 48));
     setRenderHint(QPainter::Antialiasing);
     setRenderHint(QPainter::SmoothPixmapTransform);
-    setDragMode(QGraphicsView::NoDrag); // Let movable photo items receive mouse drags.
+    setDragMode(QGraphicsView::NoDrag);
     setTransformationAnchor(QGraphicsView::AnchorUnderMouse);
     setResizeAnchor(QGraphicsView::AnchorViewCenter);
     setFrameShape(QFrame::StyledPanel);
-
-    // Rebuild the composite whenever a layer is moved or otherwise changes.
     connect(m_scene, &QGraphicsScene::changed, this,
             [this](const QList<QRectF> &) { updateComposite(); });
+    connect(m_scene, &QGraphicsScene::selectionChanged,
+            this, &UVEditor::emitSelectedLayerChanged);
 }
 
 bool UVEditor::setBaseTexture(const QString &path)
 {
     QImage image(path);
     if (image.isNull()) return false;
-
     m_baseImage = image.convertToFormat(QImage::Format_ARGB32);
     m_scene->clear();
     m_photoLayers.clear();
@@ -37,6 +42,7 @@ bool UVEditor::setBaseTexture(const QString &path)
     m_scene->setSceneRect(m_baseItem->boundingRect());
     m_zoom = 1.0;
     fitInView(m_scene->sceneRect(), Qt::KeepAspectRatio);
+    emitSelectedLayerChanged();
     updateComposite();
     return true;
 }
@@ -46,20 +52,83 @@ bool UVEditor::addPhotoLayer(const QString &path)
     if (m_baseImage.isNull()) return false;
     QImage image(path);
     if (image.isNull()) return false;
-
     auto *item = m_scene->addPixmap(QPixmap::fromImage(image));
     item->setZValue(10 + m_photoLayers.size());
     item->setOpacity(0.85);
     item->setFlag(QGraphicsItem::ItemIsSelectable, true);
     item->setFlag(QGraphicsItem::ItemIsMovable, true);
-    item->setToolTip("Photo layer — drag to position.");
+    item->setTransformOriginPoint(item->boundingRect().center());
+    item->setToolTip("Photo layer — drag to move; use layer controls to scale, rotate and adjust opacity.");
     const qreal factor = qMin(1.0, 0.45 * m_baseImage.width() / qMax(1, image.width()));
+    const QPointF initialPos((m_baseImage.width() - image.width() * factor) / 2.0,
+                             (m_baseImage.height() - image.height() * factor) / 2.0);
     item->setScale(factor);
-    item->setPos((m_baseImage.width() - image.width() * factor) / 2.0,
-                 (m_baseImage.height() - image.height() * factor) / 2.0);
+    item->setPos(initialPos);
+    item->setData(OriginalScaleData, factor);
+    item->setData(OriginalPositionData, initialPos);
     m_photoLayers.append(item);
+    m_scene->clearSelection();
+    item->setSelected(true);
+    emitSelectedLayerChanged();
     updateComposite();
     return true;
+}
+
+QGraphicsPixmapItem *UVEditor::selectedPhotoLayer() const
+{
+    const auto selected = m_scene->selectedItems();
+    for (QGraphicsItem *item : selected) {
+        auto *pixmapItem = qgraphicsitem_cast<QGraphicsPixmapItem *>(item);
+        if (m_photoLayers.contains(pixmapItem)) return pixmapItem;
+    }
+    return nullptr;
+}
+
+bool UVEditor::hasSelectedPhotoLayer() const { return selectedPhotoLayer() != nullptr; }
+
+qreal UVEditor::selectedLayerScalePercent() const
+{
+    const auto *item = selectedPhotoLayer();
+    if (!item) return 100.0;
+    const qreal original = item->data(OriginalScaleData).toReal();
+    return original > 0.0 ? item->scale() / original * 100.0 : 100.0;
+}
+
+qreal UVEditor::selectedLayerRotation() const
+{
+    const auto *item = selectedPhotoLayer();
+    return item ? item->rotation() : 0.0;
+}
+
+int UVEditor::selectedLayerOpacityPercent() const
+{
+    const auto *item = selectedPhotoLayer();
+    return item ? qRound(item->opacity() * 100.0) : 100;
+}
+
+void UVEditor::setSelectedLayerTransform(qreal scalePercent, qreal rotationDegrees, int opacityPercent)
+{
+    auto *item = selectedPhotoLayer();
+    if (!item) return;
+    const qreal original = item->data(OriginalScaleData).toReal();
+    if (original > 0.0)
+        item->setScale(original * qBound(1.0, scalePercent, 500.0) / 100.0);
+    item->setRotation(qBound(-180.0, rotationDegrees, 180.0));
+    item->setOpacity(qBound(0, opacityPercent, 100) / 100.0);
+    emitSelectedLayerChanged();
+    updateComposite();
+}
+
+void UVEditor::resetSelectedPhotoLayer()
+{
+    auto *item = selectedPhotoLayer();
+    if (!item) return;
+    item->setScale(item->data(OriginalScaleData).toReal());
+    item->setRotation(0.0);
+    item->setOpacity(0.85);
+    item->setPos(item->data(OriginalPositionData).toPointF());
+    emitSelectedLayerChanged();
+    updateComposite();
 }
 
 QImage UVEditor::compositeImage() const
@@ -73,8 +142,7 @@ QImage UVEditor::compositeImage() const
     for (const auto *item : m_photoLayers) {
         painter.save();
         painter.setOpacity(item->opacity());
-        painter.translate(item->pos());
-        painter.scale(item->scale(), item->scale());
+        painter.setWorldTransform(item->sceneTransform());
         painter.drawPixmap(QPointF(0, 0), item->pixmap());
         painter.restore();
     }
@@ -82,9 +150,12 @@ QImage UVEditor::compositeImage() const
     return result;
 }
 
-void UVEditor::updateComposite()
+void UVEditor::updateComposite() { emit compositeChanged(compositeImage()); }
+
+void UVEditor::emitSelectedLayerChanged()
 {
-    emit compositeChanged(compositeImage());
+    emit selectedLayerChanged(hasSelectedPhotoLayer(), selectedLayerScalePercent(),
+                              selectedLayerRotation(), selectedLayerOpacityPercent());
 }
 
 void UVEditor::wheelEvent(QWheelEvent *event)
