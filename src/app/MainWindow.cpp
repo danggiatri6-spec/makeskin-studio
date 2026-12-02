@@ -137,6 +137,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     connect(loadMorph, &QPushButton::clicked, this, &MainWindow::loadMorphTarget);
     connect(m_morphWeight, &QSlider::valueChanged, this, [this](int value) {
         m_preview3D->setMorphWeight(float(value) / 100.0f);
+        if (m_preview3D->morphTargetName().isEmpty())
+            m_morphTargetLabel->setText("No shape target loaded");
+        else
+            m_morphTargetLabel->setText(m_preview3D->morphTargetName() + QString(" (%1%)").arg(value));
     });
     statusBar()->showMessage("Ready — load a UV base texture.");
 
@@ -570,15 +574,10 @@ void MainWindow::loadMorphTarget()
 
     m_morphWeight->setValue(0);
     m_morphWeight->setEnabled(true);
-    QString label = QFileInfo(path).completeBaseName();
-    m_morphTargetLabel->setText(label + " (0%)");
+    m_morphTargetLabel->setText(QFileInfo(path).completeBaseName() + " (0%)");
     statusBar()->showMessage(
         "Morph target loaded. Adjust Amount to deform the 3D mesh; target topology must match exactly.",
         7000);
-    connect(m_morphWeight, &QSlider::valueChanged, m_morphTargetLabel,
-            [this, label](int value) {
-                m_morphTargetLabel->setText(label + QString(" (%1%)").arg(value));
-            });
 }
 
 void MainWindow::loadMakeHumanProxy()
