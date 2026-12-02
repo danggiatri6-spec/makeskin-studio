@@ -42,3 +42,14 @@ The initial preset fixes age to young and weight to average, with a male/female 
 - If an OBJ lacks a basemesh header, the app still cannot prove vertex-order identity. Only use the official matching hm08 base mesh.
 - .target.gz, macro interpolation beyond this fixed preset, proxy .ptarget, rigging and corrective shapes are not implemented.
 - This is body muscularity / volume. Surface muscle definition and lighting remain separate future material/shader work.
+
+## Next regional-control candidates (audited, not bundled yet)
+
+The upstream MakeHuman torso target directory also contains localized muscle modifiers, all with CC0 notices and hm08 headers:
+
+| Region candidate | Upstream target pair | Sparse rows per target |
+|---|---|---:|
+| Back / latissimus area | torso-muscle-dorsi-decr.target / torso-muscle-dorsi-incr.target | 868 / 868 |
+| Chest / pectoral area | torso-muscle-pectoral-decr.target / torso-muscle-pectoral-incr.target | 470 / 863 |
+
+These are suitable candidates for the next phase of independent regional sliders. They must be combined additively with the global muscularity macro only after the runtime supports multiple simultaneous morph channels and the combinations have been visually checked for deformation conflicts. Arms/legs targets require a separate audit before inclusion.
