@@ -3,7 +3,7 @@
 This folder is populated by `tools/Download-MakeHumanAssets.ps1`.
 
 Initial included categories:
-- MakeHuman base mesh (OBJ)
+- MakeHuman legacy base OBJ reference mesh (topology compatibility not yet confirmed)
 - System skins
 - Natural female skin pack
 - Natural male skin pack
@@ -12,6 +12,8 @@ Initial included categories:
 - CC0 asset license copy
 
 The initial official asset packs are published as CC0 by MakeHuman Community. Do not add community assets to this bundle without checking their individual license. In particular, some MakeHuman packs are CC-BY rather than CC0.
+
+The legacy base OBJ is included only as a reference: its header says hm08, while the adjacent base.mhclo metadata says alpha_7. Do not treat this as a verified production mesh until a matching proxy/topology is audited.
 
 The asset archives are not committed into this source repository because the three selected archives total approximately 438 MB. The packaging script downloads and stages them locally so a portable application distribution can include them under `assets/makehuman`.
 
