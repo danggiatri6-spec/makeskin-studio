@@ -10,7 +10,7 @@ A split workspace with a 2D UV editor on one side and a real-time 3D avatar prev
 
 - Qt 6 desktop application and CMake build.
 - Side-by-side 2D UV workspace and OpenGL 3.3 3D OBJ mesh preview.
-- Base UV texture loading and movable photo overlay.
+- Base UV texture loading and non-destructive photo overlays with move, scale, rotate and opacity controls; transforms are included in the UV composite and live 3D preview.
 - Native C++ MHMAT text parser/writer baseline, preserving comments, entry order, repeated keys and unknown keys.
 - File > Open MHMAT Material: parse common material fields and load its referenced diffuse/Base Color texture into the UV editor when the relative file exists.
 - File > Export Combined Skin + MHMAT: export the current 2D composite as a PNG atlas and write a matching MHMAT file with a relative diffuseTexture reference.
@@ -84,7 +84,7 @@ Configure with the Qt installation path:
 - MakeHuman Assets > Inspect MakeHuman Base Mesh: inspect OBJ geometry counts.
 
 See [MakeHuman Asset Integration Audit](docs/research/MAKEHUMAN_ASSET_INTEGRATION_AUDIT.md) for license scope, asset pack contents and model compatibility findings.
-- Drag a photo layer to reposition it.
+- Select a photo layer by clicking it; drag to move it. Use the Photo layer controls to scale (1–500%), rotate (-180° to 180°), adjust opacity (0–100%) or reset its original transform.
 - Mouse wheel zooms the UV canvas.
 
 ## Upstream code reuse and licensing
