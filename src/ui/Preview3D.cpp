@@ -70,6 +70,7 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
     }
 
     QVector<QVector3D> positions, normals;
+    QString meshBaseMesh;
     QVector<QVector2D> texcoords;
     QVector<Vertex> vertices;
     QVector<quint32> indices;
@@ -106,7 +107,13 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
 
     while (!file.atEnd()) {
         const QByteArray raw = file.readLine().trimmed();
-        if (raw.isEmpty() || raw.startsWith('#')) continue;
+        if (raw.isEmpty()) continue;
+        if (raw.startsWith('#')) {
+            const QList<QByteArray> comment = raw.simplified().split(' ');
+            if (comment.size() >= 3 && comment[1].compare("basemesh", Qt::CaseInsensitive) == 0)
+                meshBaseMesh = QString::fromLatin1(comment[2]);
+            continue;
+        }
         const QList<QByteArray> values = raw.simplified().split(' ');
         if (values.isEmpty()) continue;
 
@@ -177,6 +184,7 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
     m_morphTargetName.clear();
     m_morphWeight = 0.0f;
     m_meshName = QFileInfo(path).fileName();
+    m_meshBaseMesh = meshBaseMesh;
 
     if (m_glReady) {
         makeCurrent();
@@ -201,6 +209,12 @@ bool Preview3D::loadMorphTarget(const QString &path, QString *error)
     }
     if (m_sourcePositions.isEmpty() || m_baseVertices.isEmpty()) {
         if (error) *error = "Load the matching base OBJ mesh before loading a morph target.";
+        return false;
+    }
+    if (!document.baseMesh().empty() && !m_meshBaseMesh.isEmpty() &&
+        QString::fromStdString(document.baseMesh()).compare(m_meshBaseMesh, Qt::CaseInsensitive) != 0) {
+        if (error) *error = QString("Morph target basemesh is %1, but the loaded OBJ declares %2.")
+            .arg(QString::fromStdString(document.baseMesh()), m_meshBaseMesh);
         return false;
     }
     if (document.maximumVertexIndex() >= m_sourcePositions.size()) {
