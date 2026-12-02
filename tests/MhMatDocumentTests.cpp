@@ -35,11 +35,16 @@ int main()
     require(document.serialize() == source, "comments, blank lines and ordering round-trip");
 
     document.setValue("diffuseColor", "0.9 0.7 0.6");
-    require(document.value("DIFFUSECOLOR") == "0.9 0.7 0.6", "setValue updates existing key");
+    require(document.value("DIFFUSECOLOR") == "0.9 0.7 0.6", "setValue updates last occurrence");
     document.setValue("roughness", "0.65");
     require(document.value("roughness") == "0.65", "setValue adds new key");
     document.remove("normalTexture");
     require(document.values("normaltexture").empty(), "remove deletes matching key");
+
+    require(makeskin::MhMatDocument::resolveTexturePath(
+                "materials/skin.mhmat", "textures/skin.png") ==
+            "materials/textures/skin.png",
+            "resolves relative texture path");
 
     require(!document.parse("missingValue\n", &error), "malformed line rejected");
     require(!error.empty(), "parse error explains malformed line");
