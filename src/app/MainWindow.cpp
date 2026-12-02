@@ -177,12 +177,12 @@ void MainWindow::openMaterialFile()
         const QString texturePath = QString::fromStdString(resolved);
         if (QFileInfo::exists(texturePath)) {
             if (m_uvEditor->setBaseTexture(texturePath)) {
-                summary += "\\n\\nBase Color texture loaded into the UV editor.";
+                summary += "\n\\nBase Color texture loaded into the UV editor.";
             } else {
-                summary += "\\n\\nBase Color texture exists but could not be decoded.";
+                summary += "\n\\nBase Color texture exists but could not be decoded.";
             }
         } else {
-            summary += "\\n\\nBase Color texture file was not found: " + texturePath;
+            summary += "\n\\nBase Color texture file was not found: " + texturePath;
         }
     }
 
@@ -336,10 +336,10 @@ void MainWindow::loadMakeHumanProxy()
         return;
     }
 
-    QString report = "Proxy: " + proxyInfo.fileName() +
-                     "\\nMesh: " + QFileInfo(objPath).fileName();
+    QString report = "Proxy: " + QFileInfo(path).fileName() +
+                     "\nMesh: " + QFileInfo(objPath).fileName();
     if (!proxy.baseMesh().empty())
-        report += "\\nDeclared basemesh: " + QString::fromStdString(proxy.baseMesh());
+        report += "\nDeclared basemesh: " + QString::fromStdString(proxy.baseMesh());
 
     if (!proxy.materialFile().empty()) {
         const QString materialPath = QString::fromStdString(
@@ -355,21 +355,21 @@ void MainWindow::loadMakeHumanProxy()
                     makeskin::MhMatDocument::resolveTexturePath(
                         materialPath.toStdString(), diffuse));
                 if (QFileInfo::exists(texturePath) && m_uvEditor->setBaseTexture(texturePath))
-                    report += "\\nSkin texture loaded: " + QFileInfo(texturePath).fileName();
+                    report += "\nSkin texture loaded: " + QFileInfo(texturePath).fileName();
                 else
-                    report += "\\nMaterial texture could not be loaded: " + texturePath;
+                    report += "\nMaterial texture could not be loaded: " + texturePath;
             }
         } else {
-            report += "\\nMaterial file missing or unreadable: " + materialPath;
+            report += "\nMaterial file missing or unreadable: " + materialPath;
         }
     } else {
-        report += "\\nNo material entry; choose a skin separately from MakeHuman Assets.";
+        report += "\nNo material entry; choose a skin separately from MakeHuman Assets.";
     }
 
     if (proxy.hasFittingData())
-        report += "\\nProxy fitting metadata detected (not applied to this static preview).";
+        report += "\nProxy fitting metadata detected (not applied to this static preview).";
     QMessageBox::information(this, "MakeHuman Proxy Loaded", report +
-        "\\n\\nNote: this loads the proxy's static OBJ for visual preview. "
+        "\n\\nNote: this loads the proxy's static OBJ for visual preview. "
         "It does not yet apply MakeHuman's vertex-fitting weights or rigging.");
-    statusBar()->showMessage("MakeHuman proxy preview loaded: " + proxyInfo.fileName(), 6000);
+    statusBar()->showMessage("MakeHuman proxy preview loaded: " + QFileInfo(path).fileName(), 6000);
 }
