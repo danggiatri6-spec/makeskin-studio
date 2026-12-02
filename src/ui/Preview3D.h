@@ -24,6 +24,7 @@ public:
 
     bool loadObjMesh(const QString &path, QString *error = nullptr);
     bool loadMorphTarget(const QString &path, QString *error = nullptr);
+    bool loadMuscleTargetPair(const QString &lowPath, const QString &highPath, const QString &label, QString *error = nullptr);
     void setMorphWeight(float weight);
     QString morphTargetName() const { return m_morphTargetName; }
     bool hasMesh() const { return !m_vertices.isEmpty(); }
@@ -56,6 +57,9 @@ private:
     QVector<Vertex> m_baseVertices;
     QVector<QVector3D> m_sourcePositions;
     QHash<int, QVector3D> m_morphDeltas;
+    QHash<int, QVector3D> m_muscleLowDeltas;
+    QHash<int, QVector3D> m_muscleHighDeltas;
+    bool m_hasMusclePair = false;
     QString m_morphTargetName;
     float m_morphWeight = 0.0f;
     QVector<quint32> m_indices;
