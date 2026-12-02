@@ -617,6 +617,14 @@ void MainWindow::loadMusclePreset()
     const QString chestHigh = QDir(root).filePath("regions/chest/increase.target");
     const QString backLow = QDir(root).filePath("regions/back/decrease.target");
     const QString backHigh = QDir(root).filePath("regions/back/increase.target");
+    const QStringList requiredTargets = {lowPath, highPath, chestLow, chestHigh, backLow, backHigh};
+    for (const QString &targetPath : requiredTargets) {
+        if (!QFileInfo::exists(targetPath)) {
+            QMessageBox::warning(this, "Muscle Preset Assets Missing",
+                "A required MakeHuman target file is missing:\\n" + targetPath);
+            return;
+        }
+    }
 
     if (!m_preview3D->loadMuscleTargetPair(lowPath, highPath, label, &error) ||
         !m_preview3D->loadMorphTargetPair("chest", chestLow, chestHigh, "Chest", &error) ||
