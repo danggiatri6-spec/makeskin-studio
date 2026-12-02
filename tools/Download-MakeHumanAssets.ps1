@@ -64,6 +64,73 @@ $manifest = [pscustomobject]@{
     licenseFile="CC0-LICENSE.txt"; packs=$packResults
 }
 $manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $InstallRoot "download-manifest.json") -Encoding UTF8
+
+# Build a discoverable catalog without flattening or modifying the source assets.
+function Get-MhMatValue([string]$Path, [string]$Key) {
+    $line = Get-Content -LiteralPath $Path | Where-Object {
+        $_ -match ("^\\s*" + [regex]::Escape($Key) + "\\s+(.+?)\\s*$")
+    } | Select-Object -Last 1
+    if ($null -eq $line) { return "" }
+    if ($line -match ("^\\s*" + [regex]::Escape($Key) + "\\s+(.+?)\\s*$")) {
+        return $Matches[1].Trim()
+    }
+    return ""
+}
+function Get-AssetRelativePath([string]$Path) {
+    return [IO.Path]::GetRelativePath($InstallRoot, $Path).Replace("\\", "/")
+}
+
+$skinEntries = @()
+$proxyEntries = @()
+foreach ($packRoot in (Get-ChildItem -LiteralPath $PacksRoot -Directory -ErrorAction SilentlyContinue)) {
+    $mhmatFiles = @(Get-ChildItem -LiteralPath $packRoot.FullName -File -Filter "*.mhmat" -Recurse)
+    foreach ($materialFile in $mhmatFiles) {
+        $diffuse = Get-MhMatValue -Path $materialFile.FullName -Key "diffuseTexture"
+        if ([string]::IsNullOrWhiteSpace($diffuse)) { continue }
+        $texturePath = Join-Path $materialFile.DirectoryName ($diffuse.Replace("/", [IO.Path]::DirectorySeparatorChar))
+        $skinEntries += [pscustomobject]@{
+            id = (Get-AssetRelativePath $materialFile.FullName)
+            name = [IO.Path]::GetFileNameWithoutExtension($materialFile.Name)
+            packId = $packRoot.Name
+            materialPath = (Get-AssetRelativePath $materialFile.FullName)
+            diffuseTexture = $diffuse
+            texturePath = if (Test-Path -LiteralPath $texturePath) { Get-AssetRelativePath $texturePath } else { "" }
+            textureExists = (Test-Path -LiteralPath $texturePath)
+            license = "CC0-1.0"
+            uvCompatibility = "unverified"
+        }
+    }
+
+    $proxyFiles = @(Get-ChildItem -LiteralPath $packRoot.FullName -File -Filter "*.proxy" -Recurse)
+    foreach ($proxyFile in $proxyFiles) {
+        $obj = Get-MhMatValue -Path $proxyFile.FullName -Key "obj_file"
+        $material = Get-MhMatValue -Path $proxyFile.FullName -Key "material"
+        $baseMesh = Get-MhMatValue -Path $proxyFile.FullName -Key "basemesh"
+        $objPath = if ($obj) { Join-Path $proxyFile.DirectoryName $obj } else { "" }
+        if ($objPath -and -not (Test-Path -LiteralPath $objPath) -and [IO.Path]::GetExtension($objPath) -eq "") {
+            $objPath += ".obj"
+        }
+        $materialPath = if ($material) { Join-Path $proxyFile.DirectoryName $material } else { "" }
+        $proxyEntries += [pscustomobject]@{
+            id = (Get-AssetRelativePath $proxyFile.FullName)
+            name = [IO.Path]::GetFileNameWithoutExtension($proxyFile.Name)
+            packId = $packRoot.Name
+            proxyPath = (Get-AssetRelativePath $proxyFile.FullName)
+            objFile = $obj
+            objPath = if ($objPath -and (Test-Path -LiteralPath $objPath)) { Get-AssetRelativePath $objPath } else { "" }
+            materialFile = $material
+            materialPath = if ($materialPath -and (Test-Path -LiteralPath $materialPath)) { Get-AssetRelativePath $materialPath } else { "" }
+            basemesh = $baseMesh
+            license = "CC0-1.0"
+            compatibility = "unverified"
+        }
+    }
+}
+[pscustomobject]@{ catalogVersion=1; generatedUtc=[DateTime]::UtcNow.ToString("o"); assetLicense="CC0-1.0"; entries=$skinEntries } |
+    ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $InstallRoot "skin-catalog.json") -Encoding UTF8
+[pscustomobject]@{ catalogVersion=1; generatedUtc=[DateTime]::UtcNow.ToString("o"); assetLicense="CC0-1.0"; entries=$proxyEntries } |
+    ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $InstallRoot "proxy-catalog.json") -Encoding UTF8
+Write-Host ("Catalogs generated: {0} skin materials, {1} proxy definitions." -f $skinEntries.Count, $proxyEntries.Count)
 Write-Host ""
 Write-Host "MakeHuman CC0 assets installed to: $InstallRoot"
 Write-Host "Archive hashes and extracted file counts recorded in download-manifest.json."
