@@ -78,13 +78,17 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     auto *shapeControls = new QWidget(central);
     auto *shapeLayout = new QHBoxLayout(shapeControls);
     shapeLayout->setContentsMargins(6, 2, 6, 2);
-    auto *loadMorph = new QPushButton("Load Morph Target...", shapeControls);
-    m_morphTargetLabel = new QLabel("No shape target loaded", shapeControls);
+    auto *loadMorph = new QPushButton("Load Muscle Preset...", shapeControls);
+    m_muscleGender = new QComboBox(shapeControls);
+    m_muscleGender->addItem("Male", "male");
+    m_muscleGender->addItem("Female", "female");
+    m_morphTargetLabel = new QLabel("No muscle preset loaded", shapeControls);
     m_morphWeight = new QSlider(Qt::Horizontal, shapeControls);
     m_morphWeight->setRange(0, 100);
-    m_morphWeight->setValue(0);
+    m_morphWeight->setValue(50);
     m_morphWeight->setEnabled(false);
     m_morphWeight->setMinimumWidth(180);
+    shapeLayout->addWidget(m_muscleGender);
     shapeLayout->addWidget(loadMorph);
     shapeLayout->addWidget(m_morphTargetLabel, 1);
     shapeLayout->addWidget(new QLabel("Amount", shapeControls));
@@ -134,11 +138,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     setCentralWidget(central);
 
     createMenus();
-    connect(loadMorph, &QPushButton::clicked, this, &MainWindow::loadMorphTarget);
+    connect(loadMorph, &QPushButton::clicked, this, &MainWindow::loadMusclePreset);
     connect(m_morphWeight, &QSlider::valueChanged, this, [this](int value) {
         m_preview3D->setMorphWeight(float(value) / 100.0f);
         if (m_preview3D->morphTargetName().isEmpty())
-            m_morphTargetLabel->setText("No shape target loaded");
+            m_morphTargetLabel->setText("No muscle preset loaded");
         else
             m_morphTargetLabel->setText(m_preview3D->morphTargetName() + QString(" (%1%)").arg(value));
     });
@@ -542,6 +546,45 @@ void MainWindow::loadAvatarMesh()
         return;
     }
     statusBar()->showMessage("3D avatar mesh loaded: " + QFileInfo(path).fileName(), 6000);
+}
+
+void MainWindow::loadMusclePreset()
+{
+    if (!m_preview3D->hasMesh()) {
+        QMessageBox::information(this, "Load Base Mesh First",
+            "Load the matching MakeHuman hm08 base OBJ mesh before loading a muscle preset.");
+        return;
+    }
+
+    const QString gender = m_muscleGender->currentData().toString();
+    QString root = QDir(QCoreApplication::applicationDirPath())
+                       .filePath("assets/makehuman/morphs/muscle");
+    if (!QDir(root).exists())
+        root = QDir::current().filePath("assets/makehuman/morphs/muscle");
+
+    const QString presetDir = QDir(root).filePath(gender + "-young-averageweight");
+    const QString lowPath = QDir(presetDir).filePath("minmuscle.target");
+    const QString highPath = QDir(presetDir).filePath("maxmuscle.target");
+    if (!QFileInfo::exists(lowPath) || !QFileInfo::exists(highPath)) {
+        QMessageBox::warning(this, "Muscle Preset Assets Missing",
+            "The bundled CC0 MakeHuman muscle target pair was not found:\\n" + presetDir);
+        return;
+    }
+
+    QString error;
+    const QString label = gender == "male" ? "Male muscularity" : "Female muscularity";
+    if (!m_preview3D->loadMuscleTargetPair(lowPath, highPath, label, &error)) {
+        QMessageBox::warning(this, "Cannot load muscle preset", error);
+        return;
+    }
+
+    m_morphWeight->setEnabled(true);
+    m_morphWeight->setValue(50);
+    m_morphTargetLabel->setText(label + " (50%)");
+    statusBar()->showMessage(
+        "MakeHuman muscularity preset loaded: 0% = minimum, 50% = average, 100% = maximum. "
+        "Preset uses young, average-weight hm08 targets.",
+        8000);
 }
 
 void MainWindow::loadMorphTarget()
