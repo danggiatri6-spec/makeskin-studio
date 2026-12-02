@@ -15,6 +15,7 @@ private:
     void createMenus();
     void openBaseTexture();
     void addPhotoLayer();
+    void openMaterialFile();
 
     UVEditor *m_uvEditor = nullptr;
     Preview3D *m_preview3D = nullptr;
