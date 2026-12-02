@@ -1,5 +1,12 @@
 # Development Roadmap
 
+## Current product decisions
+
+- V1 skin texture is one combined **Head + Body atlas**. Head/Body remain logical regions/masks only; separate maps are deferred.
+- Reuse/adapt MPFB2 code where useful under GPL-3.0, with attribution and full compliance. No MPFB2-derived source has been copied yet.
+- Standalone Windows 10/11 x64 application; no Blender or MakeHuman runtime dependency.
+- Default texture target 1024 x 1024; optional 2048 x 2048. 4096 is not the default.
+
 ## Milestone 0 — Foundation
 
 - [x] Public repository and CMake project
@@ -13,28 +20,31 @@
 - [x] MPFB2 / legacy MakeSkin source-level material audit
 - [x] Proposed canonical skin asset format
 - [x] Head/Body UV and region policy
+- [x] MPFB2 code reuse and native porting plan
 - [ ] Verified Windows build in CI
 
 ## Milestone 1 — Usable 2D editor
 
-- [ ] Layer list, visibility, opacity and lock
+- [ ] Layer list, visibility, opacity, ordering and lock
 - [ ] Move, scale and rotate photo layers
 - [ ] Undo/redo
 - [ ] UV guide overlay and image export
-- [ ] Avatar UV profile loader
-- [ ] Automated image-processing tests
+- [ ] Combined Head + Body UV profile loader
+- [ ] Full-atlas non-destructive layer compositor
+- [ ] Native MHMAT parser/writer with unknown-key preservation
+- [ ] Automated parser and image-processing tests
 
-Acceptance: load a UV texture, place and transform a photo, preserve source files and export a composite.
+Acceptance: load a complete combined Head + Body UV texture, place and transform multiple photo/paint layers, preserve source files, save a project and export the composite.
 
 ## Milestone 2 — Real 3D avatar preview
 
-- [ ] Load documented glTF 2.0 avatar mesh
-- [ ] Load UVs, material slots and Base Color texture
+- [ ] Select and document a glTF 2.0 / GLB loading dependency
+- [ ] Load an actual avatar mesh, UVs, material slots and Base Color texture
 - [ ] Orbit, pan and zoom camera
-- [ ] Update material texture when the 2D composite changes
-- [ ] Validate UV orientation and texture seams
+- [ ] Update the material texture when the 2D composite changes
+- [ ] Validate UV orientation, seams and head/body continuity
 
-Acceptance: moving a photo layer updates the texture on an actual 3D avatar in the same application session.
+Acceptance: moving a photo layer updates the exact texture on an actual 3D avatar in the same application session.
 
 ## Milestone 3 — Production skin fusion
 
@@ -51,18 +61,28 @@ Acceptance: reduce visible color discontinuity without visibly smearing facial f
 
 - [ ] Canonical .mskin reader/writer
 - [ ] MHMAT parser/writer adapter
-- [ ] Head/body region and shared-atlas support
+- [ ] Combined-atlas profile and optional logical Head/Body masks
 - [ ] Base Color, Normal, Roughness and AO workflows
 - [ ] glTF material adapter
 - [ ] UVW avatar profile and export
 - [ ] Windows portable package
 
-## Non-goals for the prototype
+## GPL integration gate
 
-No Blender runtime dependency, no MakeHuman runtime dependency and no cloud processing. Do not claim full 3D preview or production fusion until the relevant acceptance tests pass.
+Before committing the first MPFB2-derived implementation file:
+- Replace the top-level MIT-only licensing with GPL-3.0-compatible licensing for the combined covered work.
+- Include GPL text, upstream notices, file-level origin/modification notices and a third-party notice inventory.
+- Verify Qt and all linked dependency licenses.
+- Keep model, texture, font and other asset licenses separate from code licenses.
+- When distributing binaries, provide Corresponding Source and required build/install scripts.
+
+## Non-goals
+
+No Blender runtime dependency, no MakeHuman runtime dependency and no cloud processing. Do not claim full 3D preview or production fusion until acceptance tests pass.
 
 ## Research documents
 
 - docs/research/MPFB2_MATERIAL_AUDIT.md
+- docs/research/MPFB2_PORTING_PLAN.md
 - docs/SKIN_ASSET_FORMAT.md
 - docs/HEAD_BODY_UV_SPEC.md
