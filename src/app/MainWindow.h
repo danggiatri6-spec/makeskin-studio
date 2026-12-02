@@ -46,6 +46,8 @@ private:
     QComboBox *m_layerMaskShape = nullptr;
     QSlider *m_layerFeather = nullptr;
     QSlider *m_morphWeight = nullptr;
+    QSlider *m_chestWeight = nullptr;
+    QSlider *m_backWeight = nullptr;
     QLabel *m_morphTargetLabel = nullptr;
     QComboBox *m_muscleGender = nullptr;
 };
