@@ -24,9 +24,12 @@
 - [x] MPFB2 code reuse and native porting plan
 - [x] MakeHuman CC0 asset catalog and local asset staging script
 - [x] MakeHuman skin texture loading action
+- [x] Preserve original MakeHuman asset archive directory trees to keep relative OBJ/MHMAT references valid
+- [x] Record archive SHA-256 hashes and extracted asset counts in a local download manifest
+- [x] Generate local skin and proxy catalogs with explicit unverified compatibility status
 - [x] MakeHuman OBJ base-mesh inspection action
 - [x] MakeHuman asset integration audit, including CC0 scope and legacy OBJ compatibility warning
-- [ ] Download and verify all asset archives on Windows
+- [ ] Download all three asset archives on Windows and inspect generated manifests/catalogs
 - [x] Verified Windows build and tests in CI, including the explicit Qt6::OpenGL dependency update (commit 164a627de211fd2610857f26b9ddc91389b681fe)
 
 ## Milestone 1 — Usable 2D editor
@@ -40,7 +43,7 @@
 - [x] Parser unit test source and CTest integration
 - [x] File > Open MHMAT Material: parse common fields and load referenced diffuse/Base Color texture when present
 - [x] File > Export Combined Skin + MHMAT: export current composite PNG and relative diffuseTexture sidecar
-- [ ] Confirm CI build and parser test results; latest workflow attempt failed during runner setup before build steps
+- [ ] Confirm CI build and parser test results for the proxy parser milestone
 - [ ] Full-atlas non-destructive layer compositor
 
 Acceptance: load a complete combined Head + Body UV texture, place and transform multiple photo/paint layers, preserve source files, save a project and export the composite.
@@ -52,7 +55,8 @@ Acceptance: load a complete combined Head + Body UV texture, place and transform
 - [x] Parse MakeHuman .proxy/.mhclo metadata for obj_file, material, basemesh and descriptive fields
 - [x] Resolve proxy-relative OBJ and MHMAT paths; load referenced static OBJ and diffuse skin texture
 - [x] Add unit tests and CTest target for proxy metadata parsing and reference resolution
-- [ ] Inspect downloaded system proxy candidates and select verified female/male presets
+- [ ] Inspect generated proxy catalog and downloaded system proxy candidates; select verified female/male presets
+- [ ] Build an in-app skin/proxy catalog browser with missing-reference filters
 - [ ] Apply MakeHuman proxy vertex-fitting weights and rigging (not part of static preview yet)
 - [ ] Validate UV orientation, seams and head/body continuity using real downloaded proxy + skin pairs
 - [ ] Add camera pan and material-map support
