@@ -272,10 +272,9 @@ bool Preview3D::loadMorphTargetPair(const QString &channelId, const QString &low
         return false;
     }
 
-    MorphChannel channel;
-    channel.label = label;
-    for (const auto &delta : low.deltas()) channel.lowDeltas.insert(delta.vertexIndex, delta.offset);
-    for (const auto &delta : high.deltas()) channel.highDeltas.insert(delta.vertexIndex, delta.offset);
+    makeskin::MorphTargetChannel channel;
+    for (const auto &delta : low.deltas()) channel.decreaseDeltas.insert(delta.vertexIndex, delta.offset);
+    for (const auto &delta : high.deltas()) channel.increaseDeltas.insert(delta.vertexIndex, delta.offset);
     channel.weight = 0.5f;
     m_morphChannels.insert(channelId, channel);
     m_morphDeltas.clear();
@@ -315,29 +314,25 @@ void Preview3D::setMorphChannelWeight(const QString &channelId, float weight)
 void Preview3D::applyMorphWeight()
 {
     if (m_baseVertices.isEmpty()) return;
+
+    const QVector<QVector3D> morphedPositions = makeskin::MorphTargetBlend::apply(
+        m_sourcePositions, m_morphDeltas, m_morphWeight, m_morphChannels);
     m_vertices = m_baseVertices;
-    bool hasActiveMorph = false;
-
-    auto applyDeltas = [this, &hasActiveMorph](const QHash<int, QVector3D> &deltas, float amount) {
-        if (amount <= 0.0001f) return;
-        hasActiveMorph = true;
-        for (auto &vertex : m_vertices) {
-            const auto found = deltas.constFind(vertex.sourcePosition);
-            if (found == deltas.cend()) continue;
-            vertex.px += found.value().x() * amount;
-            vertex.py += found.value().y() * amount;
-            vertex.pz += found.value().z() * amount;
-        }
-    };
-
-    if (!m_morphDeltas.isEmpty())
-        applyDeltas(m_morphDeltas, m_morphWeight);
-
+    bool hasActiveMorph = !m_morphDeltas.isEmpty() && m_morphWeight > 0.0001f;
     for (auto it = m_morphChannels.cbegin(); it != m_morphChannels.cend(); ++it) {
-        if (it->weight < 0.5f)
-            applyDeltas(it->lowDeltas, 1.0f - 2.0f * it->weight);
-        else
-            applyDeltas(it->highDeltas, 2.0f * it->weight - 1.0f);
+        if (qAbs(it->weight - 0.5f) > 0.0001f) {
+            hasActiveMorph = true;
+            break;
+        }
+    }
+
+    for (auto &vertex : m_vertices) {
+        if (vertex.sourcePosition < 0 || vertex.sourcePosition >= morphedPositions.size())
+            continue;
+        const QVector3D &position = morphedPositions[vertex.sourcePosition];
+        vertex.px = position.x();
+        vertex.py = position.y();
+        vertex.pz = position.z();
     }
 
     if (hasActiveMorph) {
