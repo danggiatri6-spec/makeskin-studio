@@ -181,9 +181,7 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
     m_baseVertices = m_vertices;
     m_indices = std::move(indices);
     m_morphDeltas.clear();
-    m_muscleLowDeltas.clear();
-    m_muscleHighDeltas.clear();
-    m_hasMusclePair = false;
+    m_morphChannels.clear();
     m_morphTargetName.clear();
     m_morphWeight = 0.0f;
     m_meshName = QFileInfo(path).fileName();
@@ -238,8 +236,9 @@ bool Preview3D::loadMorphTarget(const QString &path, QString *error)
     return true;
 }
 
-bool Preview3D::loadMuscleTargetPair(const QString &lowPath, const QString &highPath,
-                                           const QString &label, QString *error)
+bool Preview3D::loadMorphTargetPair(const QString &channelId, const QString &lowPath,
+                                         const QString &highPath, const QString &label,
+                                         QString *error)
 {
     if (m_sourcePositions.isEmpty() || m_baseVertices.isEmpty()) {
         if (error) *error = "Load the matching MakeHuman base OBJ mesh first.";
@@ -248,55 +247,70 @@ bool Preview3D::loadMuscleTargetPair(const QString &lowPath, const QString &high
     if (m_meshBaseMesh.compare("hm08", Qt::CaseInsensitive) != 0 ||
         m_sourcePositions.size() != 19158) {
         if (error) *error = QString(
-            "The bundled muscle preset requires the official hm08 reference mesh "
-            "with exactly 19,158 source position vertices. The loaded OBJ declares '%1' "
-            "and has %2 position vertices.").arg(m_meshBaseMesh).arg(m_sourcePositions.size());
+            "This MakeHuman muscle channel requires hm08 with exactly 19,158 source position vertices. "
+            "Loaded OBJ declares '%1' and has %2 position vertices.")
+            .arg(m_meshBaseMesh).arg(m_sourcePositions.size());
         return false;
     }
+
     makeskin::MorphTargetDocument low, high;
     std::string lowError, highError;
     if (!low.loadFromFile(lowPath.toStdString(), &lowError)) {
-        if (error) *error = "Cannot load low-muscle target: " + QString::fromStdString(lowError);
+        if (error) *error = "Cannot load low/decrease target: " + QString::fromStdString(lowError);
         return false;
     }
     if (!high.loadFromFile(highPath.toStdString(), &highError)) {
-        if (error) *error = "Cannot load high-muscle target: " + QString::fromStdString(highError);
+        if (error) *error = "Cannot load high/increase target: " + QString::fromStdString(highError);
         return false;
     }
-    if (low.baseMesh().empty() || high.baseMesh().empty() || low.baseMesh() != high.baseMesh()) {
-        if (error) *error = "The low/high muscle targets must both declare the same basemesh.";
-        return false;
-    }
-    if (!m_meshBaseMesh.isEmpty() &&
-        QString::fromStdString(low.baseMesh()).compare(m_meshBaseMesh, Qt::CaseInsensitive) != 0) {
-        if (error) *error = QString("Muscle targets require basemesh %1, but the loaded OBJ declares %2.")
-            .arg(QString::fromStdString(low.baseMesh()), m_meshBaseMesh);
+    if (low.baseMesh().empty() || high.baseMesh().empty() || low.baseMesh() != high.baseMesh() ||
+        QString::fromStdString(low.baseMesh()).compare("hm08", Qt::CaseInsensitive) != 0) {
+        if (error) *error = "Both regional targets must declare the same hm08 basemesh.";
         return false;
     }
     if (low.maximumVertexIndex() >= m_sourcePositions.size() ||
         high.maximumVertexIndex() >= m_sourcePositions.size()) {
-        if (error) *error = "Muscle target vertex indices exceed the loaded OBJ position count.";
+        if (error) *error = "Morph target vertex indices exceed the loaded OBJ position count.";
         return false;
     }
 
+    MorphChannel channel;
+    channel.label = label;
+    for (const auto &delta : low.deltas()) channel.lowDeltas.insert(delta.vertexIndex, delta.offset);
+    for (const auto &delta : high.deltas()) channel.highDeltas.insert(delta.vertexIndex, delta.offset);
+    channel.weight = 0.5f;
+    m_morphChannels.insert(channelId, channel);
     m_morphDeltas.clear();
-    m_muscleLowDeltas.clear();
-    m_muscleHighDeltas.clear();
-    for (const auto &delta : low.deltas()) m_muscleLowDeltas.insert(delta.vertexIndex, delta.offset);
-    for (const auto &delta : high.deltas()) m_muscleHighDeltas.insert(delta.vertexIndex, delta.offset);
-    m_hasMusclePair = true;
-    m_morphTargetName = label;
-    m_morphWeight = 0.5f;
+    m_morphTargetName = "MakeHuman muscle preset";
     applyMorphWeight();
     return true;
 }
 
+bool Preview3D::loadMuscleTargetPair(const QString &lowPath, const QString &highPath,
+                                     const QString &label, QString *error)
+{
+    return loadMorphTargetPair("muscularity", lowPath, highPath, label, error);
+}
+
 void Preview3D::setMorphWeight(float weight)
 {
-    if (m_morphDeltas.isEmpty() && !m_hasMusclePair) return;
     const float clamped = qBound(0.0f, weight, 1.0f);
-    if (qAbs(clamped - m_morphWeight) < 0.0001f) return;
+    if (m_morphChannels.contains("muscularity")) {
+        setMorphChannelWeight("muscularity", clamped);
+        return;
+    }
+    if (m_morphDeltas.isEmpty() || qAbs(clamped - m_morphWeight) < 0.0001f) return;
     m_morphWeight = clamped;
+    applyMorphWeight();
+}
+
+void Preview3D::setMorphChannelWeight(const QString &channelId, float weight)
+{
+    auto it = m_morphChannels.find(channelId);
+    if (it == m_morphChannels.end()) return;
+    const float clamped = qBound(0.0f, weight, 1.0f);
+    if (qAbs(clamped - it->weight) < 0.0001f) return;
+    it->weight = clamped;
     applyMorphWeight();
 }
 
@@ -304,28 +318,31 @@ void Preview3D::applyMorphWeight()
 {
     if (m_baseVertices.isEmpty()) return;
     m_vertices = m_baseVertices;
+    bool hasActiveMorph = false;
 
-    const QHash<int, QVector3D> *activeDeltas = &m_morphDeltas;
-    float activeWeight = m_morphWeight;
-    if (m_hasMusclePair) {
-        if (m_morphWeight < 0.5f) {
-            activeDeltas = &m_muscleLowDeltas;
-            activeWeight = 1.0f - 2.0f * m_morphWeight;
-        } else {
-            activeDeltas = &m_muscleHighDeltas;
-            activeWeight = 2.0f * m_morphWeight - 1.0f;
+    auto applyDeltas = [this, &hasActiveMorph](const QHash<int, QVector3D> &deltas, float amount) {
+        if (amount <= 0.0001f) return;
+        hasActiveMorph = true;
+        for (auto &vertex : m_vertices) {
+            const auto found = deltas.constFind(vertex.sourcePosition);
+            if (found == deltas.cend()) continue;
+            vertex.px += found.value().x() * amount;
+            vertex.py += found.value().y() * amount;
+            vertex.pz += found.value().z() * amount;
         }
+    };
+
+    if (!m_morphDeltas.isEmpty())
+        applyDeltas(m_morphDeltas, m_morphWeight);
+
+    for (auto it = m_morphChannels.cbegin(); it != m_morphChannels.cend(); ++it) {
+        if (it->weight < 0.5f)
+            applyDeltas(it->lowDeltas, 1.0f - 2.0f * it->weight);
+        else
+            applyDeltas(it->highDeltas, 2.0f * it->weight - 1.0f);
     }
 
-    if (activeWeight > 0.0001f) {
-        for (auto &vertex : m_vertices) {
-            const auto found = activeDeltas->constFind(vertex.sourcePosition);
-            if (found == activeDeltas->cend()) continue;
-            vertex.px += found.value().x() * activeWeight;
-            vertex.py += found.value().y() * activeWeight;
-            vertex.pz += found.value().z() * activeWeight;
-        }
-
+    if (hasActiveMorph) {
         // Rebuild smooth normals across UV/normal seam duplicates using source OBJ position indices.
         QVector<QVector3D> accumulated(m_sourcePositions.size(), QVector3D());
         for (int i = 0; i + 2 < m_indices.size(); i += 3) {
