@@ -28,6 +28,8 @@ public:
     void remove(const std::string& key);
 
     static std::string normalizeKey(const std::string& key);
+    static std::string resolveTexturePath(const std::string& materialFile,
+                                          const std::string& texturePath);
 
 private:
     std::vector<MhMatEntry> m_entries;
