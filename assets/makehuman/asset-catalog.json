@@ -79,6 +79,27 @@
       "The official average-muscle endpoint is an empty target, so the neutral base mesh is the slider midpoint.",
       "The app requires an OBJ declaring hm08 with exactly 19,158 source position vertices for this bundled preset.",
       "The target header and vertex-count gate do not cryptographically prove vertex-order identity; use the matching official MakeHuman hm08 base OBJ."
-    ]
+    ],
+    "regionalChannels": {
+      "license": "CC0-1.0",
+      "basemesh": "hm08",
+      "neutralWeight": 0.5,
+      "channels": {
+        "chest": {
+          "label": "Chest / Pectoral",
+          "decrease": "morphs/muscle/regions/chest/decrease.target",
+          "increase": "morphs/muscle/regions/chest/increase.target"
+        },
+        "back": {
+          "label": "Back / Latissimus",
+          "decrease": "morphs/muscle/regions/back/decrease.target",
+          "increase": "morphs/muscle/regions/back/increase.target"
+        }
+      },
+      "notes": [
+        "Regional channels are independent and additive with the global muscularity macro.",
+        "Extreme combinations have not yet been visually validated and may need corrective morphs."
+      ]
+    }
   }
 }
