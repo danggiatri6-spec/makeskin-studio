@@ -5,16 +5,25 @@
 MakeSkin Studio uses its own renderer-independent material and skin-asset model. MHMAT is an import/export adapter, not the canonical internal format. See:
 
 - [MPFB2 and MakeSkin source audit](research/MPFB2_MATERIAL_AUDIT.md)
+- [MPFB2 code reuse and native porting plan](research/MPFB2_PORTING_PLAN.md)
 - [Canonical skin asset format](SKIN_ASSET_FORMAT.md)
 - [Head / Body UV policy](HEAD_BODY_UV_SPEC.md)
 
-## Initial target maps
+## V1 texture layout
+
+- One combined Head + Body Base Color atlas.
+- Logical Head/Body regions and masks may constrain editing but do not create separate texture files.
+- Default resolution: 1024 x 1024.
+- Optional high-detail resolution: 2048 x 2048.
+- 4096+ is not a default target.
+
+## Initial material maps
 
 - Base Color / Albedo
 - Normal
 - Roughness
 - Ambient Occlusion (optional)
-- Metallic (normally zero for skin; retained only for generic interoperability)
+- Metallic (normally zero for skin; retained for generic interoperability)
 - Opacity (optional, explicit alpha semantics)
 - Subsurface color/strength (optional, renderer-dependent)
 
@@ -22,18 +31,19 @@ Subsurface scattering should initially be represented as material parameters whe
 
 ## Requirements
 
-- Logical Head and Body regions are supported, but they do not require separate meshes, images or material slots.
-- Support both one shared atlas and separate Head/Body texture sets.
+- Logical regions do not require separate meshes, images or material slots.
 - Explicit texture dimensions and color-space metadata.
 - Base Color uses sRGB; Normal and scalar/data maps use linear interpretation.
 - PNG is the first lossless export target; TGA may be supported for interoperability.
-- Prefer 1024 and 2048 workflows; larger maps are opt-in.
 - Do not assume all avatars share UV layouts, UV orientation or material names.
 - Preserve unknown MHMAT keys where practical; warn when an imported feature cannot be represented.
+- Keep unsupported material channels in the project asset even if the v1 preview shader cannot display them.
 
-## Upstream compatibility
+## Upstream compatibility and code reuse
 
-The legacy MakeSkin repository is MIT-licensed and may be considered for selective code reuse with attribution and dependency review. MPFB2 implementation code is GPL-3.0; do not copy it into this MIT project without an explicit licensing decision and review. Implement the documented MHMAT text format independently. Review upstream art assets separately from code licenses.
+The legacy MakeSkin repository is MIT-licensed and may be considered for selective code reuse with attribution and dependency review. MPFB2 implementation code is GPL-3.0. The project owner has approved GPL-3.0 reuse and intends to comply with its obligations.
+
+MPFB2's Blender-bound material and node APIs cannot run unchanged in this standalone Qt/C++ application. Port portable material parsing/data logic and reimplement Blender node evaluation in the native renderer. Before the first MPFB2-derived source file is committed, update the repository's top-level license and third-party notices for the combined covered work. Review assets separately from code licenses.
 
 ## Export targets
 
