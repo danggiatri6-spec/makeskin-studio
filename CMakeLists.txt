@@ -22,6 +22,8 @@ qt_add_executable(MakeSkinStudio
     src/ui/FusionPanel.h
     src/fusion/SkinFusion.cpp
     src/fusion/SkinFusion.h
+    src/material/MhMatDocument.cpp
+    src/material/MhMatDocument.h
 )
 
 target_link_libraries(MakeSkinStudio PRIVATE Qt6::Widgets Qt6::OpenGLWidgets)
@@ -29,6 +31,17 @@ target_include_directories(MakeSkinStudio PRIVATE src)
 
 if(WIN32)
     set_target_properties(MakeSkinStudio PROPERTIES WIN32_EXECUTABLE TRUE)
+endif()
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(MhMatDocumentTests
+        tests/MhMatDocumentTests.cpp
+        src/material/MhMatDocument.cpp
+        src/material/MhMatDocument.h
+    )
+    target_include_directories(MhMatDocumentTests PRIVATE src)
+    add_test(NAME MhMatDocumentTests COMMAND MhMatDocumentTests)
 endif()
 
 install(TARGETS MakeSkinStudio RUNTIME DESTINATION bin)
