@@ -17,6 +17,9 @@
 #include <QSlider>
 #include <QPushButton>
 #include <QLabel>
+#include <QListWidget>
+#include <QListWidgetItem>
+#include <QToolButton>
 #include <QHBoxLayout>
 #include <QSignalBlocker>
 #include <QMenu>
@@ -36,9 +39,30 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     setMinimumSize(1000, 650);
 
     auto *splitter = new QSplitter(Qt::Horizontal, this);
-    m_uvEditor = new UVEditor(splitter);
+    auto *uvPane = new QWidget(splitter);
+    auto *uvLayout = new QVBoxLayout(uvPane);
+    uvLayout->setContentsMargins(0, 0, 0, 0);
+    m_uvEditor = new UVEditor(uvPane);
+    uvLayout->addWidget(m_uvEditor, 1);
+    auto *layerPanel = new QWidget(uvPane);
+    auto *layerPanelLayout = new QVBoxLayout(layerPanel);
+    layerPanelLayout->setContentsMargins(4, 4, 4, 4);
+    layerPanelLayout->setSpacing(3);
+    layerPanelLayout->addWidget(new QLabel("Layers (check to show/hide)", layerPanel));
+    m_layerList = new QListWidget(layerPanel);
+    m_layerList->setMaximumHeight(125);
+    layerPanelLayout->addWidget(m_layerList);
+    auto *layerButtons = new QHBoxLayout();
+    m_lockLayer = new QPushButton("Lock", layerPanel);
+    m_layerUp = new QPushButton("Move Up", layerPanel);
+    m_layerDown = new QPushButton("Move Down", layerPanel);
+    layerButtons->addWidget(m_lockLayer);
+    layerButtons->addWidget(m_layerUp);
+    layerButtons->addWidget(m_layerDown);
+    layerPanelLayout->addLayout(layerButtons);
+    uvLayout->addWidget(layerPanel);
     m_preview3D = new Preview3D(splitter);
-    splitter->addWidget(m_uvEditor);
+    splitter->addWidget(uvPane);
     splitter->addWidget(m_preview3D);
     splitter->setStretchFactor(0, 1);
     splitter->setStretchFactor(1, 1);
@@ -101,11 +125,71 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     connect(m_resetLayer, &QPushButton::clicked,
             m_uvEditor, &UVEditor::resetSelectedPhotoLayer);
     updateLayerControls(false, 100.0, 0.0, 100);
+    connect(m_uvEditor, &UVEditor::layerListChanged,
+            this, &MainWindow::refreshLayerList);
+    connect(m_uvEditor, &UVEditor::layerSelectionChanged,
+            this, &MainWindow::updateLayerSelection);
+    connect(m_layerList, &QListWidget::currentRowChanged,
+            m_uvEditor, &UVEditor::selectPhotoLayer);
+    connect(m_layerList, &QListWidget::itemChanged, this,
+            [this](QListWidgetItem *item) {
+                if (!item) return;
+                const int index = m_layerList->row(item);
+                m_uvEditor->setPhotoLayerVisible(index, item->checkState() == Qt::Checked);
+            });
+    connect(m_lockLayer, &QPushButton::clicked,
+            this, &MainWindow::toggleSelectedLayerLock);
+    connect(m_layerUp, &QPushButton::clicked, this, [this] {
+        m_uvEditor->movePhotoLayer(m_layerList->currentRow(), 1);
+    });
+    connect(m_layerDown, &QPushButton::clicked, this, [this] {
+        m_uvEditor->movePhotoLayer(m_layerList->currentRow(), -1);
+    });
+    refreshLayerList();
     connect(m_fusionPanel, &FusionPanel::settingsChanged, this,
             [this](int, int, int, int) {
                 statusBar()->showMessage(
                     "Fusion settings changed; production fusion is not connected yet.", 4000);
             });
+}
+
+void MainWindow::refreshLayerList()
+{
+    const int selected = m_uvEditor->selectedLayerIndex();
+    const QSignalBlocker blocker(m_layerList);
+    m_layerList->clear();
+    for (int i = 0; i < m_uvEditor->photoLayerCount(); ++i) {
+        const bool locked = m_uvEditor->photoLayerLocked(i);
+        auto *item = new QListWidgetItem(
+            (locked ? QString::fromUtf8("LOCK ") : QString()) + m_uvEditor->photoLayerName(i),
+            m_layerList);
+        item->setFlags(item->flags() | Qt::ItemIsUserCheckable | Qt::ItemIsSelectable
+                       | Qt::ItemIsEnabled);
+        item->setCheckState(m_uvEditor->photoLayerVisible(i) ? Qt::Checked : Qt::Unchecked);
+    }
+    m_layerList->setCurrentRow(selected);
+    updateLayerSelection(selected);
+}
+
+void MainWindow::updateLayerSelection(int index)
+{
+    const QSignalBlocker blocker(m_layerList);
+    if (index >= 0 && index < m_layerList->count())
+        m_layerList->setCurrentRow(index);
+    const bool valid = index >= 0 && index < m_uvEditor->photoLayerCount();
+    const bool locked = valid && m_uvEditor->photoLayerLocked(index);
+    m_lockLayer->setEnabled(valid);
+    m_lockLayer->setText(locked ? "Unlock" : "Lock");
+    m_layerUp->setEnabled(valid && index + 1 < m_uvEditor->photoLayerCount());
+    m_layerDown->setEnabled(valid && index > 0);
+}
+
+void MainWindow::toggleSelectedLayerLock()
+{
+    const int index = m_layerList->currentRow();
+    if (index < 0) return;
+    m_uvEditor->setPhotoLayerLocked(index, !m_uvEditor->photoLayerLocked(index));
+    refreshLayerList();
 }
 
 void MainWindow::updateLayerControls(bool hasLayer, qreal scalePercent,
