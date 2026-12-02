@@ -66,6 +66,7 @@ Acceptance: load a complete combined Head + Body UV texture, place and transform
 - [x] Add a male/female muscularity slider that interpolates minimum -> neutral average -> maximum using CPU deformation
 - [x] Add independent chest/pectoral and back/latissimus decrease/neutral/increase sliders
 - [x] Add simultaneous morph-channel accumulation from the original base mesh with shared normal regeneration
+- [x] Extract pure sparse morph blending into a reusable CPU component and add unit tests for additive channels, interpolation and neutral midpoints
 - [x] Bundle and parser-test official CC0 hm08 chest and back regional target pairs
 - [ ] Visually validate the combined global/chest/back morph channels on the official hm08 base OBJ, including extreme slider combinations; current runtime gate checks hm08 header and 19,158 vertex count but cannot prove vertex-order identity
 - [ ] Add abdomen, shoulders, arms and legs controls only after auditing compatible target pairs and validating combinations; do not invent regional deformation from texture shading
