@@ -45,7 +45,7 @@ Configure with the Qt installation path:
 4. Match low-frequency color and illumination while retaining high-frequency facial detail.
 5. Keep mesh, UV layout and material profiles configurable; do not lock the editor to one avatar.
 
-See docs/ for architecture, UV requirements, fusion design, material requirements and milestones.
+See docs/ for architecture, UV requirements, fusion design, material requirements and milestones. New research/specification documents: docs/research/MPFB2_MATERIAL_AUDIT.md, docs/SKIN_ASSET_FORMAT.md, and docs/HEAD_BODY_UV_SPEC.md.
 
 ## License
 
