@@ -12,7 +12,7 @@ A split workspace with a 2D UV editor on one side and a real-time 3D avatar prev
 - Side-by-side 2D UV workspace and 3D preview integration point.
 - Base UV texture loading and movable photo overlay.
 - Native C++ MHMAT text parser/writer baseline, preserving comments, entry order, repeated keys and unknown keys.
-- File > Open MHMAT Material: inspect common material fields from a selected .mhmat file.
+- File > Open MHMAT Material: parse common material fields and load its referenced diffuse/Base Color texture into the UV editor when the relative file exists.
 - MakeHuman Assets menu: load a MakeHuman skin image into the UV editor and inspect an OBJ base mesh's vertex/UV/face counts.
 - PowerShell staging script for the official MakeHuman CC0 system assets, natural female skins and natural male skins.
 - CMake install rule copies staged assets beside the executable.
@@ -69,7 +69,7 @@ Configure with the Qt installation path:
 
 - File > Open Base Texture: load the combined Head + Body UV skin image.
 - File > Add Photo Layer: import a photograph as a movable overlay.
-- File > Open MHMAT Material: parse and inspect a MakeHuman material file.
+- File > Open MHMAT Material: parse and inspect a MakeHuman material file; attempt to load its relative diffuseTexture image.
 - MakeHuman Assets > Load MakeHuman Skin: load a bundled skin texture into the UV editor.
 - MakeHuman Assets > Inspect MakeHuman Base Mesh: inspect OBJ geometry counts; rendering is not implemented yet.
 - Drag a photo layer to reposition it.
