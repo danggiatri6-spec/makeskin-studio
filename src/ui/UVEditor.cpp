@@ -18,6 +18,10 @@ UVEditor::UVEditor(QWidget *parent)
     setTransformationAnchor(QGraphicsView::AnchorUnderMouse);
     setResizeAnchor(QGraphicsView::AnchorViewCenter);
     setFrameShape(QFrame::StyledPanel);
+
+    // Rebuild the composite whenever a layer is moved or otherwise changes.
+    connect(m_scene, &QGraphicsScene::changed, this,
+            [this](const QList<QRectF> &) { updateComposite(); });
 }
 
 bool UVEditor::setBaseTexture(const QString &path)
