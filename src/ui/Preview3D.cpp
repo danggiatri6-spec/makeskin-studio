@@ -1,44 +1,383 @@
 #include "Preview3D.h"
-#include <QPainter>
+
+#include <QFile>
+#include <QFileInfo>
+#include <QMouseEvent>
+#include <QOpenGLContext>
+#include <QVector2D>
+#include <QVector3D>
+#include <QWheelEvent>
+#include <QMatrix4x4>
+#include <QSurfaceFormat>
+#include <QDebug>
+#include <cmath>
+#include <limits>
+
+namespace {
+struct ObjIndex { int p = 0; int t = 0; int n = 0; };
+
+bool parseObjIndex(const QString &token, ObjIndex &out)
+{
+    const QStringList parts = token.split('/');
+    bool ok = false;
+    if (parts.isEmpty() || parts[0].isEmpty()) return false;
+    out.p = parts[0].toInt(&ok);
+    if (!ok || out.p == 0) return false;
+    if (parts.size() > 1 && !parts[1].isEmpty()) {
+        out.t = parts[1].toInt(&ok);
+        if (!ok) return false;
+    }
+    if (parts.size() > 2 && !parts[2].isEmpty()) {
+        out.n = parts[2].toInt(&ok);
+        if (!ok) return false;
+    }
+    return true;
+}
+
+int resolveObjIndex(int index, int count)
+{
+    return index > 0 ? index - 1 : count + index;
+}
+}
 
 Preview3D::Preview3D(QWidget *parent) : QOpenGLWidget(parent)
 {
     setMinimumSize(320, 320);
+    setFocusPolicy(Qt::StrongFocus);
     setUpdateBehavior(QOpenGLWidget::NoPartialUpdate);
+}
+
+Preview3D::~Preview3D()
+{
+    if (context() && m_glReady) {
+        makeCurrent();
+        releaseGLResources();
+        doneCurrent();
+    }
+}
+
+bool Preview3D::loadObjMesh(const QString &path, QString *error)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        if (error) *error = QString("Cannot open OBJ: %1").arg(path);
+        return false;
+    }
+
+    QVector<QVector3D> positions, normals;
+    QVector<QVector2D> texcoords;
+    QVector<Vertex> vertices;
+    QVector<quint32> indices;
+    QHash<QString, quint32> vertexMap;
+    QVector3D minP(std::numeric_limits<float>::max(),
+                   std::numeric_limits<float>::max(),
+                   std::numeric_limits<float>::max());
+    QVector3D maxP(-std::numeric_limits<float>::max(),
+                   -std::numeric_limits<float>::max(),
+                   -std::numeric_limits<float>::max());
+
+    auto vertexFor = [&](const ObjIndex &idx) -> int {
+        const int pi = resolveObjIndex(idx.p, positions.size());
+        const int ti = idx.t == 0 ? -1 : resolveObjIndex(idx.t, texcoords.size());
+        const int ni = idx.n == 0 ? -1 : resolveObjIndex(idx.n, normals.size());
+        if (pi < 0 || pi >= positions.size() ||
+            (ti != -1 && (ti < 0 || ti >= texcoords.size())) ||
+            (ni != -1 && (ni < 0 || ni >= normals.size())))
+            return -1;
+
+        const QString key = QString("%1/%2/%3").arg(pi).arg(ti).arg(ni);
+        const auto found = vertexMap.constFind(key);
+        if (found != vertexMap.cend()) return int(found.value());
+
+        const QVector3D p = positions[pi];
+        const QVector2D uv = ti >= 0 ? texcoords[ti] : QVector2D();
+        const QVector3D n = ni >= 0 ? normals[ni] : QVector3D();
+        Vertex v{p.x(), p.y(), p.z(), n.x(), n.y(), n.z(), uv.x(), uv.y()};
+        const quint32 id = quint32(vertices.size());
+        vertices.append(v);
+        vertexMap.insert(key, id);
+        return int(id);
+    };
+
+    while (!file.atEnd()) {
+        const QByteArray raw = file.readLine().trimmed();
+        if (raw.isEmpty() || raw.startsWith('#')) continue;
+        const QList<QByteArray> parts = raw.split(' ');
+        QList<QByteArray> values;
+        for (const QByteArray &part : parts)
+            if (!part.trimmed().isEmpty()) values.append(part.trimmed());
+        if (values.isEmpty()) continue;
+
+        if (values[0] == "v" && values.size() >= 4) {
+            QVector3D p(values[1].toFloat(), values[2].toFloat(), values[3].toFloat());
+            positions.append(p);
+            minP.setX(qMin(minP.x(), p.x())); minP.setY(qMin(minP.y(), p.y())); minP.setZ(qMin(minP.z(), p.z()));
+            maxP.setX(qMax(maxP.x(), p.x())); maxP.setY(qMax(maxP.y(), p.y())); maxP.setZ(qMax(maxP.z(), p.z()));
+        } else if (values[0] == "vt" && values.size() >= 3) {
+            texcoords.append(QVector2D(values[1].toFloat(), values[2].toFloat()));
+        } else if (values[0] == "vn" && values.size() >= 4) {
+            normals.append(QVector3D(values[1].toFloat(), values[2].toFloat(), values[3].toFloat()).normalized());
+        } else if (values[0] == "f" && values.size() >= 4) {
+            QVector<quint32> polygon;
+            for (int i = 1; i < values.size(); ++i) {
+                ObjIndex idx;
+                if (!parseObjIndex(QString::fromLatin1(values[i]), idx)) {
+                    if (error) *error = "Malformed OBJ face index.";
+                    return false;
+                }
+                const int vertex = vertexFor(idx);
+                if (vertex < 0) {
+                    if (error) *error = "OBJ face references an out-of-range vertex, UV or normal.";
+                    return false;
+                }
+                polygon.append(quint32(vertex));
+            }
+            for (int i = 1; i + 1 < polygon.size(); ++i) {
+                indices.append(polygon[0]);
+                indices.append(polygon[i]);
+                indices.append(polygon[i + 1]);
+            }
+        }
+    }
+
+    if (positions.isEmpty() || vertices.isEmpty() || indices.isEmpty()) {
+        if (error) *error = "OBJ contains no renderable triangle mesh.";
+        return false;
+    }
+
+    // Generate smooth vertex normals if the OBJ does not provide them.
+    if (normals.isEmpty()) {
+        QVector<QVector3D> accumulated(vertices.size(), QVector3D());
+        for (int i = 0; i + 2 < indices.size(); i += 3) {
+            const quint32 a = indices[i], b = indices[i + 1], c = indices[i + 2];
+            const QVector3D pa(vertices[a].px, vertices[a].py, vertices[a].pz);
+            const QVector3D pb(vertices[b].px, vertices[b].py, vertices[b].pz);
+            const QVector3D pc(vertices[c].px, vertices[c].py, vertices[c].pz);
+            const QVector3D faceNormal = QVector3D::crossProduct(pb - pa, pc - pa);
+            accumulated[a] += faceNormal; accumulated[b] += faceNormal; accumulated[c] += faceNormal;
+        }
+        for (int i = 0; i < vertices.size(); ++i) {
+            const QVector3D n = accumulated[i].normalized();
+            vertices[i].nx = n.x(); vertices[i].ny = n.y(); vertices[i].nz = n.z();
+        }
+    }
+
+    m_center = (minP + maxP) * 0.5f;
+    const QVector3D extent = maxP - minP;
+    const float largest = qMax(extent.x(), qMax(extent.y(), extent.z()));
+    m_modelScale = largest > 0.00001f ? 2.0f / largest : 1.0f;
+    m_vertices = std::move(vertices);
+    m_indices = std::move(indices);
+    m_meshName = QFileInfo(path).fileName();
+
+    if (m_glReady && !uploadMesh()) {
+        if (error) *error = "Mesh parsed, but OpenGL buffer upload failed.";
+        return false;
+    }
+    update();
+    return true;
 }
 
 void Preview3D::setPreviewImage(const QImage &image)
 {
     m_previewImage = image;
+    if (m_glReady) {
+        makeCurrent();
+        uploadTexture();
+        doneCurrent();
+    }
     update();
+}
+
+void Preview3D::initializeGL()
+{
+    initializeOpenGLFunctions();
+    glEnable(GL_DEPTH_TEST);
+    glEnable(GL_CULL_FACE);
+    glCullFace(GL_BACK);
+    glClearColor(0.10f, 0.12f, 0.15f, 1.0f);
+
+    const char *vertexShader = R"(
+        #version 330 core
+        layout(location = 0) in vec3 aPosition;
+        layout(location = 1) in vec3 aNormal;
+        layout(location = 2) in vec2 aUv;
+        uniform mat4 uMvp;
+        uniform mat4 uModel;
+        out vec3 vNormal;
+        out vec2 vUv;
+        void main() {
+            gl_Position = uMvp * vec4(aPosition, 1.0);
+            vNormal = mat3(transpose(inverse(uModel))) * aNormal;
+            vUv = aUv;
+        }
+    )";
+    const char *fragmentShader = R"(
+        #version 330 core
+        in vec3 vNormal;
+        in vec2 vUv;
+        uniform sampler2D uSkin;
+        uniform bool uHasTexture;
+        out vec4 fragColor;
+        void main() {
+            vec3 base = uHasTexture ? texture(uSkin, vec2(vUv.x, 1.0 - vUv.y)).rgb
+                                    : vec3(0.68, 0.63, 0.58);
+            vec3 normal = normalize(vNormal);
+            vec3 lightDir = normalize(vec3(-0.35, 0.65, 0.7));
+            float diffuse = max(dot(normal, lightDir), 0.0);
+            float lighting = 0.32 + 0.68 * diffuse;
+            fragColor = vec4(base * lighting, 1.0);
+        }
+    )";
+
+    if (!m_program.addShaderFromSourceCode(QOpenGLShader::Vertex, vertexShader) ||
+        !m_program.addShaderFromSourceCode(QOpenGLShader::Fragment, fragmentShader) ||
+        !m_program.link()) {
+        qWarning() << "Preview3D shader error:" << m_program.log();
+        return;
+    }
+
+    m_vao.create();
+    m_vertexBuffer.create();
+    m_indexBuffer.create();
+    m_glReady = true;
+    if (!m_vertices.isEmpty()) uploadMesh();
+    uploadTexture();
+}
+
+bool Preview3D::uploadMesh()
+{
+    if (!m_glReady || m_vertices.isEmpty() || m_indices.isEmpty()) return false;
+    m_vao.bind();
+    m_vertexBuffer.bind();
+    m_vertexBuffer.allocate(m_vertices.constData(), m_vertices.size() * int(sizeof(Vertex)));
+    m_indexBuffer.bind();
+    m_indexBuffer.allocate(m_indices.constData(), m_indices.size() * int(sizeof(quint32)));
+
+    m_program.bind();
+    const int stride = int(sizeof(Vertex));
+    m_program.enableAttributeArray(0);
+    m_program.setAttributeBuffer(0, GL_FLOAT, offsetof(Vertex, px), 3, stride);
+    m_program.enableAttributeArray(1);
+    m_program.setAttributeBuffer(1, GL_FLOAT, offsetof(Vertex, nx), 3, stride);
+    m_program.enableAttributeArray(2);
+    m_program.setAttributeBuffer(2, GL_FLOAT, offsetof(Vertex, u), 2, stride);
+    m_program.release();
+    m_vao.release();
+    m_indexBuffer.release();
+    m_vertexBuffer.release();
+    return true;
+}
+
+void Preview3D::uploadTexture()
+{
+    if (!m_glReady) return;
+    if (m_texture) glDeleteTextures(1, &m_texture);
+    m_texture = 0;
+    if (m_previewImage.isNull()) return;
+
+    QImage image = m_previewImage.convertToFormat(QImage::Format_RGBA8888).mirrored();
+    glGenTextures(1, &m_texture);
+    glBindTexture(GL_TEXTURE_2D, m_texture);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, image.width(), image.height(),
+                 0, GL_RGBA, GL_UNSIGNED_BYTE, image.constBits());
+    glGenerateMipmap(GL_TEXTURE_2D);
+    glBindTexture(GL_TEXTURE_2D, 0);
+}
+
+void Preview3D::resizeGL(int width, int height)
+{
+    glViewport(0, 0, width, height);
 }
 
 void Preview3D::paintGL()
 {
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     QPainter painter(this);
-    painter.fillRect(rect(), QColor(25, 29, 34));
-    QFont heading = painter.font();
-    heading.setBold(true);
-    heading.setPointSize(12);
-    painter.setFont(heading);
     painter.setPen(QColor(225, 230, 235));
-    painter.drawText(QRect(16, 12, width() - 32, 28),
-                     Qt::AlignLeft | Qt::AlignVCenter, "3D AVATAR PREVIEW");
+    QFont heading = painter.font();
+    heading.setBold(true); heading.setPointSize(11);
+    painter.setFont(heading);
+    painter.drawText(QRect(14, 8, width() - 28, 24), Qt::AlignLeft | Qt::AlignVCenter,
+                     "3D AVATAR PREVIEW");
+    painter.end();
 
-    if (!m_previewImage.isNull()) {
-        const QRect target(16, 50, width() - 32, height() - 88);
-        painter.setRenderHint(QPainter::SmoothPixmapTransform);
-        painter.drawImage(target, m_previewImage);
-        painter.setPen(QColor(180, 190, 200));
-        painter.drawText(QRect(16, height() - 30, width() - 32, 20),
-                         Qt::AlignCenter,
-                         "Composite received — actual avatar mesh renderer is next milestone");
-    } else {
-        painter.setPen(QColor(180, 190, 200));
-        painter.drawText(rect().adjusted(28, 48, -28, -28),
+    if (!m_glReady || m_vertices.isEmpty() || m_indices.isEmpty()) {
+        QPainter overlay(this);
+        overlay.setPen(QColor(185, 195, 205));
+        overlay.drawText(rect().adjusted(24, 38, -24, -24),
                          Qt::AlignCenter | Qt::TextWordWrap,
-                         "3D avatar preview\n\n"
-                         "The mesh renderer will be connected in a later milestone.\n"
-                         "Load a UV texture to inspect the current 2D composite.");
+                         "Load a MakeHuman OBJ model to begin.\n\n"
+                         "The preview will display the current UV composite on the mesh.");
+        return;
     }
+
+    QMatrix4x4 projection, view, model;
+    projection.perspective(35.0f, float(width()) / float(qMax(1, height())), 0.01f, 100.0f);
+    view.lookAt(QVector3D(0, 0, m_distance), QVector3D(0, 0, 0), QVector3D(0, 1, 0));
+    model.translate(-m_center);
+    model.scale(m_modelScale);
+    model.rotate(m_yaw, 0, 1, 0);
+    model.rotate(m_pitch, 1, 0, 0);
+
+    m_program.bind();
+    m_vao.bind();
+    m_program.setUniformValue("uMvp", projection * view * model);
+    m_program.setUniformValue("uModel", model);
+    m_program.setUniformValue("uHasTexture", m_texture != 0);
+    m_program.setUniformValue("uSkin", 0);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, m_texture);
+    glDrawElements(GL_TRIANGLES, m_indices.size(), GL_UNSIGNED_INT, nullptr);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    m_vao.release();
+    m_program.release();
+
+    QPainter label(this);
+    label.setPen(QColor(205, 215, 225));
+    label.drawText(QRect(12, height() - 26, width() - 24, 18),
+                   Qt::AlignLeft | Qt::AlignVCenter,
+                   QString("%1  |  Drag: rotate  |  Wheel: zoom  |  %2 triangles")
+                       .arg(m_meshName).arg(m_indices.size() / 3));
+}
+
+void Preview3D::mousePressEvent(QMouseEvent *event)
+{
+    m_lastMouse = event->pos();
+    event->accept();
+}
+
+void Preview3D::mouseMoveEvent(QMouseEvent *event)
+{
+    if (event->buttons() & Qt::LeftButton) {
+        const QPoint delta = event->pos() - m_lastMouse;
+        m_yaw += float(delta.x()) * 0.6f;
+        m_pitch = qBound(-85.0f, m_pitch + float(delta.y()) * 0.6f, 85.0f);
+        update();
+    }
+    m_lastMouse = event->pos();
+    event->accept();
+}
+
+void Preview3D::wheelEvent(QWheelEvent *event)
+{
+    const float factor = event->angleDelta().y() > 0 ? 0.9f : 1.1f;
+    m_distance = qBound(1.2f, m_distance * factor, 12.0f);
+    update();
+    event->accept();
+}
+
+void Preview3D::releaseGLResources()
+{
+    if (m_texture) glDeleteTextures(1, &m_texture);
+    m_texture = 0;
+    m_indexBuffer.destroy();
+    m_vertexBuffer.destroy();
+    m_vao.destroy();
+    m_glReady = false;
 }
