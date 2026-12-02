@@ -13,6 +13,12 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QDoubleSpinBox>
+#include <QSlider>
+#include <QPushButton>
+#include <QLabel>
+#include <QHBoxLayout>
+#include <QSignalBlocker>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
@@ -44,6 +50,33 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     layout->setSpacing(6);
     layout->addWidget(splitter, 1);
 
+    auto *layerControls = new QWidget(central);
+    auto *layerLayout = new QHBoxLayout(layerControls);
+    layerLayout->setContentsMargins(6, 2, 6, 2);
+    layerLayout->addWidget(new QLabel("Photo layer:", layerControls));
+    layerLayout->addWidget(new QLabel("Scale", layerControls));
+    m_layerScale = new QDoubleSpinBox(layerControls);
+    m_layerScale->setRange(1.0, 500.0);
+    m_layerScale->setDecimals(1);
+    m_layerScale->setSuffix("%");
+    m_layerScale->setValue(100.0);
+    layerLayout->addWidget(m_layerScale);
+    layerLayout->addWidget(new QLabel("Rotation", layerControls));
+    m_layerRotation = new QDoubleSpinBox(layerControls);
+    m_layerRotation->setRange(-180.0, 180.0);
+    m_layerRotation->setDecimals(1);
+    m_layerRotation->setSuffix("°");
+    layerLayout->addWidget(m_layerRotation);
+    layerLayout->addWidget(new QLabel("Opacity", layerControls));
+    m_layerOpacity = new QSlider(Qt::Horizontal, layerControls);
+    m_layerOpacity->setRange(0, 100);
+    m_layerOpacity->setValue(85);
+    m_layerOpacity->setMinimumWidth(130);
+    layerLayout->addWidget(m_layerOpacity, 1);
+    m_resetLayer = new QPushButton("Reset Layer", layerControls);
+    layerLayout->addWidget(m_resetLayer);
+    layout->addWidget(layerControls);
+
     m_fusionPanel = new FusionPanel(central);
     layout->addWidget(m_fusionPanel);
     setCentralWidget(central);
@@ -53,11 +86,41 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 
     connect(m_uvEditor, &UVEditor::compositeChanged,
             m_preview3D, &Preview3D::setPreviewImage);
+    connect(m_uvEditor, &UVEditor::selectedLayerChanged,
+            this, &MainWindow::updateLayerControls);
+    const auto applyLayerControls = [this] {
+        m_uvEditor->setSelectedLayerTransform(
+            m_layerScale->value(), m_layerRotation->value(), m_layerOpacity->value());
+    };
+    connect(m_layerScale, qOverload<double>(&QDoubleSpinBox::valueChanged),
+            this, [applyLayerControls](double) { applyLayerControls(); });
+    connect(m_layerRotation, qOverload<double>(&QDoubleSpinBox::valueChanged),
+            this, [applyLayerControls](double) { applyLayerControls(); });
+    connect(m_layerOpacity, &QSlider::valueChanged,
+            this, [applyLayerControls](int) { applyLayerControls(); });
+    connect(m_resetLayer, &QPushButton::clicked,
+            m_uvEditor, &UVEditor::resetSelectedPhotoLayer);
+    updateLayerControls(false, 100.0, 0.0, 100);
     connect(m_fusionPanel, &FusionPanel::settingsChanged, this,
             [this](int, int, int, int) {
                 statusBar()->showMessage(
                     "Fusion settings changed; production fusion is not connected yet.", 4000);
             });
+}
+
+void MainWindow::updateLayerControls(bool hasLayer, qreal scalePercent,
+                                     qreal rotationDegrees, int opacityPercent)
+{
+    const QSignalBlocker scaleBlocker(m_layerScale);
+    const QSignalBlocker rotationBlocker(m_layerRotation);
+    const QSignalBlocker opacityBlocker(m_layerOpacity);
+    m_layerScale->setValue(scalePercent);
+    m_layerRotation->setValue(rotationDegrees);
+    m_layerOpacity->setValue(opacityPercent);
+    m_layerScale->setEnabled(hasLayer);
+    m_layerRotation->setEnabled(hasLayer);
+    m_layerOpacity->setEnabled(hasLayer);
+    m_resetLayer->setEnabled(hasLayer);
 }
 
 void MainWindow::createMenus()
@@ -135,7 +198,7 @@ void MainWindow::addPhotoLayer()
         QMessageBox::warning(this, "Cannot add photo", "Load a base texture first, then add a photo.");
         return;
     }
-    statusBar()->showMessage("Photo layer added. Drag it to reposition; wheel zooms the canvas.", 6000);
+    statusBar()->showMessage("Photo layer added. Drag to move; use the layer controls to scale, rotate and adjust opacity.", 6000);
 }
 
 void MainWindow::openMaterialFile()
