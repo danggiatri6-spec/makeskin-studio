@@ -48,7 +48,7 @@ The OBJ header labels its basemesh as `hm08`. The adjacent `base.mhclo` file ins
 
 For that reason the download script names it `makehuman_base_reference.obj`. It is staged as a reference model, not yet declared the production MakeSkin Studio avatar mesh. The selected system asset pack also contains proxy mesh assets; those must be inspected and matched to their corresponding metadata before selecting the final mesh.
 
-The current application can inspect an OBJ's vertex/UV/face counts. It does not yet render OBJ geometry in the 3D preview.
+The current application has a native OBJ renderer. It can also parse the header metadata of MakeHuman `.proxy`/`.mhclo` files, resolve their `obj_file` and `material` references, and load the referenced static OBJ plus MHMAT diffuse texture. It does not yet evaluate proxy vertex-fitting weights, deform the proxy for user morphs, or apply rigging.
 
 ## Current integration
 
@@ -65,9 +65,13 @@ The current application can inspect an OBJ's vertex/UV/face counts. It does not 
 - The three archives have not yet been downloaded into this environment.
 - Exact per-skin image dimensions and UV compatibility have not yet been audited.
 - The system pack's proxy meshes have not yet been matched to rig/target metadata.
-- The reference OBJ has not yet been rendered.
+- Real downloaded system proxy/skin pairs have not yet been visually validated.
 - No MakeHuman skin is yet certified as a seamless texture for the current combined Head + Body target mesh.
 - The 3D preview is not implemented.
+
+## Proxy compatibility finding
+
+The MakeHuman Community documentation states that all system proxies can use the same skins as the basemesh, while some third-party proxies require different skins. This makes the official system proxy pack a better source for the first production preview mesh than the legacy `hm08` reference OBJ. The current application loader reads the proxy's referenced static OBJ and MHMAT map, but does not implement the proxy's base-mesh vertex fitting data or rigging. See https://www.makehumancommunity.org/mpfb/docs/assets/concept_proxymeshes.html and https://www.makehumancommunity.org/assets/creatingassets/faq/how_can_i_create_proxies_or_alternative_topologies.html.
 
 ## Next technical steps
 
