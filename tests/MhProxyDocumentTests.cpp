@@ -44,7 +44,10 @@ int main()
     assert(std::filesystem::exists(mesh));
     assert(std::filesystem::exists(material));
 
-    std::ofstream invalid(root / "invalid.proxy") << "name missing mesh\n";
+    {
+        std::ofstream invalid(root / "invalid.proxy");
+        invalid << "name missing mesh\n";
+    }
     assert(!document.loadFromFile((root / "invalid.proxy").string(), &error));
     assert(!error.empty());
 
