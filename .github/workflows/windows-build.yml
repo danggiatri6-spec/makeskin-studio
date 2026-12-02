@@ -37,6 +37,34 @@ jobs:
             exit 1
           }
 
+      - name: Download complete MakeHuman CC0 resource packs
+        shell: pwsh
+        run: |
+          .\\tools\\Download-MakeHumanAssets.ps1
+
+          $assetRoot = "assets/makehuman"
+          $requiredPacks = @(
+            "packs/makehuman-system-assets",
+            "packs/makehuman-skins-female",
+            "packs/makehuman-skins-male"
+          )
+          foreach ($pack in $requiredPacks) {
+            $path = Join-Path $assetRoot $pack
+            if (!(Test-Path $path)) {
+              throw "Required MakeHuman resource pack is missing: $path"
+            }
+          }
+
+          $files = @(Get-ChildItem -LiteralPath $assetRoot -File -Recurse)
+          $objCount = @($files | Where-Object Extension -eq ".obj").Count
+          $mhmatCount = @($files | Where-Object Extension -eq ".mhmat").Count
+          $imageCount = @($files | Where-Object Extension -in @(".png", ".jpg", ".jpeg", ".tif", ".tiff")).Count
+          if ($objCount -lt 1 -or $mhmatCount -lt 1 -or $imageCount -lt 1) {
+            throw "MakeHuman resource validation failed: OBJ=$objCount MHMAT=$mhmatCount images=$imageCount"
+          }
+
+          Write-Host "Validated MakeHuman resources: files=$($files.Count), OBJ=$objCount, MHMAT=$mhmatCount, images=$imageCount"
+
       - name: Configure
         run: cmake -S . -B build -A x64 -DBUILD_TESTING=ON
 
@@ -59,11 +87,20 @@ jobs:
           Copy-Item $exe "$stage/MakeSkinStudio.exe"
 
           $assetSource = "build/Release/assets/makehuman"
-          if (Test-Path $assetSource) {
-            Copy-Item $assetSource "$stage/assets/makehuman" -Recurse -Force
-          } else {
-            Write-Warning "Bundled MakeHuman assets were not found; the application may need to download or locate assets separately."
+          $manifest = Join-Path $assetSource "download-manifest.json"
+          if (!(Test-Path $manifest)) {
+            throw "MakeHuman download manifest is missing from the build output: $manifest"
           }
+          $assetFiles = @(Get-ChildItem -LiteralPath $assetSource -File -Recurse)
+          $objCount = @($assetFiles | Where-Object Extension -eq ".obj").Count
+          $mhmatCount = @($assetFiles | Where-Object Extension -eq ".mhmat").Count
+          $imageCount = @($assetFiles | Where-Object Extension -in @(".png", ".jpg", ".jpeg", ".tif", ".tiff")).Count
+          if ($objCount -lt 1 -or $mhmatCount -lt 1 -or $imageCount -lt 1) {
+            throw "Packaged MakeHuman resources are incomplete: OBJ=$objCount MHMAT=$mhmatCount images=$imageCount"
+          }
+          New-Item -ItemType Directory -Force -Path "$stage/assets" | Out-Null
+          Copy-Item $assetSource "$stage/assets/makehuman" -Recurse -Force
+          Write-Host "Packaged MakeHuman resources: files=$($assetFiles.Count), OBJ=$objCount, MHMAT=$mhmatCount, images=$imageCount"
 
           $windeployqt = Get-Command windeployqt -ErrorAction SilentlyContinue
           if (!$windeployqt) {
@@ -78,9 +115,8 @@ jobs:
             "MakeSkin Studio - Windows x64 portable package"
             ""
             "Run MakeSkinStudio.exe. Qt runtime libraries and platform plugins are bundled."
-            "This package does not require Qt or CMake to be installed separately."
-            ""
-            "If MakeHuman assets are not present, use the in-app asset browser/download workflow."
+            "This package does not require Qt, CMake, or a separate MakeHuman asset download."
+            "The complete bundled MakeHuman CC0 system, female skin, male skin, morph and catalog resources are under assets/makehuman."
           ) | Set-Content "$stage/README.txt" -Encoding UTF8
 
           Compress-Archive -Path "$stage/*" -DestinationPath "package/MakeSkinStudio-Windows-x64.zip" -Force
