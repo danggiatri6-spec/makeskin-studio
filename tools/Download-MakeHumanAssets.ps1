@@ -77,7 +77,9 @@ function Get-MhMatValue([string]$Path, [string]$Key) {
     return ""
 }
 function Get-AssetRelativePath([string]$Path) {
-    return [IO.Path]::GetRelativePath($InstallRoot, $Path).Replace("\\", "/")
+    $root = $InstallRoot.TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar)
+    $relative = $Path.Substring($root.Length).TrimStart([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar)
+    return $relative.Replace([string][IO.Path]::DirectorySeparatorChar, "/").Replace([string][IO.Path]::AltDirectorySeparatorChar, "/")
 }
 
 $skinEntries = @()
@@ -87,7 +89,7 @@ foreach ($packRoot in (Get-ChildItem -LiteralPath $PacksRoot -Directory -ErrorAc
     foreach ($materialFile in $mhmatFiles) {
         $diffuse = Get-MhMatValue -Path $materialFile.FullName -Key "diffuseTexture"
         if ([string]::IsNullOrWhiteSpace($diffuse)) { continue }
-        $texturePath = Join-Path $materialFile.DirectoryName ($diffuse.Replace("/", [IO.Path]::DirectorySeparatorChar))
+        $texturePath = Join-Path $materialFile.DirectoryName ($diffuse.Replace("/", [string][IO.Path]::DirectorySeparatorChar))
         $skinEntries += [pscustomobject]@{
             id = (Get-AssetRelativePath $materialFile.FullName)
             name = [IO.Path]::GetFileNameWithoutExtension($materialFile.Name)
