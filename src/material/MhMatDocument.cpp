@@ -1,0 +1,171 @@
+#include "MhMatDocument.h"
+
+#include <algorithm>
+#include <cctype>
+#include <fstream>
+#include <sstream>
+#include <utility>
+
+namespace makeskin {
+namespace {
+
+std::string trim(const std::string& input)
+{
+    const auto first = std::find_if_not(input.begin(), input.end(),
+        [](unsigned char c) { return std::isspace(c) != 0; });
+    if (first == input.end()) return {};
+    const auto last = std::find_if_not(input.rbegin(), input.rend(),
+        [](unsigned char c) { return std::isspace(c) != 0; }).base();
+    return std::string(first, last);
+}
+
+bool startsComment(const std::string& line)
+{
+    const auto s = trim(line);
+    return !s.empty() && (s[0] == '#' || (s.size() > 1 && s[0] == '/' && s[1] == '/'));
+}
+
+} // namespace
+
+std::string MhMatDocument::normalizeKey(const std::string& key)
+{
+    std::string result = trim(key);
+    std::transform(result.begin(), result.end(), result.begin(),
+        [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return result;
+}
+
+bool MhMatDocument::parse(const std::string& text, std::string* error)
+{
+    m_entries.clear();
+    std::istringstream stream(text);
+    std::string line;
+    std::size_t lineNumber = 0;
+
+    while (std::getline(stream, line)) {
+        ++lineNumber;
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+
+        MhMatEntry entry;
+        entry.originalLine = line;
+        const std::string cleaned = trim(line);
+
+        if (cleaned.empty()) {
+            entry.isBlank = true;
+            m_entries.push_back(std::move(entry));
+            continue;
+        }
+        if (startsComment(cleaned)) {
+            entry.isComment = true;
+            m_entries.push_back(std::move(entry));
+            continue;
+        }
+
+        const auto split = cleaned.find_first_of(" \t");
+        if (split == std::string::npos) {
+            if (error) *error = "Line " + std::to_string(lineNumber) +
+                ": expected a key followed by a value.";
+            m_entries.clear();
+            return false;
+        }
+
+        entry.key = cleaned.substr(0, split);
+        entry.value = trim(cleaned.substr(split + 1));
+        if (entry.value.empty()) {
+            if (error) *error = "Line " + std::to_string(lineNumber) +
+                ": empty value for key '" + entry.key + "'.";
+            m_entries.clear();
+            return false;
+        }
+        m_entries.push_back(std::move(entry));
+    }
+
+    if (error) error->clear();
+    return true;
+}
+
+std::string MhMatDocument::serialize() const
+{
+    std::ostringstream output;
+    for (std::size_t i = 0; i < m_entries.size(); ++i) {
+        const auto& entry = m_entries[i];
+        if (entry.isBlank || entry.isComment) output << entry.originalLine;
+        else output << entry.key << ' ' << entry.value;
+        if (i + 1 < m_entries.size()) output << '\n';
+    }
+    return output.str();
+}
+
+bool MhMatDocument::loadFromFile(const std::string& path, std::string* error)
+{
+    std::ifstream input(path, std::ios::binary);
+    if (!input) {
+        if (error) *error = "Cannot open file: " + path;
+        return false;
+    }
+    std::ostringstream buffer;
+    buffer << input.rdbuf();
+    if (input.bad()) {
+        if (error) *error = "Failed while reading file: " + path;
+        return false;
+    }
+    return parse(buffer.str(), error);
+}
+
+bool MhMatDocument::saveToFile(const std::string& path, std::string* error) const
+{
+    std::ofstream output(path, std::ios::binary | std::ios::trunc);
+    if (!output) {
+        if (error) *error = "Cannot write file: " + path;
+        return false;
+    }
+    const auto data = serialize();
+    output.write(data.data(), static_cast<std::streamsize>(data.size()));
+    if (!output) {
+        if (error) *error = "Failed while writing file: " + path;
+        return false;
+    }
+    if (error) error->clear();
+    return true;
+}
+
+std::vector<std::string> MhMatDocument::values(const std::string& key) const
+{
+    const auto normalized = normalizeKey(key);
+    std::vector<std::string> result;
+    for (const auto& entry : m_entries)
+        if (!entry.isComment && !entry.isBlank && normalizeKey(entry.key) == normalized)
+            result.push_back(entry.value);
+    return result;
+}
+
+std::string MhMatDocument::value(const std::string& key, const std::string& fallback) const
+{
+    const auto found = values(key);
+    return found.empty() ? fallback : found.back();
+}
+
+void MhMatDocument::setValue(const std::string& key, const std::string& value)
+{
+    const auto normalized = normalizeKey(key);
+    for (auto& entry : m_entries) {
+        if (!entry.isComment && !entry.isBlank && normalizeKey(entry.key) == normalized) {
+            entry.key = key;
+            entry.value = value;
+            entry.originalLine.clear();
+            return;
+        }
+    }
+    m_entries.push_back({key, value, {}, false, false});
+}
+
+void MhMatDocument::remove(const std::string& key)
+{
+    const auto normalized = normalizeKey(key);
+    m_entries.erase(std::remove_if(m_entries.begin(), m_entries.end(),
+        [&](const MhMatEntry& entry) {
+            return !entry.isComment && !entry.isBlank && normalizeKey(entry.key) == normalized;
+        }), m_entries.end());
+}
+
+} // namespace makeskin
