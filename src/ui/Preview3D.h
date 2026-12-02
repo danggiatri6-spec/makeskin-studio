@@ -25,8 +25,10 @@ public:
     bool loadObjMesh(const QString &path, QString *error = nullptr);
     bool loadMorphTarget(const QString &path, QString *error = nullptr);
     bool loadMorphTargetPair(const QString &channelId, const QString &lowPath, const QString &highPath, const QString &label, QString *error = nullptr);
+    bool loadMorphTargetPair(const QString &channelId, const QString &lowPath, const QString &highPath, const QString &label, QString *error = nullptr);
     bool loadMuscleTargetPair(const QString &lowPath, const QString &highPath, const QString &label, QString *error = nullptr);
     void setMorphWeight(float weight);
+    void setMorphChannelWeight(const QString &channelId, float weight);
     void setMorphChannelWeight(const QString &channelId, float weight);
     QString morphTargetName() const { return m_morphTargetName; }
     bool hasMesh() const { return !m_vertices.isEmpty(); }
@@ -43,6 +45,13 @@ protected:
     void wheelEvent(QWheelEvent *event) override;
 
 private:
+    struct MorphChannel {
+        QString label;
+        QHash<int, QVector3D> lowDeltas;
+        QHash<int, QVector3D> highDeltas;
+        float weight = 0.5f;
+    };
+
     struct MorphChannel {
         QString label;
         QHash<int, QVector3D> lowDeltas;
