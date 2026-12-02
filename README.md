@@ -10,7 +10,7 @@ A split workspace with a 2D UV editor on one side and a real-time 3D avatar prev
 
 - Qt 6 desktop application and CMake build.
 - Side-by-side 2D UV workspace and OpenGL 3.3 3D OBJ mesh preview.
-- Base UV texture loading and non-destructive photo overlays with move, scale, rotate and opacity controls; a layer manager supports selection, visibility, locking and stack ordering. Transforms and visibility are included in the UV composite and live 3D preview.
+- Base UV texture loading and non-destructive photo overlays with move, scale, rotate and opacity controls; a layer manager supports selection, visibility, locking and stack ordering; each photo layer can also use a None/Ellipse alpha mask with adjustable 0–128 px edge feathering. Transforms and visibility are included in the UV composite and live 3D preview.
 - Native C++ MHMAT text parser/writer baseline, preserving comments, entry order, repeated keys and unknown keys.
 - File > Open MHMAT Material: parse common material fields and load its referenced diffuse/Base Color texture into the UV editor when the relative file exists.
 - File > Export Combined Skin + MHMAT: export the current 2D composite as a PNG atlas and write a matching MHMAT file with a relative diffuseTexture reference.
@@ -21,7 +21,7 @@ A split workspace with a 2D UV editor on one side and a real-time 3D avatar prev
 - PowerShell staging script for the official MakeHuman CC0 system assets, natural female skins and natural male skins.
 - CMake install rule copies staged assets beside the executable.
 
-**Build status:** Windows CI has previously compiled the application and passed the existing parser tests after the proxy test-fixture correction. The new layer manager changes are awaiting their own Windows CI build and test result. Visual validation on a real desktop is still outstanding. The earlier OBJ-renderer baseline and explicit Qt6::OpenGL dependency update had passed Windows CI (commit `164a627de211fd2610857f26b9ddc91389b681fe`). Visual validation on a real desktop is still outstanding. The current reference OBJ is marked hm08 and is not yet certified compatible with the selected system proxy metadata. Camera pan, advanced PBR material maps and production fusion are not implemented. MHMAT import currently inspects metadata; it does not yet bind all referenced maps to a live material. Fusion remains a masked alpha-blend baseline.
+**Build status:** Windows CI has previously compiled the application and passed the existing parser tests after the proxy test-fixture correction. The photo layer manager and initial per-layer ellipse mask/feather controls have passed Windows CI build and tests (see the latest Actions run). Visual validation on a real desktop is still outstanding. The earlier OBJ-renderer baseline and explicit Qt6::OpenGL dependency update had passed Windows CI (commit `164a627de211fd2610857f26b9ddc91389b681fe`). Visual validation on a real desktop is still outstanding. The current reference OBJ is marked hm08 and is not yet certified compatible with the selected system proxy metadata. Camera pan, advanced PBR material maps and production fusion are not implemented. MHMAT import currently inspects metadata; it does not yet bind all referenced maps to a live material. Fusion remains a masked alpha-blend baseline.
 
 ## MakeHuman assets
 
@@ -85,6 +85,7 @@ Configure with the Qt installation path:
 
 See [MakeHuman Asset Integration Audit](docs/research/MAKEHUMAN_ASSET_INTEGRATION_AUDIT.md) for license scope, asset pack contents and model compatibility findings.
 - The Layers panel lists imported photo layers. Select a row to edit it, uncheck it to hide it, use Lock to prevent accidental dragging, and Move Up/Move Down to change compositing order.
+- Each selected photo layer can use Mask: None or Ellipse. Feather controls the soft edge width from 0 to 128 source-image pixels; changes update the UV composite and 3D preview. The mask is non-destructive and does not modify the imported source image.
 - Drag a selected photo layer in the UV canvas to move it. Use the Photo layer controls to scale (1–500%), rotate (-180° to 180°), adjust opacity (0–100%) or reset its original transform.
 - Mouse wheel zooms the UV canvas.
 
