@@ -546,6 +546,9 @@ void MainWindow::loadAvatarMesh()
         QMessageBox::warning(this, "Cannot load 3D mesh", error);
         return;
     }
+    m_morphWeight->setEnabled(false);
+    m_morphWeight->setValue(50);
+    m_morphTargetLabel->setText("No muscle preset loaded");
     statusBar()->showMessage("3D avatar mesh loaded: " + QFileInfo(path).fileName(), 6000);
 }
 
@@ -656,6 +659,10 @@ void MainWindow::loadMakeHumanProxy()
         QMessageBox::warning(this, "Cannot load proxy mesh", error);
         return;
     }
+
+    m_morphWeight->setEnabled(false);
+    m_morphWeight->setValue(50);
+    m_morphTargetLabel->setText("No muscle preset loaded");
 
     QString report = "Proxy: " + QFileInfo(path).fileName() +
                      "\nMesh: " + QFileInfo(objPath).fileName();
