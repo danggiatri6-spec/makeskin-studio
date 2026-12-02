@@ -30,6 +30,8 @@ qt_add_executable(MakeSkinStudio
     src/material/MhProxyDocument.h
     src/material/MorphTargetDocument.cpp
     src/material/MorphTargetDocument.h
+    src/material/MorphTargetBlend.cpp
+    src/material/MorphTargetBlend.h
 )
 
 target_link_libraries(MakeSkinStudio PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets)
@@ -66,6 +68,15 @@ if(BUILD_TESTING)
     target_link_libraries(MorphTargetDocumentTests PRIVATE Qt6::Widgets)
     add_test(NAME MorphTargetDocumentTests COMMAND MorphTargetDocumentTests)
     set_tests_properties(MorphTargetDocumentTests PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
+    add_executable(MorphTargetBlendTests
+        tests/MorphTargetBlendTests.cpp
+        src/material/MorphTargetBlend.cpp
+        src/material/MorphTargetBlend.h
+    )
+    target_include_directories(MorphTargetBlendTests PRIVATE src)
+    target_link_libraries(MorphTargetBlendTests PRIVATE Qt6::Widgets)
+    add_test(NAME MorphTargetBlendTests COMMAND MorphTargetBlendTests)
 endif()
 
 install(TARGETS MakeSkinStudio RUNTIME DESTINATION bin)
