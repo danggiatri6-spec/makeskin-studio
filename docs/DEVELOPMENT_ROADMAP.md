@@ -27,7 +27,7 @@
 - [x] MakeHuman OBJ base-mesh inspection action
 - [x] MakeHuman asset integration audit, including CC0 scope and legacy OBJ compatibility warning
 - [ ] Download and verify all asset archives on Windows
-- [ ] Verified Windows build in CI
+- [x] Verified Windows build and tests in CI (renderer commit; a newer run is validating the latest CMake dependency update)
 
 ## Milestone 1 — Usable 2D editor
 
