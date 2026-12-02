@@ -96,6 +96,23 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     shapeLayout->addWidget(m_morphWeight);
     layout->addWidget(shapeControls);
 
+    auto *regionalControls = new QWidget(central);
+    auto *regionalLayout = new QHBoxLayout(regionalControls);
+    regionalLayout->setContentsMargins(6, 0, 6, 2);
+    regionalLayout->addWidget(new QLabel("Chest", regionalControls));
+    m_chestWeight = new QSlider(Qt::Horizontal, regionalControls);
+    m_chestWeight->setRange(0, 100);
+    m_chestWeight->setValue(50);
+    m_chestWeight->setEnabled(false);
+    regionalLayout->addWidget(m_chestWeight, 1);
+    regionalLayout->addWidget(new QLabel("Back / Latissimus", regionalControls));
+    m_backWeight = new QSlider(Qt::Horizontal, regionalControls);
+    m_backWeight->setRange(0, 100);
+    m_backWeight->setValue(50);
+    m_backWeight->setEnabled(false);
+    regionalLayout->addWidget(m_backWeight, 1);
+    layout->addWidget(regionalControls);
+
     auto *layerControls = new QWidget(central);
     auto *layerLayout = new QHBoxLayout(layerControls);
     layerLayout->setContentsMargins(6, 2, 6, 2);
@@ -140,6 +157,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 
     createMenus();
     connect(loadMorph, &QPushButton::clicked, this, &MainWindow::loadMusclePreset);
+    connect(m_chestWeight, &QSlider::valueChanged, this, [this](int value) {
+        m_preview3D->setMorphChannelWeight("chest", float(value) / 100.0f);
+    });
+    connect(m_backWeight, &QSlider::valueChanged, this, [this](int value) {
+        m_preview3D->setMorphChannelWeight("back", float(value) / 100.0f);
+    });
     connect(m_morphWeight, &QSlider::valueChanged, this, [this](int value) {
         m_preview3D->setMorphWeight(float(value) / 100.0f);
         if (m_preview3D->morphTargetName().isEmpty())
@@ -547,7 +570,11 @@ void MainWindow::loadAvatarMesh()
         return;
     }
     m_morphWeight->setEnabled(false);
+    m_chestWeight->setEnabled(false);
+    m_backWeight->setEnabled(false);
     m_morphWeight->setValue(50);
+    m_chestWeight->setValue(50);
+    m_backWeight->setValue(50);
     m_morphTargetLabel->setText("No muscle preset loaded");
     statusBar()->showMessage("3D avatar mesh loaded: " + QFileInfo(path).fileName(), 6000);
 }
@@ -577,18 +604,29 @@ void MainWindow::loadMusclePreset()
 
     QString error;
     const QString label = gender == "male" ? "Male muscularity" : "Female muscularity";
-    if (!m_preview3D->loadMuscleTargetPair(lowPath, highPath, label, &error)) {
+    const QString chestLow = QDir(root).filePath("regions/chest/decrease.target");
+    const QString chestHigh = QDir(root).filePath("regions/chest/increase.target");
+    const QString backLow = QDir(root).filePath("regions/back/decrease.target");
+    const QString backHigh = QDir(root).filePath("regions/back/increase.target");
+
+    if (!m_preview3D->loadMuscleTargetPair(lowPath, highPath, label, &error) ||
+        !m_preview3D->loadMorphTargetPair("chest", chestLow, chestHigh, "Chest", &error) ||
+        !m_preview3D->loadMorphTargetPair("back", backLow, backHigh, "Back / Latissimus", &error)) {
         QMessageBox::warning(this, "Cannot load muscle preset", error);
         return;
     }
 
     m_morphWeight->setEnabled(true);
+    m_chestWeight->setEnabled(true);
+    m_backWeight->setEnabled(true);
     m_morphWeight->setValue(50);
+    m_chestWeight->setValue(50);
+    m_backWeight->setValue(50);
     m_morphTargetLabel->setText(label + " (50%)");
     statusBar()->showMessage(
-        "MakeHuman muscularity preset loaded: 0% = minimum, 50% = average, 100% = maximum. "
-        "Preset uses young, average-weight hm08 targets.",
-        8000);
+        "Muscle preset loaded: each slider uses 0% decrease, 50% neutral, 100% increase. "
+        "Chest and back are independent channels; combinations need visual validation.",
+        9000);
 }
 
 void MainWindow::loadMorphTarget()
