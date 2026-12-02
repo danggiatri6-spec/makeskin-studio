@@ -56,7 +56,7 @@ Acceptance: load a complete combined Head + Body UV texture, place and transform
 - [ ] Update the material texture when the 2D composite changes
 - [ ] Validate UV orientation, seams and head/body continuity
 
-Acceptance: select a MakeHuman skin from the bundled library and see it mapped onto the actual MakeHuman base mesh; editing the 2D composite updates that same mesh.
+Acceptance: select a MakeHuman skin from the bundled library and see it mapped onto the actual MakeHuman base mesh; editing the 2D composite updates that same mesh. The initial renderer implementation is committed but not yet compiled or visually validated on Windows.
 
 ## Milestone 3 — Production skin fusion
 
