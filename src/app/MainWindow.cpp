@@ -88,6 +88,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     m_morphWeight->setValue(50);
     m_morphWeight->setEnabled(false);
     m_morphWeight->setMinimumWidth(180);
+    shapeLayout->addWidget(new QLabel("Body Shape", shapeControls));
     shapeLayout->addWidget(m_muscleGender);
     shapeLayout->addWidget(loadMorph);
     shapeLayout->addWidget(m_morphTargetLabel, 1);
