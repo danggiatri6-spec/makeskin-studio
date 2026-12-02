@@ -19,6 +19,7 @@
 #include <QLabel>
 #include <QListWidget>
 #include <QListWidgetItem>
+#include <QComboBox>
 #include <QToolButton>
 #include <QHBoxLayout>
 #include <QSignalBlocker>
@@ -97,6 +98,17 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     m_layerOpacity->setValue(85);
     m_layerOpacity->setMinimumWidth(130);
     layerLayout->addWidget(m_layerOpacity, 1);
+    layerLayout->addWidget(new QLabel("Mask", layerControls));
+    m_layerMaskShape = new QComboBox(layerControls);
+    m_layerMaskShape->addItem("None", 0);
+    m_layerMaskShape->addItem("Ellipse", 1);
+    layerLayout->addWidget(m_layerMaskShape);
+    layerLayout->addWidget(new QLabel("Feather", layerControls));
+    m_layerFeather = new QSlider(Qt::Horizontal, layerControls);
+    m_layerFeather->setRange(0, 128);
+    m_layerFeather->setValue(24);
+    m_layerFeather->setMinimumWidth(90);
+    layerLayout->addWidget(m_layerFeather);
     m_resetLayer = new QPushButton("Reset Layer", layerControls);
     layerLayout->addWidget(m_resetLayer);
     layout->addWidget(layerControls);
@@ -122,6 +134,14 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             this, [applyLayerControls](double) { applyLayerControls(); });
     connect(m_layerOpacity, &QSlider::valueChanged,
             this, [applyLayerControls](int) { applyLayerControls(); });
+    const auto applyLayerMask = [this] {
+        m_uvEditor->setSelectedLayerMask(m_layerMaskShape->currentData().toInt(),
+                                          m_layerFeather->value());
+    };
+    connect(m_layerMaskShape, qOverload<int>(&QComboBox::currentIndexChanged),
+            this, [applyLayerMask](int) { applyLayerMask(); });
+    connect(m_layerFeather, &QSlider::valueChanged,
+            this, [applyLayerMask](int) { applyLayerMask(); });
     connect(m_resetLayer, &QPushButton::clicked,
             m_uvEditor, &UVEditor::resetSelectedPhotoLayer);
     updateLayerControls(false, 100.0, 0.0, 100);
@@ -173,6 +193,7 @@ void MainWindow::refreshLayerList()
 
 void MainWindow::updateLayerSelection(int index)
 {
+    updateLayerMaskControls(index);
     const QSignalBlocker blocker(m_layerList);
     if (index >= 0 && index < m_layerList->count())
         m_layerList->setCurrentRow(index);
@@ -182,6 +203,23 @@ void MainWindow::updateLayerSelection(int index)
     m_lockLayer->setText(locked ? "Unlock" : "Lock");
     m_layerUp->setEnabled(valid && index + 1 < m_uvEditor->photoLayerCount());
     m_layerDown->setEnabled(valid && index > 0);
+}
+
+void MainWindow::updateLayerMaskControls(int index)
+{
+    const bool valid = index >= 0 && index < m_uvEditor->photoLayerCount();
+    const QSignalBlocker shapeBlocker(m_layerMaskShape);
+    const QSignalBlocker featherBlocker(m_layerFeather);
+    m_layerMaskShape->setEnabled(valid);
+    m_layerFeather->setEnabled(valid);
+    if (valid) {
+        m_layerMaskShape->setCurrentIndex(m_layerMaskShape->findData(
+            m_uvEditor->selectedLayerMaskShape()));
+        m_layerFeather->setValue(m_uvEditor->selectedLayerFeather());
+    } else {
+        m_layerMaskShape->setCurrentIndex(0);
+        m_layerFeather->setValue(24);
+    }
 }
 
 void MainWindow::toggleSelectedLayerLock()
@@ -205,6 +243,8 @@ void MainWindow::updateLayerControls(bool hasLayer, qreal scalePercent,
     m_layerRotation->setEnabled(hasLayer);
     m_layerOpacity->setEnabled(hasLayer);
     m_resetLayer->setEnabled(hasLayer);
+    m_layerMaskShape->setEnabled(hasLayer);
+    m_layerFeather->setEnabled(hasLayer);
 }
 
 void MainWindow::createMenus()
