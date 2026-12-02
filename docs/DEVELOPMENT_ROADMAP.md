@@ -48,15 +48,16 @@ Acceptance: load a complete combined Head + Body UV texture, place and transform
 ## Milestone 2 — Real 3D avatar preview
 
 - [ ] Select and document a glTF 2.0 / GLB loading dependency
-- [ ] Load the staged MakeHuman base OBJ and verify geometry/UVs
-- [ ] Generate or load mesh normals and tangents as needed
-- [ ] Render MakeHuman base mesh in the right preview panel
-- [ ] Bind selected MakeHuman skin texture to the mesh
-- [ ] Orbit, pan and zoom camera
-- [ ] Update the material texture when the 2D composite changes
-- [ ] Validate UV orientation, seams and head/body continuity
+- [x] Native OBJ renderer with generated normals and live composite texture binding
+- [x] Parse MakeHuman .proxy/.mhclo metadata for obj_file, material, basemesh and descriptive fields
+- [x] Resolve proxy-relative OBJ and MHMAT paths; load referenced static OBJ and diffuse skin texture
+- [x] Add unit tests and CTest target for proxy metadata parsing and reference resolution
+- [ ] Inspect downloaded system proxy candidates and select verified female/male presets
+- [ ] Apply MakeHuman proxy vertex-fitting weights and rigging (not part of static preview yet)
+- [ ] Validate UV orientation, seams and head/body continuity using real downloaded proxy + skin pairs
+- [ ] Add camera pan and material-map support
 
-Acceptance: select a MakeHuman skin from the bundled library and see it mapped onto the actual MakeHuman base mesh; editing the 2D composite updates that same mesh. The initial renderer implementation is committed but not yet compiled or visually validated on Windows.
+Acceptance: choose a verified system proxy, see its referenced OBJ and MHMAT skin rendered, and see 2D composite edits update the mesh. The OBJ renderer has passed Windows CI; proxy loading and its new parser test are committed, with CI running. Visual validation against downloaded asset pairs remains outstanding.
 
 ## Milestone 3 — Production skin fusion
 
