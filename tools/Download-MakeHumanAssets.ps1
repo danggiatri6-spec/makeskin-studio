@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$InstallRoot = (Join-Path $PSScriptRoot "..\\assets\\makehuman"),
+    [string]$InstallRoot = (Join-Path $PSScriptRoot "..\assets\makehuman"),
     [switch]$SkipFemaleSkins,
     [switch]$SkipMaleSkins,
     [switch]$SkipSystemAssets
@@ -68,10 +68,10 @@ $manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $Insta
 # Build a discoverable catalog without flattening or modifying the source assets.
 function Get-MhMatValue([string]$Path, [string]$Key) {
     $line = Get-Content -LiteralPath $Path | Where-Object {
-        $_ -match ("^\\s*" + [regex]::Escape($Key) + "\\s+(.+?)\\s*$")
+        $_ -match ("^\s*" + [regex]::Escape($Key) + "\s+(.+?)\s*$")
     } | Select-Object -Last 1
     if ($null -eq $line) { return "" }
-    if ($line -match ("^\\s*" + [regex]::Escape($Key) + "\\s+(.+?)\\s*$")) {
+    if ($line -match ("^\s*" + [regex]::Escape($Key) + "\s+(.+?)\s*$")) {
         return $Matches[1].Trim()
     }
     return ""
