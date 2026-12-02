@@ -1,19 +1,64 @@
 #pragma once
-#include <QImage>
-#include <QOpenGLWidget>
 
-class Preview3D final : public QOpenGLWidget
+#include <QImage>
+#include <QOpenGLFunctions_3_3_Core>
+#include <QOpenGLShaderProgram>
+#include <QOpenGLVertexArrayObject>
+#include <QOpenGLBuffer>
+#include <QOpenGLWidget>
+#include <QPoint>
+#include <QVector>
+#include <memory>
+
+class QMouseEvent;
+class QWheelEvent;
+
+class Preview3D final : public QOpenGLWidget, protected QOpenGLFunctions_3_3_Core
 {
     Q_OBJECT
 public:
     explicit Preview3D(QWidget *parent = nullptr);
+    ~Preview3D() override;
+
+    bool loadObjMesh(const QString &path, QString *error = nullptr);
+    bool hasMesh() const { return !m_vertices.isEmpty(); }
 
 public slots:
     void setPreviewImage(const QImage &image);
 
 protected:
+    void initializeGL() override;
+    void resizeGL(int width, int height) override;
     void paintGL() override;
+    void mousePressEvent(QMouseEvent *event) override;
+    void mouseMoveEvent(QMouseEvent *event) override;
+    void wheelEvent(QWheelEvent *event) override;
 
 private:
+    struct Vertex {
+        float px, py, pz;
+        float nx, ny, nz;
+        float u, v;
+    };
+
+    bool uploadMesh();
+    void uploadTexture();
+    void releaseGLResources();
+
+    QVector<Vertex> m_vertices;
+    QVector<quint32> m_indices;
     QImage m_previewImage;
+    QString m_meshName;
+    QOpenGLShaderProgram m_program;
+    QOpenGLVertexArrayObject m_vao;
+    QOpenGLBuffer m_vertexBuffer{QOpenGLBuffer::VertexBuffer};
+    QOpenGLBuffer m_indexBuffer{QOpenGLBuffer::IndexBuffer};
+    GLuint m_texture = 0;
+    bool m_glReady = false;
+    QVector3D m_center;
+    float m_modelScale = 1.0f;
+    float m_yaw = 0.0f;
+    float m_pitch = 0.0f;
+    float m_distance = 3.0f;
+    QPoint m_lastMouse;
 };
