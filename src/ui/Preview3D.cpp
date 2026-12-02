@@ -14,6 +14,7 @@
 #include <QSurfaceFormat>
 #include <QDebug>
 #include <cmath>
+#include <cstddef>
 #include <limits>
 
 namespace {
@@ -105,10 +106,7 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
     while (!file.atEnd()) {
         const QByteArray raw = file.readLine().trimmed();
         if (raw.isEmpty() || raw.startsWith('#')) continue;
-        const QList<QByteArray> parts = raw.split(' ');
-        QList<QByteArray> values;
-        for (const QByteArray &part : parts)
-            if (!part.trimmed().isEmpty()) values.append(part.trimmed());
+        const QList<QByteArray> values = raw.simplified().split(' ');
         if (values.isEmpty()) continue;
 
         if (values[0] == "v" && values.size() >= 4) {
@@ -123,6 +121,7 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
         } else if (values[0] == "f" && values.size() >= 4) {
             QVector<quint32> polygon;
             for (int i = 1; i < values.size(); ++i) {
+                if (values[i].startsWith('#')) break;
                 ObjIndex idx;
                 if (!parseObjIndex(QString::fromLatin1(values[i]), idx)) {
                     if (error) *error = "Malformed OBJ face index.";
