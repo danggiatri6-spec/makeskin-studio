@@ -1,0 +1,45 @@
+{
+  "catalogVersion": 1,
+  "provider": "MakeHuman Community",
+  "assetLicense": "CC0-1.0",
+  "assetLicenseUrl": "https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.ASSETS.md",
+  "sourceRepository": "https://github.com/makehumancommunity/makehuman",
+  "assetPacks": [
+    {
+      "id": "makehuman-system-assets",
+      "name": "MakeHuman System Assets",
+      "url": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+      "sizeLabel": "267 MB",
+      "license": "CC0-1.0",
+      "categories": ["skins", "proxymeshes", "eyes", "teeth", "hair", "eyebrows", "eyelashes"]
+    },
+    {
+      "id": "makehuman-skins-female",
+      "name": "Natural Female Skins",
+      "url": "https://files.makehumancommunity.org/asset_packs/skins01/skins01_cc0.zip",
+      "sizeLabel": "99 MB",
+      "license": "CC0-1.0",
+      "categories": ["skins"]
+    },
+    {
+      "id": "makehuman-skins-male",
+      "name": "Natural Male Skins",
+      "url": "https://files.makehumancommunity.org/asset_packs/skins02/skins02_cc0.zip",
+      "sizeLabel": "72 MB",
+      "license": "CC0-1.0",
+      "categories": ["skins"]
+    }
+  ],
+  "baseMesh": {
+    "name": "MakeHuman Alpha 7 Base Mesh",
+    "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/master/makehuman/data/3dobjs/base.obj",
+    "localPath": "models/makehuman_base.obj",
+    "license": "CC0-1.0"
+  },
+  "notes": [
+    "This catalog lists asset content, not MakeHuman application source code.",
+    "The MakeHuman application source code is AGPL-3.0; that does not change the CC0 license of the listed core assets.",
+    "Some third-party community packs use CC-BY or other terms and are intentionally excluded from this initial bundle.",
+    "Asset pack archive sizes are publisher-listed and may change."
+  ]
+}
