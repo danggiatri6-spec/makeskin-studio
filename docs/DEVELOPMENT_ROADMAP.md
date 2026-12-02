@@ -34,7 +34,7 @@
 
 ## Milestone 1 — Usable 2D editor
 
-- [ ] Layer list, visibility, opacity, ordering and lock
+- [x] Photo layer list, visibility, opacity, ordering and lock
 - [x] Move, scale, rotate and adjust opacity for selected photo layers (non-destructive transforms)
 - [ ] Undo/redo
 - [ ] UV guide overlay and image export
