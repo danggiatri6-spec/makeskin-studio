@@ -6,6 +6,7 @@ class FusionPanel;
 class QDoubleSpinBox;
 class QSlider;
 class QPushButton;
+class QListWidget;
 class MainWindow final : public QMainWindow
 {
     Q_OBJECT
@@ -23,6 +24,9 @@ private:
     void loadAvatarMesh();
     void loadMakeHumanProxy();
     void updateLayerControls(bool hasLayer, qreal scalePercent, qreal rotationDegrees, int opacityPercent);
+    void refreshLayerList();
+    void updateLayerSelection(int index);
+    void toggleSelectedLayerLock();
     UVEditor *m_uvEditor = nullptr;
     Preview3D *m_preview3D = nullptr;
     FusionPanel *m_fusionPanel = nullptr;
@@ -30,4 +34,8 @@ private:
     QDoubleSpinBox *m_layerRotation = nullptr;
     QSlider *m_layerOpacity = nullptr;
     QPushButton *m_resetLayer = nullptr;
+    QPushButton *m_lockLayer = nullptr;
+    QPushButton *m_layerUp = nullptr;
+    QPushButton *m_layerDown = nullptr;
+    QListWidget *m_layerList = nullptr;
 };
