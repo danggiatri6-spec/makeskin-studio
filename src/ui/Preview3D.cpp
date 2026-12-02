@@ -225,9 +225,7 @@ bool Preview3D::loadMorphTarget(const QString &path, QString *error)
     }
 
     m_morphDeltas.clear();
-    m_muscleLowDeltas.clear();
-    m_muscleHighDeltas.clear();
-    m_hasMusclePair = false;
+    m_morphChannels.clear();
     for (const auto &delta : document.deltas())
         m_morphDeltas.insert(delta.vertexIndex, delta.offset);
     m_morphTargetName = QFileInfo(path).completeBaseName();
