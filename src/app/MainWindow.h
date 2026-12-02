@@ -20,6 +20,7 @@ private:
     void openMakeHumanSkin();
     void inspectMakeHumanBaseMesh();
     void loadAvatarMesh();
+    void loadMakeHumanProxy();
 
     UVEditor *m_uvEditor = nullptr;
     Preview3D *m_preview3D = nullptr;
