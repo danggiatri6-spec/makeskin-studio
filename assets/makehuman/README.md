@@ -12,7 +12,7 @@ Each archive is extracted into its own directory under `packs/`. The script pres
 
 After downloading, `download-manifest.json` records each archive's SHA-256, source URL, extracted file count, proxy count, MHMAT count and image count. The script also generates `skin-catalog.json` and `proxy-catalog.json`. Skin entries include the MHMAT path, diffuse texture reference, resolved texture path and UV compatibility status; proxy entries include OBJ/material references and basemesh declaration. All compatibility values begin as `unverified`. The upstream CC0 asset license is saved as `CC0-LICENSE.txt`.
 
-## Download
+## Bundled CC0 muscle targets\n\nThis repository also includes four official MakeHuman CC0 morph targets under morphs/muscle: male/female, young, average-weight, minimum-muscle and maximum-muscle endpoints. They are based on hm08. The accompanying CC0 legal text is in morphs/CC0-LICENSE.txt. The app's first muscularity slider uses these endpoints with the neutral base mesh as the 50% midpoint. It deliberately requires an OBJ declaring hm08 and containing exactly 19,158 source position vertices. The source vertex order must still be the official matching hm08 order; the header/count check is not a cryptographic topology proof. See docs/research/MAKEHUMAN_MUSCLE_TARGETS.md.\n\n## Download
 
 Run from the repository root in PowerShell:
 
