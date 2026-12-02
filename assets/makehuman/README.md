@@ -33,3 +33,6 @@ Archives are cached in the user's temporary directory. Existing extracted pack d
 - Do not label any downloaded model/skin pair verified until UV orientation, texture seams and proxy-to-base-mesh compatibility are inspected.
 
 Archives are intentionally not committed to Git because of their size.
+
+
+Regional muscle targets are also bundled under `morphs/muscle/regions`: chest/pectoral and back/latissimus decrease/increase pairs. All four are official CC0 hm08 targets. The Body Shape panel exposes them as separate 0–100% sliders with 50% neutral; see `docs/research/MAKEHUMAN_MUSCLE_TARGETS.md`.
