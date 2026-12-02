@@ -3,6 +3,7 @@
 #include "material/MhProxyDocument.h"
 #include "ui/FusionPanel.h"
 #include "ui/Preview3D.h"
+#include "ui/SkinAssetBrowserDialog.h"
 #include "ui/UVEditor.h"
 
 #include <QAction>
@@ -75,6 +76,8 @@ void MainWindow::createMenus()
     auto *makeHumanMenu = menuBar()->addMenu("&MakeHuman Assets");
     auto *loadSkin = makeHumanMenu->addAction("Load MakeHuman Skin...");
     connect(loadSkin, &QAction::triggered, this, &MainWindow::openMakeHumanSkin);
+    auto *browseSkins = makeHumanMenu->addAction("Browse Installed Skin Library...");
+    connect(browseSkins, &QAction::triggered, this, &MainWindow::browseMakeHumanSkins);
     auto *loadProxy = makeHumanMenu->addAction("Load MakeHuman Proxy Model + Skin...");
     connect(loadProxy, &QAction::triggered, this, &MainWindow::loadMakeHumanProxy);
     auto *loadMesh = makeHumanMenu->addAction("Load MakeHuman OBJ into 3D Preview...");
@@ -208,6 +211,31 @@ void MainWindow::openMakeHumanSkin()
         return;
     }
     statusBar()->showMessage("MakeHuman skin loaded into the combined-atlas editor: " + path, 6000);
+}
+
+
+void MainWindow::browseMakeHumanSkins()
+{
+    QString assetRoot = QDir(QCoreApplication::applicationDirPath())
+                            .filePath("assets/makehuman/packs");
+    if (!QDir(assetRoot).exists()) {
+        assetRoot = QDir::current().filePath("assets/makehuman/packs");
+    }
+
+    SkinAssetBrowserDialog dialog(assetRoot, this);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+
+    const QString texturePath = dialog.selectedTexturePath();
+    if (texturePath.isEmpty())
+        return;
+    if (!m_uvEditor->setBaseTexture(texturePath)) {
+        QMessageBox::warning(this, "Cannot apply skin",
+            "The selected diffuse texture could not be loaded into the UV editor.");
+        return;
+    }
+    statusBar()->showMessage(
+        "MakeHuman skin applied (UV compatibility unverified): " + texturePath, 6000);
 }
 
 void MainWindow::inspectMakeHumanBaseMesh()
