@@ -11,11 +11,39 @@ A split workspace with a 2D UV editor on one side and a real-time 3D avatar prev
 - Qt 6 desktop application and CMake build.
 - Side-by-side 2D UV workspace and 3D preview integration point.
 - Base UV texture loading and movable photo overlay.
-- Native C++ MHMAT text document parser/writer baseline, preserving comments, entry order, repeated keys and unknown keys.
+- Native C++ MHMAT text parser/writer baseline, preserving comments, entry order, repeated keys and unknown keys.
 - File > Open MHMAT Material: inspect common material fields from a selected .mhmat file.
-- CTest unit-test target for the MHMAT document parser.
+- MakeHuman Assets menu: load a MakeHuman skin image into the UV editor and inspect an OBJ base mesh's vertex/UV/face counts.
+- PowerShell staging script for the official MakeHuman CC0 system assets, natural female skins and natural male skins.
+- CMake install rule copies staged assets beside the executable.
 
-**Not yet complete:** the preview panel is still a scaffold displaying the 2D composite, not a rendered 3D avatar. MHMAT import currently inspects metadata; it does not yet bind the referenced texture maps to a live material. Fusion remains a masked alpha-blend baseline, not production Lab or multiscale fusion. The Windows build and tests have not yet been run/verified.
+**Not yet complete:** the preview panel is still a scaffold displaying the 2D composite, not a rendered 3D avatar. The OBJ inspection action does not render the mesh. MHMAT import currently inspects metadata; it does not yet bind referenced maps to a live material. Fusion remains a masked alpha-blend baseline, not production Lab or multiscale fusion. Windows build and asset download have not yet been run/verified.
+
+## MakeHuman assets
+
+The initial bundle includes:
+- MakeHuman base OBJ mesh.
+- MakeHuman system assets (including core skin textures and supporting assets).
+- Natural female skin pack.
+- Natural male skin pack.
+- Default MHMAT material and CC0 license text.
+
+The selected three official archives are approximately 438 MB in total (publisher-listed archive sizes). They are downloaded locally during packaging and are not committed into this Git repository.
+
+Run in PowerShell from the repository root:
+
+    Set-ExecutionPolicy -Scope Process Bypass
+    .\tools\Download-MakeHumanAssets.ps1
+
+The script stages files under `assets/makehuman`. The CMake install step copies that folder into the application distribution. The app's MakeHuman Assets menu can load a staged skin image into the UV editor.
+
+The selected core assets are explicitly shared under CC0. Other MakeHuman community packs can have CC-BY or other licenses and are excluded until separately reviewed. MakeHuman application source code is AGPL-3.0; this asset bundle does not include or embed that application code.
+
+Sources:
+- [MakeHuman asset packs](https://static.makehumancommunity.org/assets/assetpacks.html)
+- [System asset pack](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html)
+- [Natural female skins](https://static.makehumancommunity.org/assets/assetpacks/skins01.html)
+- [Natural male skins](https://static.makehumancommunity.org/assets/assetpacks/skins02.html)
 
 ## V1 skin layout
 
@@ -42,6 +70,8 @@ Configure with the Qt installation path:
 - File > Open Base Texture: load the combined Head + Body UV skin image.
 - File > Add Photo Layer: import a photograph as a movable overlay.
 - File > Open MHMAT Material: parse and inspect a MakeHuman material file.
+- MakeHuman Assets > Load MakeHuman Skin: load a bundled skin texture into the UV editor.
+- MakeHuman Assets > Inspect MakeHuman Base Mesh: inspect OBJ geometry counts; rendering is not implemented yet.
 - Drag a photo layer to reposition it.
 - Mouse wheel zooms the UV canvas.
 
