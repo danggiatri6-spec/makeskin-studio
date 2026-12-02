@@ -1,0 +1,34 @@
+cmake_minimum_required(VERSION 3.24)
+project(MakeSkinStudio VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTOUIC ON)
+set(CMAKE_AUTORCC ON)
+
+find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets OpenGLWidgets)
+
+qt_add_executable(MakeSkinStudio
+    src/main.cpp
+    src/app/MainWindow.cpp
+    src/app/MainWindow.h
+    src/ui/UVEditor.cpp
+    src/ui/UVEditor.h
+    src/ui/Preview3D.cpp
+    src/ui/Preview3D.h
+    src/ui/FusionPanel.cpp
+    src/ui/FusionPanel.h
+    src/fusion/SkinFusion.cpp
+    src/fusion/SkinFusion.h
+)
+
+target_link_libraries(MakeSkinStudio PRIVATE Qt6::Widgets Qt6::OpenGLWidgets)
+target_include_directories(MakeSkinStudio PRIVATE src)
+
+if(WIN32)
+    set_target_properties(MakeSkinStudio PROPERTIES WIN32_EXECUTABLE TRUE)
+endif()
+
+install(TARGETS MakeSkinStudio RUNTIME DESTINATION bin)
