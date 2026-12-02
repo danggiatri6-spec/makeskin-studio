@@ -5,12 +5,17 @@
 #include "ui/UVEditor.h"
 
 #include <QAction>
+#include <QCoreApplication>
+#include <QDir>
+#include <QFile>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QSplitter>
 #include <QStatusBar>
+#include <QTextStream>
 #include <QVBoxLayout>
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
@@ -60,6 +65,24 @@ void MainWindow::createMenus()
     auto *openMaterial = fileMenu->addAction("Open MHMAT Material...");
     connect(openMaterial, &QAction::triggered, this, &MainWindow::openMaterialFile);
     fileMenu->addSeparator();
+
+    auto *makeHumanMenu = menuBar()->addMenu("&MakeHuman Assets");
+    auto *loadSkin = makeHumanMenu->addAction("Load MakeHuman Skin...");
+    connect(loadSkin, &QAction::triggered, this, &MainWindow::openMakeHumanSkin);
+    auto *inspectMesh = makeHumanMenu->addAction("Inspect MakeHuman Base Mesh...");
+    connect(inspectMesh, &QAction::triggered, this, &MainWindow::inspectMakeHumanBaseMesh);
+    makeHumanMenu->addSeparator();
+    auto *assetFolder = makeHumanMenu->addAction("Open MakeHuman Asset Folder...");
+    connect(assetFolder, &QAction::triggered, this, [this] {
+        const QString root = QDir(QCoreApplication::applicationDirPath())
+                                 .filePath("assets/makehuman");
+        const QString path = QFileDialog::getExistingDirectory(
+            this, "Select MakeHuman Asset Folder", QDir(root).exists() ? root : QDir::homePath());
+        if (!path.isEmpty())
+            statusBar()->showMessage("MakeHuman asset folder selected: " + path, 5000);
+    });
+
+    fileMenu->addSeparator();
     auto *quit = fileMenu->addAction("Exit");
     connect(quit, &QAction::triggered, this, &QWidget::close);
 
@@ -68,7 +91,8 @@ void MainWindow::createMenus()
     connect(about, &QAction::triggered, this, [this] {
         QMessageBox::about(this, "MakeSkin Studio",
             "MakeSkin Studio 0.1.0\nStandalone UV skin texture editor prototype.\n"
-            "The current preview is a 2D composite integration scaffold, not a 3D renderer.");
+            "MakeHuman CC0 skin assets can be loaded into the 2D editor. "
+            "The current preview is not yet a 3D mesh renderer.");
     });
 }
 
@@ -135,4 +159,60 @@ void MainWindow::openMaterialFile()
 
     QMessageBox::information(this, "MHMAT Material Parsed", summary);
     statusBar()->showMessage("MHMAT parsed successfully: " + path, 5000);
+}
+
+void MainWindow::openMakeHumanSkin()
+{
+    const QString bundledSkins = QDir(QCoreApplication::applicationDirPath())
+                                     .filePath("assets/makehuman/skins");
+    const QString startDir = QDir(bundledSkins).exists()
+        ? bundledSkins : QCoreApplication::applicationDirPath();
+
+    const QString path = QFileDialog::getOpenFileName(
+        this, "Load MakeHuman Skin Texture", startDir,
+        "Skin Images (*.png *.jpg *.jpeg *.tif *.tiff)");
+    if (path.isEmpty()) return;
+
+    if (!m_uvEditor->setBaseTexture(path)) {
+        QMessageBox::warning(this, "Cannot load skin",
+                             "The selected image could not be loaded as a UV base texture.");
+        return;
+    }
+    statusBar()->showMessage("MakeHuman skin loaded into the combined-atlas editor: " + path, 6000);
+}
+
+void MainWindow::inspectMakeHumanBaseMesh()
+{
+    const QString bundledMesh = QDir(QCoreApplication::applicationDirPath())
+                                    .filePath("assets/makehuman/models/makehuman_base.obj");
+    const QString path = QFileDialog::getOpenFileName(
+        this, "Select MakeHuman Base Mesh", QFileInfo::exists(bundledMesh)
+            ? QFileInfo(bundledMesh).absolutePath() : QCoreApplication::applicationDirPath(),
+        "Wavefront OBJ (*.obj)");
+    if (path.isEmpty()) return;
+
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        QMessageBox::warning(this, "Cannot read mesh", "The selected OBJ file could not be opened.");
+        return;
+    }
+
+    qint64 vertices = 0, texcoords = 0, normals = 0, faces = 0;
+    QTextStream input(&file);
+    while (!input.atEnd()) {
+        const QString line = input.readLine().trimmed();
+        if (line.startsWith("v ")) ++vertices;
+        else if (line.startsWith("vt ")) ++texcoords;
+        else if (line.startsWith("vn ")) ++normals;
+        else if (line.startsWith("f ")) ++faces;
+    }
+
+    const QString report = QString(
+        "OBJ file: %1\n\nVertices: %2\nUV coordinates: %3\nNormals: %4\nFaces: %5\n\n"
+        "The asset is readable and staged for the native 3D loader. "
+        "This build does not yet render OBJ meshes in the preview panel.")
+        .arg(QFileInfo(path).fileName())
+        .arg(vertices).arg(texcoords).arg(normals).arg(faces);
+    QMessageBox::information(this, "MakeHuman Base Mesh Inspection", report);
+    statusBar()->showMessage("MakeHuman OBJ inspected: " + path, 6000);
 }
