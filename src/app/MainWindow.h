@@ -7,6 +7,7 @@ class QDoubleSpinBox;
 class QSlider;
 class QPushButton;
 class QListWidget;
+class QComboBox;
 class MainWindow final : public QMainWindow
 {
     Q_OBJECT
@@ -26,6 +27,7 @@ private:
     void updateLayerControls(bool hasLayer, qreal scalePercent, qreal rotationDegrees, int opacityPercent);
     void refreshLayerList();
     void updateLayerSelection(int index);
+    void updateLayerMaskControls(int index);
     void toggleSelectedLayerLock();
     UVEditor *m_uvEditor = nullptr;
     Preview3D *m_preview3D = nullptr;
@@ -38,4 +40,6 @@ private:
     QPushButton *m_layerUp = nullptr;
     QPushButton *m_layerDown = nullptr;
     QListWidget *m_layerList = nullptr;
+    QComboBox *m_layerMaskShape = nullptr;
+    QSlider *m_layerFeather = nullptr;
 };
