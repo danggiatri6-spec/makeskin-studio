@@ -16,6 +16,8 @@ private:
     void openBaseTexture();
     void addPhotoLayer();
     void openMaterialFile();
+    void openMakeHumanSkin();
+    void inspectMakeHumanBaseMesh();
 
     UVEditor *m_uvEditor = nullptr;
     Preview3D *m_preview3D = nullptr;
