@@ -3,7 +3,7 @@
 ## Current product decisions
 
 - V1 skin texture is one combined **Head + Body atlas**. Head/Body remain logical regions/masks only; separate maps are deferred.
-- Reuse/adapt MPFB2 code where useful under GPL-3.0, with attribution and full compliance. No MPFB2-derived source has been copied yet.
+- Reuse/adapt MPFB2 code where useful under GPL-3.0, with attribution and full compliance. No MPFB2-derived source has been copied yet; the first native parser is independently implemented.
 - Standalone Windows 10/11 x64 application; no Blender or MakeHuman runtime dependency.
 - Default texture target 1024 x 1024; optional 2048 x 2048. 4096 is not the default.
 
@@ -30,9 +30,10 @@
 - [ ] Undo/redo
 - [ ] UV guide overlay and image export
 - [ ] Combined Head + Body UV profile loader
+- [x] Native MHMAT document parser/writer baseline (comments, ordered entries, repeated keys, unknown keys)
+- [x] Parser unit test source and CTest integration
+- [ ] Run parser tests and verify Windows build
 - [ ] Full-atlas non-destructive layer compositor
-- [ ] Native MHMAT parser/writer with unknown-key preservation
-- [ ] Automated parser and image-processing tests
 
 Acceptance: load a complete combined Head + Body UV texture, place and transform multiple photo/paint layers, preserve source files, save a project and export the composite.
 
