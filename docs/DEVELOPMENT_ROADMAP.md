@@ -62,12 +62,14 @@ Acceptance: load a complete combined Head + Body UV texture, place and transform
 - [ ] Apply MakeHuman proxy vertex-fitting weights and rigging (not part of static preview yet)
 - [x] Parse sparse MakeHuman `.target` morph files (X/Z/-Y coordinate convention, basemesh header, duplicate/range validation)
 - [x] Apply one loaded morph target to the OBJ preview with a 0–100% slider using CPU vertex deformation and regenerated smooth normals
-- [ ] Verify morph target topology identity against a downloaded, known-good MakeHuman base mesh before shipping muscle/body presets
-- [ ] Add named muscle-region presets (chest, abdomen, shoulders, arms, back and legs) only after compatible target assets are verified
+- [x] Bundle official CC0 MakeHuman male/female minimum- and maximum-muscle targets for young, average-weight hm08
+- [x] Add a male/female muscularity slider that interpolates minimum -> neutral average -> maximum using CPU deformation
+- [ ] Visually validate the bundled muscle target pair on the official hm08 base OBJ and confirm vertex-order identity; current runtime gate checks hm08 header and 19,158 vertex count
+- [ ] Add independent muscle-region controls (chest, abdomen, shoulders, arms, back and legs) only if compatible regional targets or a validated sculpt workflow are available
 - [ ] Validate UV orientation, seams and head/body continuity using real downloaded proxy + skin pairs
 - [ ] Add camera pan and material-map support
 
-Acceptance: choose a verified system proxy, see its referenced OBJ and MHMAT skin rendered, and see 2D composite edits update the mesh. The OBJ renderer and main application target compile on Windows CI. The proxy-parser fixture issue was corrected and later Windows CI passed. The native morph-target parser, CPU deformation path and UI slider are newly committed; their Windows CI and CTest results are pending. Visual validation against downloaded asset pairs remains outstanding.
+Acceptance: choose a verified system proxy, see its referenced OBJ and MHMAT skin rendered, and see 2D composite edits update the mesh. The OBJ renderer and main application target compile on Windows CI. The proxy-parser fixture issue was corrected and later Windows CI passed. The native morph-target parser, CPU deformation path, and bundled male/female muscularity slider are newly committed; their Windows CI and CTest results are pending. Visual validation against downloaded asset pairs remains outstanding.
 
 ## Milestone 3 — Production skin fusion
 
@@ -116,8 +118,8 @@ No Blender runtime dependency, no MakeHuman runtime dependency and no cloud proc
 
 ## Morph target / body shape editing (initial implementation)
 
-The native MakeHuman `.target` reader follows the sparse format: zero-based source position index plus X, Z and sign-inverted Y offsets. It converts the stored values to application XYZ coordinates and rejects malformed rows, duplicate indices, non-finite values and indices outside the loaded OBJ position array. `.target.gz` is not supported yet.
+The native MakeHuman `.target` reader follows the sparse format: zero-based source position index plus X, Z and sign-inverted Y offsets. It converts the stored values to application XYZ coordinates and rejects malformed rows, duplicate indices, non-finite values and indices outside the loaded OBJ position array. `.target.gz` is not supported yet. The project now bundles the official CC0 male/female minimum- and maximum-muscle targets for young, average-weight hm08.
 
-The 3D preview keeps an undeformed vertex buffer and applies the selected target on the CPU. The slider interpolates from 0% (base mesh) to 100% (full target); render vertices duplicated at UV seams receive the same source-position delta. Smooth normals are rebuilt across those duplicates after deformation. This is a generic single-target foundation, not yet a curated muscle editor.
+The 3D preview keeps an undeformed vertex buffer and applies the selected target on the CPU. The slider interpolates from 0% (base mesh) to 100% (full target); render vertices duplicated at UV seams receive the same source-position delta. Smooth normals are rebuilt across those duplicates after deformation. The first curated macro slider is Muscularity: 0% = minimum, 50% = neutral average, 100% = maximum. It is available for male/female target sets, with age fixed to young and weight fixed to average.
 
 **Important compatibility gate:** MakeHuman targets are tied to an exact base-mesh topology and vertex order. The current application verifies index bounds only and asks the user to confirm compatibility; it cannot prove topology identity. Do not apply a target to an arbitrary OBJ, and do not publish muscle presets until a known matching base mesh/target pair has been downloaded and visually validated.
