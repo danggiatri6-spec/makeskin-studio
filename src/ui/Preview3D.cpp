@@ -173,9 +173,14 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
     m_indices = std::move(indices);
     m_meshName = QFileInfo(path).fileName();
 
-    if (m_glReady && !uploadMesh()) {
-        if (error) *error = "Mesh parsed, but OpenGL buffer upload failed.";
-        return false;
+    if (m_glReady) {
+        makeCurrent();
+        const bool uploaded = uploadMesh();
+        doneCurrent();
+        if (!uploaded) {
+            if (error) *error = "Mesh parsed, but OpenGL buffer upload failed.";
+            return false;
+        }
     }
     update();
     return true;
@@ -256,6 +261,8 @@ bool Preview3D::uploadMesh()
     m_vertexBuffer.allocate(m_vertices.constData(), m_vertices.size() * int(sizeof(Vertex)));
     m_indexBuffer.bind();
     m_indexBuffer.allocate(m_indices.constData(), m_indices.size() * int(sizeof(quint32)));
+    m_indexBuffer.release();
+    m_vertexBuffer.bind();
 
     m_program.bind();
     const int stride = int(sizeof(Vertex));
