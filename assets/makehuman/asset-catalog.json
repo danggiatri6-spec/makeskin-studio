@@ -31,9 +31,9 @@
     }
   ],
   "baseMesh": {
-    "name": "MakeHuman Alpha 7 Base Mesh",
+    "name": "MakeHuman legacy base OBJ reference (hm08 marker; compatibility not yet confirmed)",
     "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/master/makehuman/data/3dobjs/base.obj",
-    "localPath": "models/makehuman_base.obj",
+    "localPath": "models/makehuman_base_reference.obj",
     "license": "CC0-1.0"
   },
   "notes": [
