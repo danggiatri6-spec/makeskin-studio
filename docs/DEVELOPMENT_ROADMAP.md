@@ -35,7 +35,7 @@
 ## Milestone 1 — Usable 2D editor
 
 - [ ] Layer list, visibility, opacity, ordering and lock
-- [ ] Move, scale and rotate photo layers
+- [x] Move, scale, rotate and adjust opacity for selected photo layers (non-destructive transforms)
 - [ ] Undo/redo
 - [ ] UV guide overlay and image export
 - [ ] Combined Head + Body UV profile loader
@@ -46,7 +46,7 @@
 - [ ] Confirm CI build and parser test results for the proxy parser milestone (latest failure traced to malformed test-fixture stream construction; corrected in commit 4f599672554a30b3a2de918480d560d23bbe4db5)
 - [ ] Full-atlas non-destructive layer compositor
 
-Acceptance: load a complete combined Head + Body UV texture, place and transform multiple photo/paint layers, preserve source files, save a project and export the composite.
+Acceptance: load a complete combined Head + Body UV texture, place and transform multiple photo/paint layers, preserve source files, save a project and export the composite. Selected photo layers now expose scale, rotation, opacity and reset controls; the same transform is used by the UV composite and live 3D preview.
 
 ## Milestone 2 — Real 3D avatar preview
 
