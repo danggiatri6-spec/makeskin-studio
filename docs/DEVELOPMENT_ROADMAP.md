@@ -60,10 +60,14 @@ Acceptance: load a complete combined Head + Body UV texture, place and transform
 - [x] Build an in-app MakeHuman skin browser that scans MHMAT files, filters missing diffuse references and labels UV compatibility unverified
 - [ ] Add proxy catalog tab and catalog-driven compatibility filters
 - [ ] Apply MakeHuman proxy vertex-fitting weights and rigging (not part of static preview yet)
+- [x] Parse sparse MakeHuman `.target` morph files (X/Z/-Y coordinate convention, basemesh header, duplicate/range validation)
+- [x] Apply one loaded morph target to the OBJ preview with a 0–100% slider using CPU vertex deformation and regenerated smooth normals
+- [ ] Verify morph target topology identity against a downloaded, known-good MakeHuman base mesh before shipping muscle/body presets
+- [ ] Add named muscle-region presets (chest, abdomen, shoulders, arms, back and legs) only after compatible target assets are verified
 - [ ] Validate UV orientation, seams and head/body continuity using real downloaded proxy + skin pairs
 - [ ] Add camera pan and material-map support
 
-Acceptance: choose a verified system proxy, see its referenced OBJ and MHMAT skin rendered, and see 2D composite edits update the mesh. The OBJ renderer and main application target compile on Windows CI. The proxy-parser CI then failed because the test fixture used an invalid temporary std::ofstream expression; the test-only construction was corrected in commit 4f599672554a30b3a2de918480d560d23bbe4db5. The next CI run must confirm that all test targets compile and CTest passes. Visual validation against downloaded asset pairs remains outstanding.
+Acceptance: choose a verified system proxy, see its referenced OBJ and MHMAT skin rendered, and see 2D composite edits update the mesh. The OBJ renderer and main application target compile on Windows CI. The proxy-parser fixture issue was corrected and later Windows CI passed. The native morph-target parser, CPU deformation path and UI slider are newly committed; their Windows CI and CTest results are pending. Visual validation against downloaded asset pairs remains outstanding.
 
 ## Milestone 3 — Production skin fusion
 
@@ -108,3 +112,12 @@ No Blender runtime dependency, no MakeHuman runtime dependency and no cloud proc
 - docs/SKIN_ASSET_FORMAT.md
 - docs/HEAD_BODY_UV_SPEC.md
 - assets/makehuman/README.md
+
+
+## Morph target / body shape editing (initial implementation)
+
+The native MakeHuman `.target` reader follows the sparse format: zero-based source position index plus X, Z and sign-inverted Y offsets. It converts the stored values to application XYZ coordinates and rejects malformed rows, duplicate indices, non-finite values and indices outside the loaded OBJ position array. `.target.gz` is not supported yet.
+
+The 3D preview keeps an undeformed vertex buffer and applies the selected target on the CPU. The slider interpolates from 0% (base mesh) to 100% (full target); render vertices duplicated at UV seams receive the same source-position delta. Smooth normals are rebuilt across those duplicates after deformation. This is a generic single-target foundation, not yet a curated muscle editor.
+
+**Important compatibility gate:** MakeHuman targets are tied to an exact base-mesh topology and vertex order. The current application verifies index bounds only and asks the user to confirm compatibility; it cannot prove topology identity. Do not apply a target to an arbitrary OBJ, and do not publish muscle presets until a known matching base mesh/target pair has been downloaded and visually validated.
