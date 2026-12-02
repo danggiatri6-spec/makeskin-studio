@@ -14,6 +14,7 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QRegularExpression>
 #include <QSplitter>
 #include <QStatusBar>
 #include <QTextStream>
@@ -73,6 +74,8 @@ void MainWindow::createMenus()
     auto *makeHumanMenu = menuBar()->addMenu("&MakeHuman Assets");
     auto *loadSkin = makeHumanMenu->addAction("Load MakeHuman Skin...");
     connect(loadSkin, &QAction::triggered, this, &MainWindow::openMakeHumanSkin);
+    auto *loadProxy = makeHumanMenu->addAction("Load MakeHuman Proxy Model + Skin...");
+    connect(loadProxy, &QAction::triggered, this, &MainWindow::loadMakeHumanProxy);
     auto *loadMesh = makeHumanMenu->addAction("Load MakeHuman OBJ into 3D Preview...");
     connect(loadMesh, &QAction::triggered, this, &MainWindow::loadAvatarMesh);
     auto *inspectMesh = makeHumanMenu->addAction("Inspect MakeHuman Base Mesh...");
@@ -234,8 +237,7 @@ void MainWindow::inspectMakeHumanBaseMesh()
 
     const QString report = QString(
         "OBJ file: %1\n\nVertices: %2\nUV coordinates: %3\nNormals: %4\nFaces: %5\n\n"
-        "The asset is readable and staged for the native 3D loader. "
-        "This build does not yet render OBJ meshes in the preview panel.")
+        "The OBJ is readable and can be loaded into the native 3D preview.")
         .arg(QFileInfo(path).fileName())
         .arg(vertices).arg(texcoords).arg(normals).arg(faces);
     QMessageBox::information(this, "MakeHuman Base Mesh Inspection", report);
@@ -298,4 +300,98 @@ void MainWindow::loadAvatarMesh()
         return;
     }
     statusBar()->showMessage("3D avatar mesh loaded: " + QFileInfo(path).fileName(), 6000);
+}
+
+void MainWindow::loadMakeHumanProxy()
+{
+    const QString proxyRoot = QDir(QCoreApplication::applicationDirPath())
+                                  .filePath("assets/makehuman/proxymeshes");
+    const QString path = QFileDialog::getOpenFileName(
+        this, "Load MakeHuman Proxy", QDir(proxyRoot).exists()
+            ? proxyRoot : QCoreApplication::applicationDirPath(),
+        "MakeHuman Proxy (*.proxy *.mhclo);;All Files (*)");
+    if (path.isEmpty()) return;
+
+    QFile proxyFile(path);
+    if (!proxyFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        QMessageBox::warning(this, "Cannot read proxy", "The selected proxy file could not be opened.");
+        return;
+    }
+
+    QString objReference;
+    QString materialReference;
+    QString baseMesh;
+    QTextStream input(&proxyFile);
+    while (!input.atEnd()) {
+        const QString line = input.readLine().trimmed();
+        if (line.isEmpty() || line.startsWith('#')) continue;
+        const QString key = line.section(QRegularExpression("\\s+"), 0, 0);
+        const QString value = line.mid(key.size()).trimmed();
+        if (key.compare("obj_file", Qt::CaseInsensitive) == 0)
+            objReference = value;
+        else if (key.compare("material", Qt::CaseInsensitive) == 0)
+            materialReference = value;
+        else if (key.compare("basemesh", Qt::CaseInsensitive) == 0)
+            baseMesh = value;
+        // Proxy vertex fitting data and rig weights are intentionally not
+        // interpreted here. The referenced OBJ is a static preview mesh.
+        if (key.compare("verts", Qt::CaseInsensitive) == 0 ||
+            key.compare("weights", Qt::CaseInsensitive) == 0)
+            break;
+    }
+
+    if (objReference.isEmpty()) {
+        QMessageBox::warning(this, "Invalid MakeHuman Proxy",
+            "The proxy does not declare an obj_file entry.");
+        return;
+    }
+
+    const QFileInfo proxyInfo(path);
+    QString objPath = proxyInfo.dir().filePath(objReference);
+    if (!QFileInfo::exists(objPath) && QFileInfo(objPath).suffix().isEmpty())
+        objPath += ".obj";
+    if (!QFileInfo::exists(objPath)) {
+        QMessageBox::warning(this, "Proxy Mesh Not Found",
+            "The OBJ referenced by this proxy was not found:\\n" + objPath);
+        return;
+    }
+
+    QString error;
+    if (!m_preview3D->loadObjMesh(objPath, &error)) {
+        QMessageBox::warning(this, "Cannot load proxy mesh", error);
+        return;
+    }
+
+    QString report = "Proxy: " + proxyInfo.fileName() +
+                     "\\nMesh: " + QFileInfo(objPath).fileName();
+    if (!baseMesh.isEmpty())
+        report += "\\nDeclared basemesh: " + baseMesh;
+
+    if (!materialReference.isEmpty()) {
+        const QString materialPath = proxyInfo.dir().filePath(materialReference);
+        makeskin::MhMatDocument material;
+        std::string parseError;
+        if (QFileInfo::exists(materialPath) &&
+            material.loadFromFile(materialPath.toStdString(), &parseError)) {
+            const auto diffuse = material.value("diffuseTexture");
+            if (!diffuse.empty()) {
+                const QString texturePath = QString::fromStdString(
+                    makeskin::MhMatDocument::resolveTexturePath(
+                        materialPath.toStdString(), diffuse));
+                if (QFileInfo::exists(texturePath) && m_uvEditor->setBaseTexture(texturePath))
+                    report += "\\nSkin texture loaded: " + QFileInfo(texturePath).fileName();
+                else
+                    report += "\\nMaterial texture could not be loaded: " + texturePath;
+            }
+        } else {
+            report += "\\nMaterial file missing or unreadable: " + materialPath;
+        }
+    } else {
+        report += "\\nNo material entry; choose a skin separately from MakeHuman Assets.";
+    }
+
+    QMessageBox::information(this, "MakeHuman Proxy Loaded", report +
+        "\\n\\nNote: this loads the proxy's static OBJ for visual preview. "
+        "It does not yet apply MakeHuman's vertex-fitting weights or rigging.");
+    statusBar()->showMessage("MakeHuman proxy preview loaded: " + proxyInfo.fileName(), 6000);
 }
