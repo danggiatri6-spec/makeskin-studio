@@ -1,5 +1,7 @@
 #pragma once
 
+#include "material/MorphTargetBlend.h"
+
 #include <QImage>
 #include <QOpenGLFunctions_3_3_Core>
 #include <QOpenGLShaderProgram>
@@ -43,13 +45,6 @@ protected:
     void wheelEvent(QWheelEvent *event) override;
 
 private:
-    struct MorphChannel {
-        QString label;
-        QHash<int, QVector3D> lowDeltas;
-        QHash<int, QVector3D> highDeltas;
-        float weight = 0.5f;
-    };
-
     struct Vertex {
         float px, py, pz;
         float nx, ny, nz;
@@ -66,7 +61,7 @@ private:
     QVector<Vertex> m_baseVertices;
     QVector<QVector3D> m_sourcePositions;
     QHash<int, QVector3D> m_morphDeltas;
-    QHash<QString, MorphChannel> m_morphChannels;
+    QHash<QString, makeskin::MorphTargetChannel> m_morphChannels;
     QString m_morphTargetName;
     float m_morphWeight = 0.0f;
     QVector<quint32> m_indices;
