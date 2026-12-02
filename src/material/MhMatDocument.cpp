@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <filesystem>
 #include <fstream>
 #include <sstream>
 #include <utility>
@@ -22,7 +23,8 @@ std::string trim(const std::string& input)
 bool startsComment(const std::string& line)
 {
     const auto s = trim(line);
-    return !s.empty() && (s[0] == '#' || (s.size() > 1 && s[0] == '/' && s[1] == '/'));
+    return !s.empty() && (s[0] == '#' ||
+        (s.size() > 1 && s[0] == '/' && s[1] == '/'));
 }
 
 } // namespace
@@ -148,11 +150,11 @@ std::string MhMatDocument::value(const std::string& key, const std::string& fall
 void MhMatDocument::setValue(const std::string& key, const std::string& value)
 {
     const auto normalized = normalizeKey(key);
-    for (auto& entry : m_entries) {
-        if (!entry.isComment && !entry.isBlank && normalizeKey(entry.key) == normalized) {
-            entry.key = key;
-            entry.value = value;
-            entry.originalLine.clear();
+    for (auto it = m_entries.rbegin(); it != m_entries.rend(); ++it) {
+        if (!it->isComment && !it->isBlank && normalizeKey(it->key) == normalized) {
+            it->key = key;
+            it->value = value;
+            it->originalLine.clear();
             return;
         }
     }
@@ -166,6 +168,16 @@ void MhMatDocument::remove(const std::string& key)
         [&](const MhMatEntry& entry) {
             return !entry.isComment && !entry.isBlank && normalizeKey(entry.key) == normalized;
         }), m_entries.end());
+}
+
+std::string MhMatDocument::resolveTexturePath(const std::string& materialFile,
+                                               const std::string& texturePath)
+{
+    if (texturePath.empty()) return {};
+    const std::filesystem::path texture(texturePath);
+    if (texture.is_absolute()) return texture.lexically_normal().string();
+    return (std::filesystem::path(materialFile).parent_path() / texture)
+        .lexically_normal().string();
 }
 
 } // namespace makeskin
