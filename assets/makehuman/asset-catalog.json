@@ -11,7 +11,15 @@
       "url": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
       "sizeLabel": "267 MB",
       "license": "CC0-1.0",
-      "categories": ["skins", "proxymeshes", "eyes", "teeth", "hair", "eyebrows", "eyelashes"]
+      "categories": [
+        "skins",
+        "proxymeshes",
+        "eyes",
+        "teeth",
+        "hair",
+        "eyebrows",
+        "eyelashes"
+      ]
     },
     {
       "id": "makehuman-skins-female",
@@ -19,7 +27,9 @@
       "url": "https://files.makehumancommunity.org/asset_packs/skins01/skins01_cc0.zip",
       "sizeLabel": "99 MB",
       "license": "CC0-1.0",
-      "categories": ["skins"]
+      "categories": [
+        "skins"
+      ]
     },
     {
       "id": "makehuman-skins-male",
@@ -27,7 +37,9 @@
       "url": "https://files.makehumancommunity.org/asset_packs/skins02/skins02_cc0.zip",
       "sizeLabel": "72 MB",
       "license": "CC0-1.0",
-      "categories": ["skins"]
+      "categories": [
+        "skins"
+      ]
     }
   ],
   "baseMesh": {
@@ -41,5 +53,32 @@
     "The MakeHuman application source code is AGPL-3.0; that does not change the CC0 license of the listed core assets.",
     "Some third-party community packs use CC-BY or other terms and are intentionally excluded from this initial bundle.",
     "Asset pack archive sizes are publisher-listed and may change."
-  ]
+  ],
+  "morphTargets": {
+    "provider": "MakeHuman Community",
+    "sourceRepository": "https://github.com/makehumancommunity/makehuman",
+    "license": "CC0-1.0",
+    "licenseFile": "morphs/CC0-LICENSE.txt",
+    "basemesh": "hm08",
+    "preset": "muscle",
+    "fixedParameters": {
+      "age": "young",
+      "weight": "average"
+    },
+    "genderSets": {
+      "male": {
+        "minimum": "morphs/muscle/male-young-averageweight/minmuscle.target",
+        "maximum": "morphs/muscle/male-young-averageweight/maxmuscle.target"
+      },
+      "female": {
+        "minimum": "morphs/muscle/female-young-averageweight/minmuscle.target",
+        "maximum": "morphs/muscle/female-young-averageweight/maxmuscle.target"
+      }
+    },
+    "notes": [
+      "The official average-muscle endpoint is an empty target, so the neutral base mesh is the slider midpoint.",
+      "The app requires an OBJ declaring hm08 with exactly 19,158 source position vertices for this bundled preset.",
+      "The target header and vertex-count gate do not cryptographically prove vertex-order identity; use the matching official MakeHuman hm08 base OBJ."
+    ]
+  }
 }
