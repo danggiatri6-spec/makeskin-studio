@@ -193,7 +193,7 @@ void MainWindow::openMaterialFile()
 void MainWindow::openMakeHumanSkin()
 {
     const QString bundledSkins = QDir(QCoreApplication::applicationDirPath())
-                                     .filePath("assets/makehuman/skins");
+                                     .filePath("assets/makehuman/packs");
     const QString startDir = QDir(bundledSkins).exists()
         ? bundledSkins : QCoreApplication::applicationDirPath();
 
@@ -306,7 +306,7 @@ void MainWindow::loadAvatarMesh()
 void MainWindow::loadMakeHumanProxy()
 {
     const QString proxyRoot = QDir(QCoreApplication::applicationDirPath())
-                                  .filePath("assets/makehuman/proxymeshes");
+                                  .filePath("assets/makehuman/packs");
     const QString path = QFileDialog::getOpenFileName(
         this, "Load MakeHuman Proxy", QDir(proxyRoot).exists()
             ? proxyRoot : QCoreApplication::applicationDirPath(),
