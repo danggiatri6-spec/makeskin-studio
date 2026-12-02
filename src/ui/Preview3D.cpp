@@ -1,4 +1,5 @@
 #include "Preview3D.h"
+#include "material/MorphTargetDocument.h"
 
 #include <QFile>
 #include <QFileInfo>
@@ -96,7 +97,7 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
         const QVector3D p = positions[pi];
         const QVector2D uv = ti >= 0 ? texcoords[ti] : QVector2D();
         const QVector3D n = ni >= 0 ? normals[ni] : QVector3D();
-        Vertex v{p.x(), p.y(), p.z(), n.x(), n.y(), n.z(), uv.x(), uv.y()};
+        Vertex v{p.x(), p.y(), p.z(), n.x(), n.y(), n.z(), uv.x(), uv.y(), pi};
         const quint32 id = quint32(vertices.size());
         vertices.append(v);
         vertexMap.insert(key, id);
@@ -168,8 +169,13 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
     const QVector3D extent = maxP - minP;
     const float largest = qMax(extent.x(), qMax(extent.y(), extent.z()));
     m_modelScale = largest > 0.00001f ? 2.0f / largest : 1.0f;
+    m_sourcePositions = positions;
     m_vertices = std::move(vertices);
+    m_baseVertices = m_vertices;
     m_indices = std::move(indices);
+    m_morphDeltas.clear();
+    m_morphTargetName.clear();
+    m_morphWeight = 0.0f;
     m_meshName = QFileInfo(path).fileName();
 
     if (m_glReady) {
@@ -183,6 +189,82 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
     }
     update();
     return true;
+}
+
+bool Preview3D::loadMorphTarget(const QString &path, QString *error)
+{
+    makeskin::MorphTargetDocument document;
+    std::string parseError;
+    if (!document.loadFromFile(path.toStdString(), &parseError)) {
+        if (error) *error = QString::fromStdString(parseError);
+        return false;
+    }
+    if (m_sourcePositions.isEmpty() || m_baseVertices.isEmpty()) {
+        if (error) *error = "Load the matching base OBJ mesh before loading a morph target.";
+        return false;
+    }
+    if (document.maximumVertexIndex() >= m_sourcePositions.size()) {
+        if (error) *error = QString("Morph target references vertex %1, but the loaded OBJ has only %2 position vertices.")
+            .arg(document.maximumVertexIndex()).arg(m_sourcePositions.size());
+        return false;
+    }
+
+    m_morphDeltas.clear();
+    for (const auto &delta : document.deltas())
+        m_morphDeltas.insert(delta.vertexIndex, delta.offset);
+    m_morphTargetName = QFileInfo(path).completeBaseName();
+    m_morphWeight = 0.0f;
+    applyMorphWeight();
+    return true;
+}
+
+void Preview3D::setMorphWeight(float weight)
+{
+    if (m_morphDeltas.isEmpty()) return;
+    const float clamped = qBound(0.0f, weight, 1.0f);
+    if (qAbs(clamped - m_morphWeight) < 0.0001f) return;
+    m_morphWeight = clamped;
+    applyMorphWeight();
+}
+
+void Preview3D::applyMorphWeight()
+{
+    if (m_baseVertices.isEmpty()) return;
+    m_vertices = m_baseVertices;
+
+    if (m_morphWeight > 0.0f) {
+        for (auto &vertex : m_vertices) {
+            const auto found = m_morphDeltas.constFind(vertex.sourcePosition);
+            if (found == m_morphDeltas.cend()) continue;
+            vertex.px += found.value().x() * m_morphWeight;
+            vertex.py += found.value().y() * m_morphWeight;
+            vertex.pz += found.value().z() * m_morphWeight;
+        }
+
+        // Rebuild smooth normals across UV/normal seam duplicates using source OBJ position indices.
+        QVector<QVector3D> accumulated(m_sourcePositions.size(), QVector3D());
+        for (int i = 0; i + 2 < m_indices.size(); i += 3) {
+            const auto a = m_indices[i], b = m_indices[i + 1], c = m_indices[i + 2];
+            const QVector3D pa(m_vertices[a].px, m_vertices[a].py, m_vertices[a].pz);
+            const QVector3D pb(m_vertices[b].px, m_vertices[b].py, m_vertices[b].pz);
+            const QVector3D pc(m_vertices[c].px, m_vertices[c].py, m_vertices[c].pz);
+            const QVector3D faceNormal = QVector3D::crossProduct(pb - pa, pc - pa);
+            accumulated[m_vertices[a].sourcePosition] += faceNormal;
+            accumulated[m_vertices[b].sourcePosition] += faceNormal;
+            accumulated[m_vertices[c].sourcePosition] += faceNormal;
+        }
+        for (auto &vertex : m_vertices) {
+            const QVector3D normal = accumulated[vertex.sourcePosition].normalized();
+            vertex.nx = normal.x(); vertex.ny = normal.y(); vertex.nz = normal.z();
+        }
+    }
+
+    if (m_glReady) {
+        makeCurrent();
+        uploadMesh();
+        doneCurrent();
+    }
+    update();
 }
 
 void Preview3D::setPreviewImage(const QImage &image)
