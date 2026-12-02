@@ -20,6 +20,8 @@ qt_add_executable(MakeSkinStudio
     src/ui/Preview3D.h
     src/ui/FusionPanel.cpp
     src/ui/FusionPanel.h
+    src/ui/SkinAssetBrowserDialog.cpp
+    src/ui/SkinAssetBrowserDialog.h
     src/fusion/SkinFusion.cpp
     src/fusion/SkinFusion.h
     src/material/MhMatDocument.cpp
