@@ -7,6 +7,7 @@
 #include <QAction>
 #include <QCoreApplication>
 #include <QDir>
+#include <QDesktopServices>
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -18,6 +19,7 @@
 #include <QStatusBar>
 #include <QTextStream>
 #include <QVBoxLayout>
+#include <QUrl>
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 {
@@ -77,10 +79,13 @@ void MainWindow::createMenus()
     connect(assetFolder, &QAction::triggered, this, [this] {
         const QString root = QDir(QCoreApplication::applicationDirPath())
                                  .filePath("assets/makehuman");
-        const QString path = QFileDialog::getExistingDirectory(
-            this, "Select MakeHuman Asset Folder", QDir(root).exists() ? root : QDir::homePath());
-        if (!path.isEmpty())
-            statusBar()->showMessage("MakeHuman asset folder selected: " + path, 5000);
+        if (!QDir(root).exists()) {
+            QMessageBox::information(this, "MakeHuman Assets Not Installed",
+                "Run tools/Download-MakeHumanAssets.ps1 from the source repository "
+                "before packaging to populate this folder.");
+            return;
+        }
+        QDesktopServices::openUrl(QUrl::fromLocalFile(root));
     });
 
     fileMenu->addSeparator();
