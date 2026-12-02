@@ -65,3 +65,18 @@ The four regional targets are now bundled under `assets/makehuman/morphs/muscle/
 | Back / latissimus | `back/decrease.target`, `back/increase.target` | `torso-muscle-dorsi-decr.target`, `torso-muscle-dorsi-incr.target` | 868 / 868 |
 
 Each file's own header declares CC0 and `basemesh hm08`. They are applied as separate bidirectional channels with 50% as neutral, and can be combined with the global muscularity macro. The combined shape has not yet been visually reviewed; extreme slider combinations may need corrective targets.
+
+
+## Next arm-shape asset candidate: Arms 01
+
+The official MakeHuman `Arms 01` target pack is listed as CC0 and contains five arm-specific target assets:
+
+- `elvs_ladies_elbow_dimples`
+- `mindfront_arm_lower_shape`
+- `mindfront_arm_upper_shape`
+- `mindfront_arm_wrist_ulna`
+- `mindfront_armpit`
+
+Official pack page: https://static.makehumancommunity.org/assets/assetpacks/arms01.html
+
+These are localized arm-shape/detail targets, not a complete biceps/triceps muscle-volume slider set. They have not yet been bundled into this repository because their individual target contents, basemesh headers, vertex-index ranges and visual effects still need direct inspection. Do not present them as muscle-volume controls until that audit is complete.
