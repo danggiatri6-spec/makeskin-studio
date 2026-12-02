@@ -16,6 +16,7 @@ private:
     void openBaseTexture();
     void addPhotoLayer();
     void openMaterialFile();
+    void exportMaterialFile();
     void openMakeHumanSkin();
     void inspectMakeHumanBaseMesh();
 
