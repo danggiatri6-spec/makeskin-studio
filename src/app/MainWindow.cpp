@@ -11,7 +11,6 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
-#include <QFileInfo>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
@@ -275,7 +274,7 @@ void MainWindow::exportMaterialFile()
     }
 
     QMessageBox::information(this, "Skin exported",
-        "Combined Head + Body texture and MHMAT material were exported.\\n\\n"
-        "Texture: " + texturePath + "\\nMaterial: " + path);
+        "Combined Head + Body texture and MHMAT material were exported.\n\n"
+        "Texture: " + texturePath + "\nMaterial: " + path);
     statusBar()->showMessage("Combined skin material exported: " + path, 6000);
 }
