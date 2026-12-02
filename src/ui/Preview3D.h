@@ -9,6 +9,7 @@
 #include <QPoint>
 #include <QVector>
 #include <QVector3D>
+#include <QHash>
 #include <memory>
 
 class QMouseEvent;
@@ -22,6 +23,9 @@ public:
     ~Preview3D() override;
 
     bool loadObjMesh(const QString &path, QString *error = nullptr);
+    bool loadMorphTarget(const QString &path, QString *error = nullptr);
+    void setMorphWeight(float weight);
+    QString morphTargetName() const { return m_morphTargetName; }
     bool hasMesh() const { return !m_vertices.isEmpty(); }
 
 public slots:
@@ -40,13 +44,20 @@ private:
         float px, py, pz;
         float nx, ny, nz;
         float u, v;
+        int sourcePosition = -1;
     };
 
     bool uploadMesh();
+    void applyMorphWeight();
     void uploadTexture();
     void releaseGLResources();
 
     QVector<Vertex> m_vertices;
+    QVector<Vertex> m_baseVertices;
+    QVector<QVector3D> m_sourcePositions;
+    QHash<int, QVector3D> m_morphDeltas;
+    QString m_morphTargetName;
+    float m_morphWeight = 0.0f;
     QVector<quint32> m_indices;
     QImage m_previewImage;
     QString m_meshName;
