@@ -45,3 +45,8 @@ if(BUILD_TESTING)
 endif()
 
 install(TARGETS MakeSkinStudio RUNTIME DESTINATION bin)
+# The official MakeHuman CC0 asset bundle is staged locally by
+# tools/Download-MakeHumanAssets.ps1 and copied beside the executable.
+install(DIRECTORY "${CMAKE_SOURCE_DIR}/assets/makehuman/"
+        DESTINATION assets/makehuman
+        OPTIONAL)
