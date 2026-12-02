@@ -6,17 +6,16 @@ Standalone Windows 10/11 x64 skin texture editor built with C++17 and Qt 6.
 
 A split workspace with a 2D UV editor on one side and a real-time 3D avatar preview on the other. Users can import a photograph as a non-destructive layer, position and transform it over a **single combined Head + Body UV atlas**, then blend it into the surrounding skin to reduce visible color and luminance differences while preserving facial detail.
 
-## Current status
+## Current implementation
 
-The starter establishes:
 - Qt 6 desktop application and CMake build.
 - Side-by-side 2D UV workspace and 3D preview integration point.
-- Base UV texture loading.
-- Movable photo overlay layers.
-- Composite image delivery to the preview panel.
-- Isolated skin-fusion API and documented algorithm plan.
+- Base UV texture loading and movable photo overlay.
+- Native C++ MHMAT text document parser/writer baseline, preserving comments, entry order, repeated keys and unknown keys.
+- File > Open MHMAT Material: inspect common material fields from a selected .mhmat file.
+- CTest unit-test target for the MHMAT document parser.
 
-Important: the current preview panel is a scaffold displaying the 2D composite. It is **not yet a rendered 3D avatar**. The current fusion API is a masked alpha-blend baseline, not production Lab or multiscale fusion. These limitations are tracked in the roadmap.
+**Not yet complete:** the preview panel is still a scaffold displaying the 2D composite, not a rendered 3D avatar. MHMAT import currently inspects metadata; it does not yet bind the referenced texture maps to a live material. Fusion remains a masked alpha-blend baseline, not production Lab or multiscale fusion. The Windows build and tests have not yet been run/verified.
 
 ## V1 skin layout
 
@@ -36,11 +35,13 @@ Configure with the Qt installation path:
 
     cmake -S . -B build -DCMAKE_PREFIX_PATH="C:/Qt/6.x.x/msvc2022_64"
     cmake --build build --config Release
+    ctest --test-dir build -C Release --output-on-failure
 
 ## Controls
 
 - File > Open Base Texture: load the combined Head + Body UV skin image.
 - File > Add Photo Layer: import a photograph as a movable overlay.
+- File > Open MHMAT Material: parse and inspect a MakeHuman material file.
 - Drag a photo layer to reposition it.
 - Mouse wheel zooms the UV canvas.
 
