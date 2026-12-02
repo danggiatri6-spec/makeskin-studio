@@ -2,6 +2,9 @@
 
 #include <QFile>
 #include <QFileInfo>
+#include <QHash>
+#include <QPainter>
+#include <QOpenGLShader>
 #include <QMouseEvent>
 #include <QOpenGLContext>
 #include <QVector2D>
@@ -220,7 +223,7 @@ void Preview3D::initializeGL()
         uniform bool uHasTexture;
         out vec4 fragColor;
         void main() {
-            vec3 base = uHasTexture ? texture(uSkin, vec2(vUv.x, 1.0 - vUv.y)).rgb
+            vec3 base = uHasTexture ? texture(uSkin, vUv).rgb
                                     : vec3(0.68, 0.63, 0.58);
             vec3 normal = normalize(vNormal);
             vec3 lightDir = normalize(vec3(-0.35, 0.65, 0.7));
