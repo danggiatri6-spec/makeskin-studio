@@ -22,7 +22,7 @@ A split workspace with a 2D UV editor on one side and a real-time 3D avatar prev
 ## MakeHuman assets
 
 The initial bundle includes:
-- MakeHuman base OBJ mesh.
+- MakeHuman legacy base OBJ reference mesh (compatibility not yet confirmed against the system proxy metadata).
 - MakeHuman system assets (including core skin textures and supporting assets).
 - Natural female skin pack.
 - Natural male skin pack.
@@ -38,6 +38,8 @@ Run in PowerShell from the repository root:
 The script stages files under `assets/makehuman`. The CMake install step copies that folder into the application distribution. The app's MakeHuman Assets menu can load a staged skin image into the UV editor.
 
 The selected core assets are explicitly shared under CC0. Other MakeHuman community packs can have CC-BY or other licenses and are excluded until separately reviewed. MakeHuman application source code is AGPL-3.0; this asset bundle does not include or embed that application code.
+
+Mesh inspection found 19,158 position vertices, 21,334 UV coordinates, no explicit vertex normals and 18,486 faces. The OBJ header identifies its basemesh as hm08 while the adjacent base.mhclo declares alpha_7, so this file is deliberately marked as a reference mesh until topology compatibility is proven. The app can inspect it but does not yet render it.
 
 Sources:
 - [MakeHuman asset packs](https://static.makehumancommunity.org/assets/assetpacks.html)
@@ -72,6 +74,8 @@ Configure with the Qt installation path:
 - File > Open MHMAT Material: parse and inspect a MakeHuman material file; attempt to load its relative diffuseTexture image.
 - MakeHuman Assets > Load MakeHuman Skin: load a bundled skin texture into the UV editor.
 - MakeHuman Assets > Inspect MakeHuman Base Mesh: inspect OBJ geometry counts; rendering is not implemented yet.
+
+See [MakeHuman Asset Integration Audit](docs/research/MAKEHUMAN_ASSET_INTEGRATION_AUDIT.md) for license scope, asset pack contents and model compatibility findings.
 - Drag a photo layer to reposition it.
 - Mouse wheel zooms the UV canvas.
 
