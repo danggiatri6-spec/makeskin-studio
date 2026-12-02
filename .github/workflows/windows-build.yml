@@ -22,6 +22,21 @@ jobs:
           target: desktop
           arch: win64_msvc2022_64
 
+      - name: Validate MakeHuman asset script syntax
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path "tools/Download-MakeHumanAssets.ps1"),
+            [ref]$tokens,
+            [ref]$errors
+          ) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | Format-List
+            exit 1
+          }
+
       - name: Configure
         run: cmake -S . -B build -A x64 -DBUILD_TESTING=ON
 
