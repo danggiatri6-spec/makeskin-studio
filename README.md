@@ -91,7 +91,7 @@ Configure with the Qt installation path:
 - Body Shape > select Male/Female and click Load Muscle Preset: loads the official CC0 muscularity target pair. Adjust Amount: 0% minimum, 50% average, 100% maximum. This preset requires the official hm08 OBJ with 19,158 position vertices.
 - MakeHuman Assets > Load MakeHuman Morph Target (.target): load one additional sparse target for the currently loaded mesh; only use a target authored for that exact base-mesh topology and vertex order.
 
-See [MakeHuman Asset Integration Audit](docs/research/MAKEHUMAN_ASSET_INTEGRATION_AUDIT.md) for license scope, asset pack contents and model compatibility findings.
+See [MakeHuman Asset Integration Audit](docs/research/MAKEHUMAN_ASSET_INTEGRATION_AUDIT.md) for license scope, asset pack contents and model compatibility findings, and [MakeHuman Muscle Target Audit](docs/research/MAKEHUMAN_MUSCLE_TARGETS.md) for the CC0 morph target sources, vertex counts and muscularity interpolation.
 - The Layers panel lists imported photo layers. Select a row to edit it, uncheck it to hide it, use Lock to prevent accidental dragging, and Move Up/Move Down to change compositing order.
 - Each selected photo layer can use Mask: None or Ellipse. Feather controls the soft edge width from 0 to 128 source-image pixels; changes update the UV composite and 3D preview. The mask is non-destructive and does not modify the imported source image.
 - Drag a selected photo layer in the UV canvas to move it. Use the Photo layer controls to scale (1–500%), rotate (-180° to 180°), adjust opacity (0–100%) or reset its original transform.
