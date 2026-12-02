@@ -1,0 +1,60 @@
+#include "material/MorphTargetBlend.h"
+
+#include <QCoreApplication>
+#include <QDebug>
+#include <cmath>
+
+static bool near(float a, float b)
+{
+    return std::abs(a - b) < 0.0001f;
+}
+
+static bool check(bool condition, const char *message)
+{
+    if (!condition) qCritical() << "FAILED:" << message;
+    return condition;
+}
+
+int main(int argc, char **argv)
+{
+    QCoreApplication app(argc, argv);
+    const QVector<QVector3D> base = {
+        QVector3D(0.0f, 0.0f, 0.0f),
+        QVector3D(1.0f, 0.0f, 0.0f),
+        QVector3D(0.0f, 1.0f, 0.0f)
+    };
+
+    makeskin::MorphTargetChannel chest;
+    chest.weight = 0.75f; // Halfway from neutral to increase.
+    chest.increaseDeltas.insert(0, QVector3D(2.0f, 0.0f, 0.0f));
+
+    makeskin::MorphTargetChannel back;
+    back.weight = 0.25f; // Halfway from neutral to decrease.
+    back.decreaseDeltas.insert(0, QVector3D(0.0f, 3.0f, 0.0f));
+
+    makeskin::MorphTargetChannel neutral;
+    neutral.weight = 0.5f;
+    neutral.increaseDeltas.insert(1, QVector3D(0.0f, 100.0f, 0.0f));
+    neutral.decreaseDeltas.insert(1, QVector3D(0.0f, -100.0f, 0.0f));
+
+    QHash<QString, makeskin::MorphTargetChannel> channels;
+    channels.insert("chest", chest);
+    channels.insert("back", back);
+    channels.insert("neutral", neutral);
+
+    QHash<int, QVector3D> direct;
+    direct.insert(2, QVector3D(0.0f, 0.0f, 4.0f));
+
+    const auto result = makeskin::MorphTargetBlend::apply(base, direct, 0.5f, channels);
+    if (!check(result.size() == 3, "result vertex count")) return 1;
+    if (!check(near(result[0].x(), 1.0f), "chest increase contribution")) return 1;
+    if (!check(near(result[0].y(), 1.5f), "back decrease contribution")) return 1;
+    if (!check(near(result[1].y(), 0.0f), "neutral midpoint applies no deltas")) return 1;
+    if (!check(near(result[2].z(), 2.0f), "direct target contribution")) return 1;
+    if (!check(near(base[0].x(), 0.0f), "base positions remain unchanged")) return 1;
+
+    const auto neutralResult = makeskin::MorphTargetBlend::apply(base, {}, 0.0f, {});
+    if (!check(near(neutralResult[0].x(), base[0].x()) &&
+               near(neutralResult[1].y(), base[1].y()), "empty channels preserve base mesh")) return 1;
+    return 0;
+}
