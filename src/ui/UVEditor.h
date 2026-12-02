@@ -18,16 +18,28 @@ public:
     qreal selectedLayerScalePercent() const;
     qreal selectedLayerRotation() const;
     int selectedLayerOpacityPercent() const;
+    int selectedLayerIndex() const;
+    int photoLayerCount() const;
+    QString photoLayerName(int index) const;
+    bool photoLayerVisible(int index) const;
+    bool photoLayerLocked(int index) const;
+    void selectPhotoLayer(int index);
+    void setPhotoLayerVisible(int index, bool visible);
+    void setPhotoLayerLocked(int index, bool locked);
+    void movePhotoLayer(int index, int direction);
     void setSelectedLayerTransform(qreal scalePercent, qreal rotationDegrees, int opacityPercent);
     void resetSelectedPhotoLayer();
 signals:
     void compositeChanged(const QImage &image);
     void selectedLayerChanged(bool hasLayer, qreal scalePercent, qreal rotationDegrees, int opacityPercent);
+    void layerListChanged();
+    void layerSelectionChanged(int index);
 protected:
     void wheelEvent(QWheelEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;
 private:
     QGraphicsPixmapItem *selectedPhotoLayer() const;
+    void updateLayerStack();
     void updateComposite();
     void emitSelectedLayerChanged();
     QGraphicsScene *m_scene = nullptr;
