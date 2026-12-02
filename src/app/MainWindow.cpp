@@ -73,6 +73,8 @@ void MainWindow::createMenus()
     auto *makeHumanMenu = menuBar()->addMenu("&MakeHuman Assets");
     auto *loadSkin = makeHumanMenu->addAction("Load MakeHuman Skin...");
     connect(loadSkin, &QAction::triggered, this, &MainWindow::openMakeHumanSkin);
+    auto *loadMesh = makeHumanMenu->addAction("Load MakeHuman OBJ into 3D Preview...");
+    connect(loadMesh, &QAction::triggered, this, &MainWindow::loadAvatarMesh);
     auto *inspectMesh = makeHumanMenu->addAction("Inspect MakeHuman Base Mesh...");
     connect(inspectMesh, &QAction::triggered, this, &MainWindow::inspectMakeHumanBaseMesh);
     makeHumanMenu->addSeparator();
@@ -277,4 +279,23 @@ void MainWindow::exportMaterialFile()
         "Combined Head + Body texture and MHMAT material were exported.\n\n"
         "Texture: " + texturePath + "\nMaterial: " + path);
     statusBar()->showMessage("Combined skin material exported: " + path, 6000);
+}
+
+void MainWindow::loadAvatarMesh()
+{
+    const QString bundledMesh = QDir(QCoreApplication::applicationDirPath())
+                                    .filePath("assets/makehuman/models/makehuman_base_reference.obj");
+    const QString path = QFileDialog::getOpenFileName(
+        this, "Load MakeHuman OBJ Mesh",
+        QFileInfo::exists(bundledMesh) ? QFileInfo(bundledMesh).absolutePath()
+                                      : QCoreApplication::applicationDirPath(),
+        "Wavefront OBJ (*.obj)");
+    if (path.isEmpty()) return;
+
+    QString error;
+    if (!m_preview3D->loadObjMesh(path, &error)) {
+        QMessageBox::warning(this, "Cannot load 3D mesh", error);
+        return;
+    }
+    statusBar()->showMessage("3D avatar mesh loaded: " + QFileInfo(path).fileName(), 6000);
 }
