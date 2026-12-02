@@ -61,7 +61,7 @@ Acceptance: load a complete combined Head + Body UV texture, place and transform
 - [ ] Validate UV orientation, seams and head/body continuity using real downloaded proxy + skin pairs
 - [ ] Add camera pan and material-map support
 
-Acceptance: choose a verified system proxy, see its referenced OBJ and MHMAT skin rendered, and see 2D composite edits update the mesh. The OBJ renderer has passed Windows CI; proxy loading and its new parser test are committed, with CI running. Visual validation against downloaded asset pairs remains outstanding.
+Acceptance: choose a verified system proxy, see its referenced OBJ and MHMAT skin rendered, and see 2D composite edits update the mesh. The OBJ renderer has passed Windows CI. The proxy parser and its tests are committed; a Windows CI failure exposed a malformed test fixture (not an application compile failure), which has been corrected. The current run including PowerShell syntax validation is pending. Visual validation against downloaded asset pairs remains outstanding.
 
 ## Milestone 3 — Production skin fusion
 
