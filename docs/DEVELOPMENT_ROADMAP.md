@@ -56,7 +56,8 @@ Acceptance: load a complete combined Head + Body UV texture, place and transform
 - [x] Resolve proxy-relative OBJ and MHMAT paths; load referenced static OBJ and diffuse skin texture
 - [x] Add unit tests and CTest target for proxy metadata parsing and reference resolution
 - [ ] Inspect generated proxy catalog and downloaded system proxy candidates; select verified female/male presets
-- [ ] Build an in-app skin/proxy catalog browser with missing-reference filters
+- [x] Build an in-app MakeHuman skin browser that scans MHMAT files, filters missing diffuse references and labels UV compatibility unverified
+- [ ] Add proxy catalog tab and catalog-driven compatibility filters
 - [ ] Apply MakeHuman proxy vertex-fitting weights and rigging (not part of static preview yet)
 - [ ] Validate UV orientation, seams and head/body continuity using real downloaded proxy + skin pairs
 - [ ] Add camera pan and material-map support
