@@ -16,17 +16,17 @@ A split workspace with a 2D UV editor on one side and a real-time 3D avatar prev
 - File > Export Combined Skin + MHMAT: export the current 2D composite as a PNG atlas and write a matching MHMAT file with a relative diffuseTexture reference.
 - MakeHuman Assets menu: load a MakeHuman skin image, browse installed MHMAT skin materials (only entries with an existing diffuse texture are shown), load a MakeHuman `.proxy` asset and its referenced OBJ/MHMAT texture, or load a raw OBJ mesh.
 - Native OBJ preview: reads positions, UVs, optional normals, triangulates polygon faces, supports negative OBJ indices and generates smooth normals if missing.
-- Initial MakeHuman morph editing: load an uncompressed sparse `.target` file and adjust its 0–100% weight with a slider; CPU deformation updates the 3D mesh live and regenerates smooth normals, including across UV seam duplicates. The parser validates the MakeHuman X/Z/-Y coordinate convention, duplicate indices and vertex index bounds.
+- MakeHuman morph editing: load an uncompressed sparse `.target` file, or use the bundled CC0 male/female muscularity preset slider (minimum → average → maximum). The preset fixes age to young and weight to average and requires the matching hm08 OBJ with 19,158 source position vertices. CPU deformation updates the 3D mesh live and regenerates smooth normals, including across UV seam duplicates.
 - MakeHuman proxy loader: reads proxy metadata (`obj_file`, `material`, `basemesh`), resolves relative asset paths and loads the referenced static OBJ and diffuse skin map. It does not yet evaluate proxy fitting weights or rigging.
 - Live skin preview: the current 2D composite is uploaded as the mesh Base Color texture whenever it changes; drag in the preview to orbit and use the wheel to zoom.
 - PowerShell staging script for the official MakeHuman CC0 system assets, natural female skins and natural male skins.
 - CMake install rule copies staged assets beside the executable.
 
-**Build status:** Windows CI passed for the photo layer manager and the initial ellipse mask/feather implementation (run `46897718773`). The native morph-target parser, CPU deformation and slider are newly committed; their Windows build and CTest result are pending. Visual validation on a real desktop is still outstanding. The current reference OBJ is marked hm08 and is not yet certified compatible with the selected system proxy metadata. Camera pan, advanced PBR material maps and production fusion are not implemented. MHMAT import currently inspects metadata; it does not yet bind all referenced maps to a live material. Fusion remains a masked alpha-blend baseline.
+**Build status:** Windows CI passed for the photo layer manager and the initial ellipse mask/feather implementation (run `46897718773`). The native morph-target parser, CPU deformation and bundled male/female muscularity slider are newly committed; their Windows build and CTest result are pending. Visual validation on a real desktop is still outstanding. The current reference OBJ is marked hm08 and is not yet certified compatible with the selected system proxy metadata. Camera pan, advanced PBR material maps and production fusion are not implemented. MHMAT import currently inspects metadata; it does not yet bind all referenced maps to a live material. Fusion remains a masked alpha-blend baseline.
 
 ## Morph targets and body shape editing
 
-The first morph milestone is deliberately generic: it can load one `.target` file and blend it into the current OBJ using CPU-side vertex deformation. It is not yet a ready-made muscle editor. MakeHuman targets are indexed against a specific base mesh, so only use targets that were authored for the exact loaded mesh and vertex order. The current bundled legacy OBJ has not yet been certified as a compatible production base mesh. `.target.gz`, macro-target interpolation, named muscle groups, corrective shapes and preset libraries remain future work.
+The first body-shape control is a real MakeHuman muscularity slider, not a decorative UI. It uses bundled official CC0 male/female target pairs for young, average-weight hm08. At 0% it applies the minimum-muscle target, at 50% it returns to the neutral average base shape, and at 100% it applies the maximum-muscle target. The app requires the loaded OBJ to declare hm08 and contain exactly 19,158 source position vertices. This header/count gate does not prove vertex-order identity; use the official matching MakeHuman hm08 base OBJ. Arbitrary single `.target` files can also be loaded from the MakeHuman Assets menu. `.target.gz`, full macro interpolation across age/weight/gender, regional muscle controls, corrective shapes and animation-aware muscle deformation remain future work.
 
 ## MakeHuman assets
 
@@ -36,6 +36,7 @@ The initial bundle includes:
 - Natural female skin pack.
 - Natural male skin pack.
 - Default MHMAT material and CC0 license text.
+- Official CC0 male/female minimum- and maximum-muscle morph targets (young, average-weight, hm08), with their CC0 license text.
 
 The selected three official archives are approximately 438 MB in total (publisher-listed archive sizes). They are downloaded locally during packaging and are not committed into this Git repository.
 
@@ -87,7 +88,8 @@ Configure with the Qt installation path:
 - MakeHuman Assets > Load MakeHuman Proxy Model + Skin: load a MakeHuman `.proxy` topology file, its referenced OBJ, and the diffuse map referenced by its MHMAT material.
 - MakeHuman Assets > Load MakeHuman OBJ into 3D Preview: load a standalone OBJ mesh into the live preview.
 - MakeHuman Assets > Inspect MakeHuman Base Mesh: inspect OBJ geometry counts.
-- MakeHuman Assets > Load MakeHuman Morph Target (.target): load one sparse MakeHuman target for the currently loaded mesh. Confirm that the target belongs to the exact same base-mesh topology and vertex order; the application checks index bounds but cannot independently verify topology identity. Adjust the Amount slider to preview 0–100% deformation.
+- Body Shape > select Male/Female and click Load Muscle Preset: loads the official CC0 muscularity target pair. Adjust Amount: 0% minimum, 50% average, 100% maximum. This preset requires the official hm08 OBJ with 19,158 position vertices.
+- MakeHuman Assets > Load MakeHuman Morph Target (.target): load one additional sparse target for the currently loaded mesh; only use a target authored for that exact base-mesh topology and vertex order.
 
 See [MakeHuman Asset Integration Audit](docs/research/MAKEHUMAN_ASSET_INTEGRATION_AUDIT.md) for license scope, asset pack contents and model compatibility findings.
 - The Layers panel lists imported photo layers. Select a row to edit it, uncheck it to hide it, use Lock to prevent accidental dragging, and Move Up/Move Down to change compositing order.
