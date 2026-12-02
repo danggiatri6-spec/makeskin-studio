@@ -61,6 +61,7 @@ private:
     QVector<quint32> m_indices;
     QImage m_previewImage;
     QString m_meshName;
+    QString m_meshBaseMesh;
     QOpenGLShaderProgram m_program;
     QOpenGLVertexArrayObject m_vao;
     QOpenGLBuffer m_vertexBuffer{QOpenGLBuffer::VertexBuffer};
