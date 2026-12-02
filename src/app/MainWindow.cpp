@@ -67,6 +67,8 @@ void MainWindow::createMenus()
     connect(addPhoto, &QAction::triggered, this, &MainWindow::addPhotoLayer);
     auto *openMaterial = fileMenu->addAction("Open MHMAT Material...");
     connect(openMaterial, &QAction::triggered, this, &MainWindow::openMaterialFile);
+    auto *exportMaterial = fileMenu->addAction("Export Combined Skin + MHMAT...");
+    connect(exportMaterial, &QAction::triggered, this, &MainWindow::exportMaterialFile);
     fileMenu->addSeparator();
 
     auto *makeHumanMenu = menuBar()->addMenu("&MakeHuman Assets");
@@ -237,4 +239,43 @@ void MainWindow::inspectMakeHumanBaseMesh()
         .arg(vertices).arg(texcoords).arg(normals).arg(faces);
     QMessageBox::information(this, "MakeHuman Base Mesh Inspection", report);
     statusBar()->showMessage("MakeHuman OBJ inspected: " + path, 6000);
+}
+
+void MainWindow::exportMaterialFile()
+{
+    const QString path = QFileDialog::getSaveFileName(
+        this, "Export Combined Skin Material", QString(),
+        "MakeHuman Material (*.mhmat)");
+    if (path.isEmpty()) return;
+
+    const QFileInfo materialInfo(path);
+    const QString textureName = materialInfo.completeBaseName() + ".png";
+    const QString texturePath = materialInfo.dir().filePath(textureName);
+    const QImage composite = m_uvEditor->compositeImage();
+    if (composite.isNull()) {
+        QMessageBox::warning(this, "Nothing to export",
+                             "Load a base texture before exporting a skin material.");
+        return;
+    }
+    if (!composite.save(texturePath, "PNG")) {
+        QMessageBox::warning(this, "Texture export failed",
+                             "Could not write the combined skin texture: " + texturePath);
+        return;
+    }
+
+    makeskin::MhMatDocument material;
+    material.setValue("name", materialInfo.completeBaseName().toStdString());
+    material.setValue("diffuseTexture", textureName.toStdString());
+
+    std::string error;
+    if (!material.saveToFile(path.toStdString(), &error)) {
+        QMessageBox::warning(this, "Material export failed",
+                             QString::fromStdString(error));
+        return;
+    }
+
+    QMessageBox::information(this, "Skin exported",
+        "Combined Head + Body texture and MHMAT material were exported.\\n\\n"
+        "Texture: " + texturePath + "\\nMaterial: " + path);
+    statusBar()->showMessage("Combined skin material exported: " + path, 6000);
 }
