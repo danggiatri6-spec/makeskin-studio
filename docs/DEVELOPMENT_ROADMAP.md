@@ -37,8 +37,8 @@
 - [ ] Combined Head + Body UV profile loader
 - [x] Native MHMAT document parser/writer baseline (comments, ordered entries, repeated keys, unknown keys)
 - [x] Parser unit test source and CTest integration
-- [x] File > Open MHMAT Material: parse and inspect common material fields
-- [ ] Run parser tests and verify Windows build
+- [x] File > Open MHMAT Material: parse common fields and load referenced diffuse/Base Color texture when present
+- [ ] Confirm CI build and parser test results; latest workflow attempt failed during runner setup before build steps
 - [ ] Full-atlas non-destructive layer compositor
 
 Acceptance: load a complete combined Head + Body UV texture, place and transform multiple photo/paint layers, preserve source files, save a project and export the composite.
