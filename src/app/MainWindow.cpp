@@ -310,7 +310,7 @@ void MainWindow::loadMakeHumanProxy()
     const QString path = QFileDialog::getOpenFileName(
         this, "Load MakeHuman Proxy", QDir(proxyRoot).exists()
             ? proxyRoot : QCoreApplication::applicationDirPath(),
-        "MakeHuman Proxy (*.proxy *.mhclo);;All Files (*)");
+        "MakeHuman Proxy Topology (*.proxy);;All Files (*)");
     if (path.isEmpty()) return;
 
     makeskin::MhProxyDocument proxy;
