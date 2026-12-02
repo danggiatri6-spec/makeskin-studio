@@ -47,6 +47,12 @@ endif()
 install(TARGETS MakeSkinStudio RUNTIME DESTINATION bin)
 # The official MakeHuman CC0 asset bundle is staged locally by
 # tools/Download-MakeHumanAssets.ps1 and copied beside the executable.
+add_custom_command(TARGET MakeSkinStudio POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_SOURCE_DIR}/assets/makehuman"
+            "$<TARGET_FILE_DIR:MakeSkinStudio>/assets/makehuman"
+)
+
 install(DIRECTORY "${CMAKE_SOURCE_DIR}/assets/makehuman/"
-        DESTINATION assets/makehuman
+        DESTINATION bin/assets/makehuman
         OPTIONAL)
