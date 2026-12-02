@@ -64,8 +64,11 @@ Acceptance: load a complete combined Head + Body UV texture, place and transform
 - [x] Apply one loaded morph target to the OBJ preview with a 0–100% slider using CPU vertex deformation and regenerated smooth normals
 - [x] Bundle official CC0 MakeHuman male/female minimum- and maximum-muscle targets for young, average-weight hm08
 - [x] Add a male/female muscularity slider that interpolates minimum -> neutral average -> maximum using CPU deformation
-- [ ] Visually validate the bundled muscle target pair on the official hm08 base OBJ and confirm vertex-order identity; current runtime gate checks hm08 header and 19,158 vertex count
-- [ ] Add independent muscle-region controls (chest, abdomen, shoulders, arms, back and legs) only if compatible regional targets or a validated sculpt workflow are available
+- [x] Add independent chest/pectoral and back/latissimus decrease/neutral/increase sliders
+- [x] Add simultaneous morph-channel accumulation from the original base mesh with shared normal regeneration
+- [x] Bundle and parser-test official CC0 hm08 chest and back regional target pairs
+- [ ] Visually validate the combined global/chest/back morph channels on the official hm08 base OBJ, including extreme slider combinations; current runtime gate checks hm08 header and 19,158 vertex count but cannot prove vertex-order identity
+- [ ] Add abdomen, shoulders, arms and legs controls only after auditing compatible target pairs and validating combinations; do not invent regional deformation from texture shading
 - [ ] Validate UV orientation, seams and head/body continuity using real downloaded proxy + skin pairs
 - [ ] Add camera pan and material-map support
 
@@ -118,8 +121,8 @@ No Blender runtime dependency, no MakeHuman runtime dependency and no cloud proc
 
 ## Morph target / body shape editing (initial implementation)
 
-The native MakeHuman `.target` reader follows the sparse format: zero-based source position index plus X, Z and sign-inverted Y offsets. It converts the stored values to application XYZ coordinates and rejects malformed rows, duplicate indices, non-finite values and indices outside the loaded OBJ position array. `.target.gz` is not supported yet. The project now bundles the official CC0 male/female minimum- and maximum-muscle targets for young, average-weight hm08.
+The native MakeHuman `.target` reader follows the sparse format: zero-based source position index plus X, Z and sign-inverted Y offsets. It converts the stored values to application XYZ coordinates and rejects malformed rows, duplicate indices, non-finite values and indices outside the loaded OBJ position array. `.target.gz` is not supported yet. The project now bundles the official CC0 male/female minimum- and maximum-muscle targets for young, average-weight hm08, plus CC0 hm08 chest/pectoral and back/latissimus decrease/increase pairs.
 
-The 3D preview keeps an undeformed vertex buffer and applies the selected target on the CPU. The slider interpolates from 0% (base mesh) to 100% (full target); render vertices duplicated at UV seams receive the same source-position delta. Smooth normals are rebuilt across those duplicates after deformation. The first curated macro slider is Muscularity: 0% = minimum, 50% = neutral average, 100% = maximum. It is available for male/female target sets, with age fixed to young and weight fixed to average.
+The 3D preview keeps an undeformed vertex buffer and applies the selected target on the CPU. The slider interpolates from 0% (base mesh) to 100% (full target); render vertices duplicated at UV seams receive the same source-position delta. Smooth normals are rebuilt across those duplicates after deformation. The curated controls are: overall Muscularity (0% minimum, 50% neutral average, 100% maximum; male/female target sets, age young and weight average), Chest/Pectoral (0% decrease, 50% neutral, 100% increase), and Back/Latissimus (same bidirectional scale). Regional channels are independent and additive.
 
 **Important compatibility gate:** MakeHuman targets are tied to an exact base-mesh topology and vertex order. The current application verifies index bounds only and asks the user to confirm compatibility; it cannot prove topology identity. Do not apply a target to an arbitrary OBJ, and do not publish muscle presets until a known matching base mesh/target pair has been downloaded and visually validated.
