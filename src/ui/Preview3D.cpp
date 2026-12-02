@@ -261,7 +261,8 @@ bool Preview3D::uploadMesh()
     m_vertexBuffer.allocate(m_vertices.constData(), m_vertices.size() * int(sizeof(Vertex)));
     m_indexBuffer.bind();
     m_indexBuffer.allocate(m_indices.constData(), m_indices.size() * int(sizeof(quint32)));
-    m_indexBuffer.release();
+    // Keep the element buffer associated with this VAO; only rebind the
+    // array buffer before defining vertex attribute pointers.
     m_vertexBuffer.bind();
 
     m_program.bind();
@@ -273,9 +274,8 @@ bool Preview3D::uploadMesh()
     m_program.enableAttributeArray(2);
     m_program.setAttributeBuffer(2, GL_FLOAT, offsetof(Vertex, u), 2, stride);
     m_program.release();
-    m_vao.release();
-    m_indexBuffer.release();
     m_vertexBuffer.release();
+    m_vao.release();
     return true;
 }
 
