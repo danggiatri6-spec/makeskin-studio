@@ -14,8 +14,9 @@ A split workspace with a 2D UV editor on one side and a real-time 3D avatar prev
 - Native C++ MHMAT text parser/writer baseline, preserving comments, entry order, repeated keys and unknown keys.
 - File > Open MHMAT Material: parse common material fields and load its referenced diffuse/Base Color texture into the UV editor when the relative file exists.
 - File > Export Combined Skin + MHMAT: export the current 2D composite as a PNG atlas and write a matching MHMAT file with a relative diffuseTexture reference.
-- MakeHuman Assets menu: load a MakeHuman skin image into the UV editor, load an OBJ mesh into the 3D preview, and inspect OBJ vertex/UV/face counts.
+- MakeHuman Assets menu: load a MakeHuman skin image, load a MakeHuman `.proxy`/`.mhclo` asset and its referenced OBJ/MHMAT texture, or load a raw OBJ mesh.
 - Native OBJ preview: reads positions, UVs, optional normals, triangulates polygon faces, supports negative OBJ indices and generates smooth normals if missing.
+- MakeHuman proxy loader: reads proxy metadata (`obj_file`, `material`, `basemesh`), resolves relative asset paths and loads the referenced static OBJ and diffuse skin map. It does not yet evaluate proxy fitting weights or rigging.
 - Live skin preview: the current 2D composite is uploaded as the mesh Base Color texture whenever it changes; drag in the preview to orbit and use the wheel to zoom.
 - PowerShell staging script for the official MakeHuman CC0 system assets, natural female skins and natural male skins.
 - CMake install rule copies staged assets beside the executable.
@@ -77,7 +78,8 @@ Configure with the Qt installation path:
 - File > Open MHMAT Material: parse and inspect a MakeHuman material file; attempt to load its relative diffuseTexture image.
 - File > Export Combined Skin + MHMAT: save the current combined Head + Body composite and a minimal MHMAT sidecar.
 - MakeHuman Assets > Load MakeHuman Skin: load a bundled skin texture into the UV editor.
-- MakeHuman Assets > Load MakeHuman OBJ into 3D Preview: load an OBJ mesh into the live preview.
+- MakeHuman Assets > Load MakeHuman Proxy Model + Skin: load a MakeHuman `.proxy`/`.mhclo` metadata file, its referenced OBJ, and the diffuse map referenced by its MHMAT material.
+- MakeHuman Assets > Load MakeHuman OBJ into 3D Preview: load a standalone OBJ mesh into the live preview.
 - MakeHuman Assets > Inspect MakeHuman Base Mesh: inspect OBJ geometry counts.
 
 See [MakeHuman Asset Integration Audit](docs/research/MAKEHUMAN_ASSET_INTEGRATION_AUDIT.md) for license scope, asset pack contents and model compatibility findings.
