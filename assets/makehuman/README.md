@@ -2,26 +2,34 @@
 
 This folder is populated by `tools/Download-MakeHumanAssets.ps1`.
 
-Initial included categories:
-- MakeHuman legacy base OBJ reference mesh (topology compatibility not yet confirmed)
-- System skins
-- Natural female skin pack
-- Natural male skin pack
-- System proxy meshes, eyes, teeth, hair, eyebrows and eyelashes where present in the system pack
-- Default MHMAT material
-- CC0 asset license copy
+## Included official CC0 packs
 
-The initial official asset packs are published as CC0 by MakeHuman Community. Do not add community assets to this bundle without checking their individual license. In particular, some MakeHuman packs are CC-BY rather than CC0.
+- MakeHuman System Assets
+- Natural Female Skins (Skins 01)
+- Natural Male Skins (Skins 02)
 
-The legacy base OBJ is included only as a reference: its header says hm08, while the adjacent base.mhclo metadata says alpha_7. Do not treat this as a verified production mesh until a matching proxy/topology is audited.
+Each archive is extracted into its own directory under `packs/`. The script preserves the archive's complete internal directory structure. This matters because proxy and MHMAT files reference OBJ and image files using relative paths. Flattening folders can break references or overwrite files with duplicate names.
 
-The asset archives are not committed into this source repository because the three selected archives total approximately 438 MB. The packaging script downloads and stages them locally so a portable application distribution can include them under `assets/makehuman`.
+After downloading, `download-manifest.json` records each archive's SHA-256, source URL, extracted file count, proxy count, MHMAT count and image count. The upstream CC0 asset license is saved as `CC0-LICENSE.txt`.
 
-Run from PowerShell:
+## Download
+
+Run from the repository root in PowerShell:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
-.\tools\Download-MakeHumanAssets.ps1
+.\\tools\\Download-MakeHumanAssets.ps1
 ```
 
-The script downloads the assets only; it does not install MakeHuman or Blender. The current app can load skin images as UV base textures. The OBJ base mesh is staged for the upcoming native 3D model loader; the current preview is not yet a 3D mesh renderer.
+Optional switches: `-SkipSystemAssets`, `-SkipFemaleSkins`, `-SkipMaleSkins`, and `-InstallRoot "D:\\MakeSkinStudioAssets"`.
+
+Archives are cached in the user's temporary directory. Existing extracted pack directories are kept; delete a pack directory only when you intentionally want to re-extract it.
+
+## Compatibility and limitations
+
+- The selected core MakeHuman graphical assets are published under CC0-1.0. Third-party community assets are excluded unless their own license is audited.
+- The legacy `models/makehuman_base_reference.obj` is reference-only. Its `hm08` marker conflicts with adjacent metadata declaring `alpha_7`; it is not a verified production topology.
+- The application can load a selected `.proxy` file's referenced static OBJ and MHMAT diffuse texture. It does not yet apply proxy vertex-fitting weights, targets, rigging or morphs.
+- Do not label any downloaded model/skin pair verified until UV orientation, texture seams and proxy-to-base-mesh compatibility are inspected.
+
+Archives are intentionally not committed to Git because of their size.
