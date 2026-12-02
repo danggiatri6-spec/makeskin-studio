@@ -26,7 +26,7 @@ A split workspace with a 2D UV editor on one side and a real-time 3D avatar prev
 
 ## Morph targets and body shape editing
 
-The first body-shape control is a real MakeHuman muscularity slider, not a decorative UI. It uses bundled official CC0 male/female target pairs for young, average-weight hm08. At 0% it applies the minimum-muscle target, at 50% it returns to the neutral average base shape, and at 100% it applies the maximum-muscle target. The app requires the loaded OBJ to declare hm08 and contain exactly 19,158 source position vertices. This header/count gate does not prove vertex-order identity; use the official matching MakeHuman hm08 base OBJ. Arbitrary single `.target` files can also be loaded from the MakeHuman Assets menu. `.target.gz`, full macro interpolation across age/weight/gender, regional muscle controls, corrective shapes and animation-aware muscle deformation remain future work.
+The Body Shape panel now has three independent MakeHuman controls: overall muscularity (male/female macro), chest/pectoral volume, and back/latissimus volume. Overall muscularity uses young, average-weight CC0 target pairs with 50% as neutral; chest and back each use their own CC0 decrease/increase pair, also with 50% neutral. The three channels are added together from the original base mesh on every slider change, then smooth normals are regenerated. All bundled muscle channels require the matching hm08 OBJ declaring hm08 and containing exactly 19,158 source position vertices. This header/count gate does not prove vertex-order identity; use the official matching MakeHuman hm08 base OBJ. Arbitrary single `.target` files can also be loaded from the MakeHuman Assets menu. `.target.gz`, full macro interpolation across age/weight/gender, additional regional controls, corrective shapes and animation-aware muscle deformation remain future work.
 
 ## MakeHuman assets
 
@@ -37,6 +37,7 @@ The initial bundle includes:
 - Natural male skin pack.
 - Default MHMAT material and CC0 license text.
 - Official CC0 male/female minimum- and maximum-muscle morph targets (young, average-weight, hm08), with their CC0 license text.
+- Official CC0 chest/pectoral and back/latissimus decrease/increase target pairs for hm08.
 
 The selected three official archives are approximately 438 MB in total (publisher-listed archive sizes). They are downloaded locally during packaging and are not committed into this Git repository.
 
@@ -88,7 +89,7 @@ Configure with the Qt installation path:
 - MakeHuman Assets > Load MakeHuman Proxy Model + Skin: load a MakeHuman `.proxy` topology file, its referenced OBJ, and the diffuse map referenced by its MHMAT material.
 - MakeHuman Assets > Load MakeHuman OBJ into 3D Preview: load a standalone OBJ mesh into the live preview.
 - MakeHuman Assets > Inspect MakeHuman Base Mesh: inspect OBJ geometry counts.
-- Body Shape > select Male/Female and click Load Muscle Preset: loads the official CC0 muscularity target pair. Adjust Amount: 0% minimum, 50% average, 100% maximum. This preset requires the official hm08 OBJ with 19,158 position vertices.
+- Body Shape > select Male/Female and click Load Muscle Preset: loads three independent channels. Overall muscularity: 0% minimum, 50% average, 100% maximum. Chest and Back / Latissimus: 0% decrease, 50% neutral, 100% increase. All channels require the official hm08 OBJ with 19,158 position vertices.
 - MakeHuman Assets > Load MakeHuman Morph Target (.target): load one additional sparse target for the currently loaded mesh; only use a target authored for that exact base-mesh topology and vertex order.
 
 See [MakeHuman Asset Integration Audit](docs/research/MAKEHUMAN_ASSET_INTEGRATION_AUDIT.md) for license scope, asset pack contents and model compatibility findings, and [MakeHuman Muscle Target Audit](docs/research/MAKEHUMAN_MUSCLE_TARGETS.md) for the CC0 morph target sources, vertex counts and muscularity interpolation.
