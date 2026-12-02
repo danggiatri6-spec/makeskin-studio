@@ -8,6 +8,9 @@ The first native material-format implementation is a standalone C++17 module. It
 
 ## Implemented
 
+- File > Open MHMAT Material parses the selected file and attempts to load its relative `diffuseTexture` image into the UV editor.
+- File > Export Combined Skin + MHMAT writes the current composite PNG atlas and a minimal MHMAT sidecar with a relative `diffuseTexture` reference.
+
 - Parse line-oriented key/value records.
 - Preserve blank lines and full-line comments in their original order.
 - Preserve unknown keys and multi-token values.
@@ -39,4 +42,4 @@ A dependency-free C++ test executable covers case-insensitive lookup, multi-toke
 1. Add real MHMAT fixtures from a compatible licensed source or user-provided assets.
 2. Compare parser/writer behavior with MPFB2.
 3. Add typed accessors and known-key validation from the upstream key catalog.
-4. Connect material import/export actions to the desktop UI.
+4. Extend the UI import/export path to support additional texture maps and typed material properties.
