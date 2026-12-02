@@ -4,8 +4,9 @@
 
 - V1 skin texture is one combined **Head + Body atlas**. Head/Body remain logical regions/masks only; separate maps are deferred.
 - Reuse/adapt MPFB2 code where useful under GPL-3.0, with attribution and full compliance. No MPFB2-derived source has been copied yet; the first native parser is independently implemented.
-- Standalone Windows 10/11 x64 application; no Blender or MakeHuman runtime dependency.
+- Standalone Windows 10/11 application; no Blender or MakeHuman runtime dependency.
 - Default texture target 1024 x 1024; optional 2048 x 2048. 4096 is not the default.
+- Initial MakeHuman content bundle uses only verified CC0 asset packs: system assets, natural female skins and natural male skins. Third-party CC-BY packs are excluded from this first bundle.
 
 ## Milestone 0 — Foundation
 
@@ -21,6 +22,10 @@
 - [x] Proposed canonical skin asset format
 - [x] Head/Body UV and region policy
 - [x] MPFB2 code reuse and native porting plan
+- [x] MakeHuman CC0 asset catalog and local asset staging script
+- [x] MakeHuman skin texture loading action
+- [x] MakeHuman OBJ base-mesh inspection action
+- [ ] Download and verify all asset archives on Windows
 - [ ] Verified Windows build in CI
 
 ## Milestone 1 — Usable 2D editor
@@ -41,12 +46,15 @@ Acceptance: load a complete combined Head + Body UV texture, place and transform
 ## Milestone 2 — Real 3D avatar preview
 
 - [ ] Select and document a glTF 2.0 / GLB loading dependency
-- [ ] Load an actual avatar mesh, UVs, material slots and Base Color texture
+- [ ] Load the staged MakeHuman base OBJ and verify geometry/UVs
+- [ ] Generate or load mesh normals and tangents as needed
+- [ ] Render MakeHuman base mesh in the right preview panel
+- [ ] Bind selected MakeHuman skin texture to the mesh
 - [ ] Orbit, pan and zoom camera
 - [ ] Update the material texture when the 2D composite changes
 - [ ] Validate UV orientation, seams and head/body continuity
 
-Acceptance: moving a photo layer updates the exact texture on an actual 3D avatar in the same application session.
+Acceptance: select a MakeHuman skin from the bundled library and see it mapped onto the actual MakeHuman base mesh; editing the 2D composite updates that same mesh.
 
 ## Milestone 3 — Production skin fusion
 
@@ -67,7 +75,7 @@ Acceptance: reduce visible color discontinuity without visibly smearing facial f
 - [ ] Base Color, Normal, Roughness and AO workflows
 - [ ] glTF material adapter
 - [ ] UVW avatar profile and export
-- [ ] Windows portable package
+- [ ] Windows portable package with selected CC0 assets
 
 ## GPL integration gate
 
@@ -88,3 +96,4 @@ No Blender runtime dependency, no MakeHuman runtime dependency and no cloud proc
 - docs/research/MPFB2_PORTING_PLAN.md
 - docs/SKIN_ASSET_FORMAT.md
 - docs/HEAD_BODY_UV_SPEC.md
+- assets/makehuman/README.md
