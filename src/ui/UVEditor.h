@@ -18,6 +18,9 @@ public:
     qreal selectedLayerScalePercent() const;
     qreal selectedLayerRotation() const;
     int selectedLayerOpacityPercent() const;
+    int selectedLayerMaskShape() const;
+    int selectedLayerFeather() const;
+    void setSelectedLayerMask(int shape, int featherPixels);
     int selectedLayerIndex() const;
     int photoLayerCount() const;
     QString photoLayerName(int index) const;
