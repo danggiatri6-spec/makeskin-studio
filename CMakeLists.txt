@@ -8,7 +8,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets OpenGLWidgets)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets OpenGL OpenGLWidgets)
 
 qt_add_executable(MakeSkinStudio
     src/main.cpp
@@ -26,7 +26,7 @@ qt_add_executable(MakeSkinStudio
     src/material/MhMatDocument.h
 )
 
-target_link_libraries(MakeSkinStudio PRIVATE Qt6::Widgets Qt6::OpenGLWidgets)
+target_link_libraries(MakeSkinStudio PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets)
 target_include_directories(MakeSkinStudio PRIVATE src)
 
 if(WIN32)
