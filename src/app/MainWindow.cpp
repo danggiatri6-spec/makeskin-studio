@@ -1,5 +1,6 @@
 #include "MainWindow.h"
 #include "material/MhMatDocument.h"
+#include "material/MhProxyDocument.h"
 #include "ui/FusionPanel.h"
 #include "ui/Preview3D.h"
 #include "ui/UVEditor.h"
@@ -312,44 +313,17 @@ void MainWindow::loadMakeHumanProxy()
         "MakeHuman Proxy (*.proxy *.mhclo);;All Files (*)");
     if (path.isEmpty()) return;
 
-    QFile proxyFile(path);
-    if (!proxyFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        QMessageBox::warning(this, "Cannot read proxy", "The selected proxy file could not be opened.");
-        return;
-    }
-
-    QString objReference;
-    QString materialReference;
-    QString baseMesh;
-    QTextStream input(&proxyFile);
-    while (!input.atEnd()) {
-        const QString line = input.readLine().trimmed();
-        if (line.isEmpty() || line.startsWith('#')) continue;
-        const QString key = line.section(QRegularExpression("\\s+"), 0, 0);
-        const QString value = line.mid(key.size()).trimmed();
-        if (key.compare("obj_file", Qt::CaseInsensitive) == 0)
-            objReference = value;
-        else if (key.compare("material", Qt::CaseInsensitive) == 0)
-            materialReference = value;
-        else if (key.compare("basemesh", Qt::CaseInsensitive) == 0)
-            baseMesh = value;
-        // Proxy vertex fitting data and rig weights are intentionally not
-        // interpreted here. The referenced OBJ is a static preview mesh.
-        if (key.compare("verts", Qt::CaseInsensitive) == 0 ||
-            key.compare("weights", Qt::CaseInsensitive) == 0)
-            break;
-    }
-
-    if (objReference.isEmpty()) {
+    makeskin::MhProxyDocument proxy;
+    std::string proxyError;
+    if (!proxy.loadFromFile(path.toStdString(), &proxyError)) {
         QMessageBox::warning(this, "Invalid MakeHuman Proxy",
-            "The proxy does not declare an obj_file entry.");
+                             QString::fromStdString(proxyError));
         return;
     }
 
-    const QFileInfo proxyInfo(path);
-    QString objPath = proxyInfo.dir().filePath(objReference);
-    if (!QFileInfo::exists(objPath) && QFileInfo(objPath).suffix().isEmpty())
-        objPath += ".obj";
+    const QString objPath = QString::fromStdString(
+        makeskin::MhProxyDocument::resolveReferencePath(
+            path.toStdString(), proxy.objFile(), ".obj"));
     if (!QFileInfo::exists(objPath)) {
         QMessageBox::warning(this, "Proxy Mesh Not Found",
             "The OBJ referenced by this proxy was not found:\\n" + objPath);
@@ -364,11 +338,13 @@ void MainWindow::loadMakeHumanProxy()
 
     QString report = "Proxy: " + proxyInfo.fileName() +
                      "\\nMesh: " + QFileInfo(objPath).fileName();
-    if (!baseMesh.isEmpty())
-        report += "\\nDeclared basemesh: " + baseMesh;
+    if (!proxy.baseMesh().empty())
+        report += "\\nDeclared basemesh: " + QString::fromStdString(proxy.baseMesh());
 
-    if (!materialReference.isEmpty()) {
-        const QString materialPath = proxyInfo.dir().filePath(materialReference);
+    if (!proxy.materialFile().empty()) {
+        const QString materialPath = QString::fromStdString(
+            makeskin::MhProxyDocument::resolveReferencePath(
+                path.toStdString(), proxy.materialFile(), ".mhmat"));
         makeskin::MhMatDocument material;
         std::string parseError;
         if (QFileInfo::exists(materialPath) &&
@@ -390,6 +366,8 @@ void MainWindow::loadMakeHumanProxy()
         report += "\\nNo material entry; choose a skin separately from MakeHuman Assets.";
     }
 
+    if (proxy.hasFittingData())
+        report += "\\nProxy fitting metadata detected (not applied to this static preview).";
     QMessageBox::information(this, "MakeHuman Proxy Loaded", report +
         "\\n\\nNote: this loads the proxy's static OBJ for visual preview. "
         "It does not yet apply MakeHuman's vertex-fitting weights or rigging.");
