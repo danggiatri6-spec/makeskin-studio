@@ -18,6 +18,7 @@ private:
     void openMaterialFile();
     void exportMaterialFile();
     void openMakeHumanSkin();
+    void browseMakeHumanSkins();
     void inspectMakeHumanBaseMesh();
     void loadAvatarMesh();
     void loadMakeHumanProxy();
