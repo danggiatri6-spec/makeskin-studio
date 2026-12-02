@@ -61,5 +61,22 @@ int main(int argc, char **argv)
         if (!check(document.maximumVertexIndex() < 19158, "bundled muscle target indices fit hm08 reference mesh")) return 1;
         if (!check(document.deltas().size() > 5000, "bundled muscle target has meaningful sparse data")) return 1;
     }
+
+    const QStringList regionalTargets = {
+        "assets/makehuman/morphs/muscle/regions/chest/decrease.target",
+        "assets/makehuman/morphs/muscle/regions/chest/increase.target",
+        "assets/makehuman/morphs/muscle/regions/back/decrease.target",
+        "assets/makehuman/morphs/muscle/regions/back/increase.target"
+    };
+    for (const QString &assetPath : regionalTargets) {
+        if (!check(QFileInfo::exists(assetPath), "bundled regional target exists")) return 1;
+        if (!check(document.loadFromFile(assetPath.toStdString(), &error), "parse bundled regional target")) {
+            qCritical() << QString::fromStdString(error) << assetPath;
+            return 1;
+        }
+        if (!check(document.baseMesh() == "hm08", "regional target declares hm08")) return 1;
+        if (!check(document.maximumVertexIndex() < 19158, "regional target indices fit hm08 reference mesh")) return 1;
+        if (!check(document.deltas().size() >= 400, "regional target has meaningful sparse data")) return 1;
+    }
     return 0;
 }
