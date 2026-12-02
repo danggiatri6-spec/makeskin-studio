@@ -57,7 +57,7 @@ foreach ($pack in $packs) {
 $modelDir = Join-Path $InstallRoot "models"
 New-Item -ItemType Directory -Force -Path $modelDir | Out-Null
 $modelUrl = "https://raw.githubusercontent.com/makehumancommunity/makehuman/master/makehuman/data/3dobjs/base.obj"
-$modelPath = Join-Path $modelDir "makehuman_base.obj"
+$modelPath = Join-Path $modelDir "makehuman_base_reference.obj"
 if (-not (Test-Path $modelPath)) {
     Write-Host "Downloading MakeHuman base mesh..."
     Invoke-WebRequest -Uri $modelUrl -OutFile $modelPath
