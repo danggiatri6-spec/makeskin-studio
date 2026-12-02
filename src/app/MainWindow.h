@@ -26,6 +26,7 @@ private:
     void loadAvatarMesh();
     void loadMakeHumanProxy();
     void loadMorphTarget();
+    void loadMusclePreset();
     void updateLayerControls(bool hasLayer, qreal scalePercent, qreal rotationDegrees, int opacityPercent);
     void refreshLayerList();
     void updateLayerSelection(int index);
@@ -46,4 +47,5 @@ private:
     QSlider *m_layerFeather = nullptr;
     QSlider *m_morphWeight = nullptr;
     QLabel *m_morphTargetLabel = nullptr;
+    QComboBox *m_muscleGender = nullptr;
 };
