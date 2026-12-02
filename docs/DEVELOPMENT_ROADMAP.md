@@ -35,6 +35,7 @@
 ## Milestone 1 — Usable 2D editor
 
 - [x] Photo layer list, visibility, opacity, ordering and lock
+- [x] Per-layer None/Ellipse alpha mask with adjustable soft-edge feathering
 - [x] Move, scale, rotate and adjust opacity for selected photo layers (non-destructive transforms)
 - [ ] Undo/redo
 - [ ] UV guide overlay and image export
@@ -66,10 +67,11 @@ Acceptance: choose a verified system proxy, see its referenced OBJ and MHMAT ski
 
 ## Milestone 3 — Production skin fusion
 
-- [ ] User-defined alpha mask and reference sampling ring
+- [x] Initial per-layer ellipse alpha mask and edge-feather control
+- [ ] User-painted alpha mask and reference sampling ring
 - [ ] Lab-based robust color matching
 - [ ] Separate luminance adaptation
-- [ ] Edge-aware feather controls
+- [ ] Edge-aware color-aware feathering beyond the initial radial soft mask
 - [ ] Multiscale blending with detail preservation
 - [ ] Before/after comparison and regression images
 
