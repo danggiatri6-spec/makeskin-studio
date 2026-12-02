@@ -20,7 +20,7 @@ A split workspace with a 2D UV editor on one side and a real-time 3D avatar prev
 - PowerShell staging script for the official MakeHuman CC0 system assets, natural female skins and natural male skins.
 - CMake install rule copies staged assets beside the executable.
 
-**Not yet verified:** the native OBJ renderer and live texture update have passed the Windows x64 Qt 6.8.3 CI build and CTest run at commit 3d77f648438db572787f6d7cbf55a6d82d87fd08. A newer run is checking the subsequent explicit Qt6::OpenGL CMake dependency update. Visual validation on a real desktop is still outstanding. The current reference OBJ is marked hm08 and is not yet certified compatible with the selected system proxy metadata. Camera pan, advanced PBR material maps and production fusion are not implemented. MHMAT import currently inspects metadata; it does not yet bind all referenced maps to a live material. Fusion remains a masked alpha-blend baseline.
+**Not yet verified:** the native OBJ renderer and live texture update have passed the Windows x64 Qt 6.8.3 CI build and CTest run at commit 3d77f648438db572787f6d7cbf55a6d82d87fd08. The follow-up Windows CI run also passed after the explicit Qt6::OpenGL CMake dependency update (commit 164a627de211fd2610857f26b9ddc91389b681fe). Visual validation on a real desktop is still outstanding. The current reference OBJ is marked hm08 and is not yet certified compatible with the selected system proxy metadata. Camera pan, advanced PBR material maps and production fusion are not implemented. MHMAT import currently inspects metadata; it does not yet bind all referenced maps to a live material. Fusion remains a masked alpha-blend baseline.
 
 ## MakeHuman assets
 
