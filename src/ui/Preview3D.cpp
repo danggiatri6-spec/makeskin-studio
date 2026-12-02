@@ -330,10 +330,10 @@ void Preview3D::paintGL()
     QMatrix4x4 projection, view, model;
     projection.perspective(35.0f, float(width()) / float(qMax(1, height())), 0.01f, 100.0f);
     view.lookAt(QVector3D(0, 0, m_distance), QVector3D(0, 0, 0), QVector3D(0, 1, 0));
-    model.translate(-m_center);
-    model.scale(m_modelScale);
     model.rotate(m_yaw, 0, 1, 0);
     model.rotate(m_pitch, 1, 0, 0);
+    model.scale(m_modelScale);
+    model.translate(-m_center);
 
     m_program.bind();
     m_vao.bind();
