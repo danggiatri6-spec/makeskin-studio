@@ -39,6 +39,7 @@
 - [x] Native MHMAT document parser/writer baseline (comments, ordered entries, repeated keys, unknown keys)
 - [x] Parser unit test source and CTest integration
 - [x] File > Open MHMAT Material: parse common fields and load referenced diffuse/Base Color texture when present
+- [x] File > Export Combined Skin + MHMAT: export current composite PNG and relative diffuseTexture sidecar
 - [ ] Confirm CI build and parser test results; latest workflow attempt failed during runner setup before build steps
 - [ ] Full-atlas non-destructive layer compositor
 
