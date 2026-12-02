@@ -245,6 +245,14 @@ bool Preview3D::loadMuscleTargetPair(const QString &lowPath, const QString &high
         if (error) *error = "Load the matching MakeHuman base OBJ mesh first.";
         return false;
     }
+    if (m_meshBaseMesh.compare("hm08", Qt::CaseInsensitive) != 0 ||
+        m_sourcePositions.size() != 19158) {
+        if (error) *error = QString(
+            "The bundled muscle preset requires the official hm08 reference mesh "
+            "with exactly 19,158 source position vertices. The loaded OBJ declares '%1' "
+            "and has %2 position vertices.").arg(m_meshBaseMesh).arg(m_sourcePositions.size());
+        return false;
+    }
     makeskin::MorphTargetDocument low, high;
     std::string lowError, highError;
     if (!low.loadFromFile(lowPath.toStdString(), &lowError)) {
