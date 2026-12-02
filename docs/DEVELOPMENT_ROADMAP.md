@@ -32,6 +32,7 @@
 - [ ] Combined Head + Body UV profile loader
 - [x] Native MHMAT document parser/writer baseline (comments, ordered entries, repeated keys, unknown keys)
 - [x] Parser unit test source and CTest integration
+- [x] File > Open MHMAT Material: parse and inspect common material fields
 - [ ] Run parser tests and verify Windows build
 - [ ] Full-atlas non-destructive layer compositor
 
