@@ -6,11 +6,14 @@
 #include <QWheelEvent>
 #include <QFrame>
 #include <QVariant>
+#include <QFileInfo>
 #include <QtMath>
 
 namespace {
 constexpr int OriginalScaleData = 0;
 constexpr int OriginalPositionData = 1;
+constexpr int LayerNameData = 2;
+constexpr int LayerLockedData = 3;
 }
 
 UVEditor::UVEditor(QWidget *parent)
@@ -43,6 +46,8 @@ bool UVEditor::setBaseTexture(const QString &path)
     m_zoom = 1.0;
     fitInView(m_scene->sceneRect(), Qt::KeepAspectRatio);
     emitSelectedLayerChanged();
+    emit layerListChanged();
+    emit layerSelectionChanged(-1);
     updateComposite();
     return true;
 }
@@ -58,7 +63,7 @@ bool UVEditor::addPhotoLayer(const QString &path)
     item->setFlag(QGraphicsItem::ItemIsSelectable, true);
     item->setFlag(QGraphicsItem::ItemIsMovable, true);
     item->setTransformOriginPoint(item->boundingRect().center());
-    item->setToolTip("Photo layer — drag to move; use layer controls to scale, rotate and adjust opacity.");
+    item->setToolTip("Photo layer — drag to move; use layer controls to transform.");
     const qreal factor = qMin(1.0, 0.45 * m_baseImage.width() / qMax(1, image.width()));
     const QPointF initialPos((m_baseImage.width() - image.width() * factor) / 2.0,
                              (m_baseImage.height() - image.height() * factor) / 2.0);
@@ -66,10 +71,14 @@ bool UVEditor::addPhotoLayer(const QString &path)
     item->setPos(initialPos);
     item->setData(OriginalScaleData, factor);
     item->setData(OriginalPositionData, initialPos);
+    item->setData(LayerNameData, QFileInfo(path).fileName());
+    item->setData(LayerLockedData, false);
     m_photoLayers.append(item);
     m_scene->clearSelection();
     item->setSelected(true);
     emitSelectedLayerChanged();
+    emit layerListChanged();
+    emit layerSelectionChanged(selectedLayerIndex());
     updateComposite();
     return true;
 }
@@ -85,6 +94,85 @@ QGraphicsPixmapItem *UVEditor::selectedPhotoLayer() const
 }
 
 bool UVEditor::hasSelectedPhotoLayer() const { return selectedPhotoLayer() != nullptr; }
+
+int UVEditor::selectedLayerIndex() const
+{
+    auto *item = selectedPhotoLayer();
+    return item ? m_photoLayers.indexOf(item) : -1;
+}
+
+int UVEditor::photoLayerCount() const { return m_photoLayers.size(); }
+
+QString UVEditor::photoLayerName(int index) const
+{
+    return index >= 0 && index < m_photoLayers.size()
+        ? m_photoLayers.at(index)->data(LayerNameData).toString() : QString();
+}
+
+bool UVEditor::photoLayerVisible(int index) const
+{
+    return index >= 0 && index < m_photoLayers.size() && m_photoLayers.at(index)->isVisible();
+}
+
+bool UVEditor::photoLayerLocked(int index) const
+{
+    return index >= 0 && index < m_photoLayers.size()
+        && m_photoLayers.at(index)->data(LayerLockedData).toBool();
+}
+
+void UVEditor::selectPhotoLayer(int index)
+{
+    if (index < 0 || index >= m_photoLayers.size()) {
+        m_scene->clearSelection();
+        return;
+    }
+    auto *item = m_photoLayers.at(index);
+    if (!item->isVisible()) item->setVisible(true);
+    m_scene->clearSelection();
+    item->setSelected(true);
+    emitSelectedLayerChanged();
+    emit layerSelectionChanged(index);
+}
+
+void UVEditor::setPhotoLayerVisible(int index, bool visible)
+{
+    if (index < 0 || index >= m_photoLayers.size()) return;
+    auto *item = m_photoLayers.at(index);
+    item->setVisible(visible);
+    if (!visible && item->isSelected()) item->setSelected(false);
+    updateComposite();
+    emit layerListChanged();
+    emitSelectedLayerChanged();
+    emit layerSelectionChanged(selectedLayerIndex());
+}
+
+void UVEditor::setPhotoLayerLocked(int index, bool locked)
+{
+    if (index < 0 || index >= m_photoLayers.size()) return;
+    auto *item = m_photoLayers.at(index);
+    item->setData(LayerLockedData, locked);
+    item->setFlag(QGraphicsItem::ItemIsMovable, !locked);
+    item->setToolTip(locked ? "Photo layer is locked." : "Photo layer — drag to move.");
+    emit layerListChanged();
+}
+
+void UVEditor::movePhotoLayer(int index, int direction)
+{
+    const int target = index + (direction > 0 ? 1 : -1);
+    if (index < 0 || index >= m_photoLayers.size()
+        || target < 0 || target >= m_photoLayers.size()) return;
+    m_photoLayers.swapItemsAt(index, target);
+    updateLayerStack();
+    selectPhotoLayer(target);
+    emit layerListChanged();
+    updateComposite();
+}
+
+void UVEditor::updateLayerStack()
+{
+    for (int i = 0; i < m_photoLayers.size(); ++i)
+        m_photoLayers.at(i)->setZValue(10 + i);
+}
 
 qreal UVEditor::selectedLayerScalePercent() const
 {
@@ -140,6 +228,7 @@ QImage UVEditor::compositeImage() const
     painter.setRenderHint(QPainter::SmoothPixmapTransform);
     painter.drawImage(QPoint(0, 0), m_baseImage);
     for (const auto *item : m_photoLayers) {
+        if (!item->isVisible()) continue;
         painter.save();
         painter.setOpacity(item->opacity());
         painter.setWorldTransform(item->sceneTransform());
@@ -156,6 +245,7 @@ void UVEditor::emitSelectedLayerChanged()
 {
     emit selectedLayerChanged(hasSelectedPhotoLayer(), selectedLayerScalePercent(),
                               selectedLayerRotation(), selectedLayerOpacityPercent());
+    emit layerSelectionChanged(selectedLayerIndex());
 }
 
 void UVEditor::wheelEvent(QWheelEvent *event)
