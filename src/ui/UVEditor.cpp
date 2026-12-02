@@ -14,7 +14,7 @@ UVEditor::UVEditor(QWidget *parent)
     setBackgroundBrush(QColor(38, 42, 48));
     setRenderHint(QPainter::Antialiasing);
     setRenderHint(QPainter::SmoothPixmapTransform);
-    setDragMode(QGraphicsView::RubberBandDrag);
+    setDragMode(QGraphicsView::NoDrag); // Let movable photo items receive mouse drags.
     setTransformationAnchor(QGraphicsView::AnchorUnderMouse);
     setResizeAnchor(QGraphicsView::AnchorViewCenter);
     setFrameShape(QFrame::StyledPanel);
