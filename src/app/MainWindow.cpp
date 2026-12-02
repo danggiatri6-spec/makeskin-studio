@@ -1,4 +1,5 @@
 #include "MainWindow.h"
+#include "material/MhMatDocument.h"
 #include "ui/FusionPanel.h"
 #include "ui/Preview3D.h"
 #include "ui/UVEditor.h"
@@ -56,6 +57,8 @@ void MainWindow::createMenus()
     connect(openBase, &QAction::triggered, this, &MainWindow::openBaseTexture);
     auto *addPhoto = fileMenu->addAction("Add Photo Layer...");
     connect(addPhoto, &QAction::triggered, this, &MainWindow::addPhotoLayer);
+    auto *openMaterial = fileMenu->addAction("Open MHMAT Material...");
+    connect(openMaterial, &QAction::triggered, this, &MainWindow::openMaterialFile);
     fileMenu->addSeparator();
     auto *quit = fileMenu->addAction("Exit");
     connect(quit, &QAction::triggered, this, &QWidget::close);
@@ -93,4 +96,43 @@ void MainWindow::addPhotoLayer()
         return;
     }
     statusBar()->showMessage("Photo layer added. Drag it to reposition; wheel zooms the canvas.", 6000);
+}
+
+void MainWindow::openMaterialFile()
+{
+    const QString path = QFileDialog::getOpenFileName(
+        this, "Open MHMAT Material", QString(), "MakeHuman Material (*.mhmat);;All Files (*)");
+    if (path.isEmpty()) return;
+
+    makeskin::MhMatDocument material;
+    std::string error;
+    if (!material.loadFromFile(path.toStdString(), &error)) {
+        QMessageBox::warning(this, "Cannot read material", QString::fromStdString(error));
+        return;
+    }
+
+    QString summary;
+    const auto appendField = [&](const char* key, const char* label) {
+        const auto value = material.value(key);
+        if (!value.empty())
+            summary += QString("%1: %2\n").arg(QString::fromUtf8(label),
+                                               QString::fromStdString(value));
+    };
+    appendField("name", "Name");
+    appendField("description", "Description");
+    appendField("diffuseTexture", "Base Color");
+    appendField("normalTexture", "Normal");
+    appendField("bumpTexture", "Bump");
+    appendField("roughnessTexture", "Roughness");
+    appendField("aoTexture", "Ambient Occlusion");
+    appendField("specularTexture", "Specular");
+    appendField("roughness", "Roughness value");
+    appendField("shininess", "Shininess");
+
+    if (summary.isEmpty())
+        summary = "The file parsed successfully, but no common summary fields were found. "
+                  "Unknown fields are retained in the document.";
+
+    QMessageBox::information(this, "MHMAT Material Parsed", summary);
+    statusBar()->showMessage("MHMAT parsed successfully: " + path, 5000);
 }
