@@ -30,7 +30,7 @@
 - [x] MakeHuman OBJ base-mesh inspection action
 - [x] MakeHuman asset integration audit, including CC0 scope and legacy OBJ compatibility warning
 - [ ] Download all three asset archives on Windows and inspect generated manifests/catalogs
-- [x] Verified Windows build and tests in CI, including the explicit Qt6::OpenGL dependency update (commit 164a627de211fd2610857f26b9ddc91389b681fe)
+- [x] Windows application build and tests passed at the earlier OBJ-renderer baseline (commit 164a627de211fd2610857f26b9ddc91389b681fe); latest proxy-parser integration CI is being repaired
 
 ## Milestone 1 — Usable 2D editor
 
@@ -43,7 +43,7 @@
 - [x] Parser unit test source and CTest integration
 - [x] File > Open MHMAT Material: parse common fields and load referenced diffuse/Base Color texture when present
 - [x] File > Export Combined Skin + MHMAT: export current composite PNG and relative diffuseTexture sidecar
-- [ ] Confirm CI build and parser test results for the proxy parser milestone
+- [ ] Confirm CI build and parser test results for the proxy parser milestone (latest failure traced to malformed test-fixture stream construction; corrected in commit 4f599672554a30b3a2de918480d560d23bbe4db5)
 - [ ] Full-atlas non-destructive layer compositor
 
 Acceptance: load a complete combined Head + Body UV texture, place and transform multiple photo/paint layers, preserve source files, save a project and export the composite.
@@ -61,7 +61,7 @@ Acceptance: load a complete combined Head + Body UV texture, place and transform
 - [ ] Validate UV orientation, seams and head/body continuity using real downloaded proxy + skin pairs
 - [ ] Add camera pan and material-map support
 
-Acceptance: choose a verified system proxy, see its referenced OBJ and MHMAT skin rendered, and see 2D composite edits update the mesh. The OBJ renderer has passed Windows CI. The proxy parser and its tests are committed; a Windows CI failure exposed a malformed test fixture (not an application compile failure), which has been corrected. The current run including PowerShell syntax validation is pending. Visual validation against downloaded asset pairs remains outstanding.
+Acceptance: choose a verified system proxy, see its referenced OBJ and MHMAT skin rendered, and see 2D composite edits update the mesh. The OBJ renderer and main application target compile on Windows CI. The proxy-parser CI then failed because the test fixture used an invalid temporary std::ofstream expression; the test-only construction was corrected in commit 4f599672554a30b3a2de918480d560d23bbe4db5. The next CI run must confirm that all test targets compile and CTest passes. Visual validation against downloaded asset pairs remains outstanding.
 
 ## Milestone 3 — Production skin fusion
 
