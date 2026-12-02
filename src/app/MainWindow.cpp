@@ -10,6 +10,7 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QFileInfo>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
@@ -156,6 +157,22 @@ void MainWindow::openMaterialFile()
     if (summary.isEmpty())
         summary = "The file parsed successfully, but no common summary fields were found. "
                   "Unknown fields are retained in the document.";
+
+    const auto diffuseTexture = material.value("diffuseTexture");
+    if (!diffuseTexture.empty()) {
+        const auto resolved = makeskin::MhMatDocument::resolveTexturePath(
+            path.toStdString(), diffuseTexture);
+        const QString texturePath = QString::fromStdString(resolved);
+        if (QFileInfo::exists(texturePath)) {
+            if (m_uvEditor->setBaseTexture(texturePath)) {
+                summary += "\\n\\nBase Color texture loaded into the UV editor.";
+            } else {
+                summary += "\\n\\nBase Color texture exists but could not be decoded.";
+            }
+        } else {
+            summary += "\\n\\nBase Color texture file was not found: " + texturePath;
+        }
+    }
 
     QMessageBox::information(this, "MHMAT Material Parsed", summary);
     statusBar()->showMessage("MHMAT parsed successfully: " + path, 5000);
