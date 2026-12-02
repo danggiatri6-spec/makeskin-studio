@@ -53,3 +53,15 @@ The upstream MakeHuman torso target directory also contains localized muscle mod
 | Chest / pectoral area | torso-muscle-pectoral-decr.target / torso-muscle-pectoral-incr.target | 470 / 863 |
 
 These are suitable candidates for the next phase of independent regional sliders. They must be combined additively with the global muscularity macro only after the runtime supports multiple simultaneous morph channels and the combinations have been visually checked for deformation conflicts. Arms/legs targets require a separate audit before inclusion.
+
+
+## Bundled regional target files
+
+The four regional targets are now bundled under `assets/makehuman/morphs/muscle/regions`:
+
+| Channel | Local files | Upstream target names | Sparse rows |
+|---|---|---|---:|
+| Chest / pectoral | `chest/decrease.target`, `chest/increase.target` | `torso-muscle-pectoral-decr.target`, `torso-muscle-pectoral-incr.target` | 470 / 863 |
+| Back / latissimus | `back/decrease.target`, `back/increase.target` | `torso-muscle-dorsi-decr.target`, `torso-muscle-dorsi-incr.target` | 868 / 868 |
+
+Each file's own header declares CC0 and `basemesh hm08`. They are applied as separate bidirectional channels with 50% as neutral, and can be combined with the global muscularity macro. The combined shape has not yet been visually reviewed; extreme slider combinations may need corrective targets.
