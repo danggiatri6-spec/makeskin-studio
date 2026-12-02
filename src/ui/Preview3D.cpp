@@ -181,6 +181,9 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
     m_baseVertices = m_vertices;
     m_indices = std::move(indices);
     m_morphDeltas.clear();
+    m_muscleLowDeltas.clear();
+    m_muscleHighDeltas.clear();
+    m_hasMusclePair = false;
     m_morphTargetName.clear();
     m_morphWeight = 0.0f;
     m_meshName = QFileInfo(path).fileName();
@@ -224,6 +227,9 @@ bool Preview3D::loadMorphTarget(const QString &path, QString *error)
     }
 
     m_morphDeltas.clear();
+    m_muscleLowDeltas.clear();
+    m_muscleHighDeltas.clear();
+    m_hasMusclePair = false;
     for (const auto &delta : document.deltas())
         m_morphDeltas.insert(delta.vertexIndex, delta.offset);
     m_morphTargetName = QFileInfo(path).completeBaseName();
@@ -232,9 +238,54 @@ bool Preview3D::loadMorphTarget(const QString &path, QString *error)
     return true;
 }
 
+bool Preview3D::loadMuscleTargetPair(const QString &lowPath, const QString &highPath,
+                                           const QString &label, QString *error)
+{
+    if (m_sourcePositions.isEmpty() || m_baseVertices.isEmpty()) {
+        if (error) *error = "Load the matching MakeHuman base OBJ mesh first.";
+        return false;
+    }
+    makeskin::MorphTargetDocument low, high;
+    std::string lowError, highError;
+    if (!low.loadFromFile(lowPath.toStdString(), &lowError)) {
+        if (error) *error = "Cannot load low-muscle target: " + QString::fromStdString(lowError);
+        return false;
+    }
+    if (!high.loadFromFile(highPath.toStdString(), &highError)) {
+        if (error) *error = "Cannot load high-muscle target: " + QString::fromStdString(highError);
+        return false;
+    }
+    if (low.baseMesh().empty() || high.baseMesh().empty() || low.baseMesh() != high.baseMesh()) {
+        if (error) *error = "The low/high muscle targets must both declare the same basemesh.";
+        return false;
+    }
+    if (!m_meshBaseMesh.isEmpty() &&
+        QString::fromStdString(low.baseMesh()).compare(m_meshBaseMesh, Qt::CaseInsensitive) != 0) {
+        if (error) *error = QString("Muscle targets require basemesh %1, but the loaded OBJ declares %2.")
+            .arg(QString::fromStdString(low.baseMesh()), m_meshBaseMesh);
+        return false;
+    }
+    if (low.maximumVertexIndex() >= m_sourcePositions.size() ||
+        high.maximumVertexIndex() >= m_sourcePositions.size()) {
+        if (error) *error = "Muscle target vertex indices exceed the loaded OBJ position count.";
+        return false;
+    }
+
+    m_morphDeltas.clear();
+    m_muscleLowDeltas.clear();
+    m_muscleHighDeltas.clear();
+    for (const auto &delta : low.deltas()) m_muscleLowDeltas.insert(delta.vertexIndex, delta.offset);
+    for (const auto &delta : high.deltas()) m_muscleHighDeltas.insert(delta.vertexIndex, delta.offset);
+    m_hasMusclePair = true;
+    m_morphTargetName = label;
+    m_morphWeight = 0.5f;
+    applyMorphWeight();
+    return true;
+}
+
 void Preview3D::setMorphWeight(float weight)
 {
-    if (m_morphDeltas.isEmpty()) return;
+    if (m_morphDeltas.isEmpty() && !m_hasMusclePair) return;
     const float clamped = qBound(0.0f, weight, 1.0f);
     if (qAbs(clamped - m_morphWeight) < 0.0001f) return;
     m_morphWeight = clamped;
@@ -246,13 +297,25 @@ void Preview3D::applyMorphWeight()
     if (m_baseVertices.isEmpty()) return;
     m_vertices = m_baseVertices;
 
-    if (m_morphWeight > 0.0f) {
+    const QHash<int, QVector3D> *activeDeltas = &m_morphDeltas;
+    float activeWeight = m_morphWeight;
+    if (m_hasMusclePair) {
+        if (m_morphWeight < 0.5f) {
+            activeDeltas = &m_muscleLowDeltas;
+            activeWeight = 1.0f - 2.0f * m_morphWeight;
+        } else {
+            activeDeltas = &m_muscleHighDeltas;
+            activeWeight = 2.0f * m_morphWeight - 1.0f;
+        }
+    }
+
+    if (activeWeight > 0.0001f) {
         for (auto &vertex : m_vertices) {
-            const auto found = m_morphDeltas.constFind(vertex.sourcePosition);
-            if (found == m_morphDeltas.cend()) continue;
-            vertex.px += found.value().x() * m_morphWeight;
-            vertex.py += found.value().y() * m_morphWeight;
-            vertex.pz += found.value().z() * m_morphWeight;
+            const auto found = activeDeltas->constFind(vertex.sourcePosition);
+            if (found == activeDeltas->cend()) continue;
+            vertex.px += found.value().x() * activeWeight;
+            vertex.py += found.value().y() * activeWeight;
+            vertex.pz += found.value().z() * activeWeight;
         }
 
         // Rebuild smooth normals across UV/normal seam duplicates using source OBJ position indices.
