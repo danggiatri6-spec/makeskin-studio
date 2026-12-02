@@ -9,16 +9,18 @@ A split workspace with a 2D UV editor on one side and a real-time 3D avatar prev
 ## Current implementation
 
 - Qt 6 desktop application and CMake build.
-- Side-by-side 2D UV workspace and 3D preview integration point.
+- Side-by-side 2D UV workspace and OpenGL 3.3 3D OBJ mesh preview.
 - Base UV texture loading and movable photo overlay.
 - Native C++ MHMAT text parser/writer baseline, preserving comments, entry order, repeated keys and unknown keys.
 - File > Open MHMAT Material: parse common material fields and load its referenced diffuse/Base Color texture into the UV editor when the relative file exists.
 - File > Export Combined Skin + MHMAT: export the current 2D composite as a PNG atlas and write a matching MHMAT file with a relative diffuseTexture reference.
-- MakeHuman Assets menu: load a MakeHuman skin image into the UV editor and inspect an OBJ base mesh's vertex/UV/face counts.
+- MakeHuman Assets menu: load a MakeHuman skin image into the UV editor, load an OBJ mesh into the 3D preview, and inspect OBJ vertex/UV/face counts.
+- Native OBJ preview: reads positions, UVs, optional normals, triangulates polygon faces, supports negative OBJ indices and generates smooth normals if missing.
+- Live skin preview: the current 2D composite is uploaded as the mesh Base Color texture whenever it changes; drag in the preview to orbit and use the wheel to zoom.
 - PowerShell staging script for the official MakeHuman CC0 system assets, natural female skins and natural male skins.
 - CMake install rule copies staged assets beside the executable.
 
-**Not yet complete:** the preview panel is still a scaffold displaying the 2D composite, not a rendered 3D avatar. The OBJ inspection action does not render the mesh. MHMAT import currently inspects metadata; it does not yet bind referenced maps to a live material. Fusion remains a masked alpha-blend baseline, not production Lab or multiscale fusion. Windows build and asset download have not yet been run/verified.
+**Not yet verified:** the native OBJ renderer and live texture update have been committed but have not yet been compiled or visually validated on Windows. The current reference OBJ is marked hm08 and is not yet certified compatible with the selected system proxy metadata. Camera pan, advanced PBR material maps and production fusion are not implemented. MHMAT import currently inspects metadata; it does not yet bind all referenced maps to a live material. Fusion remains a masked alpha-blend baseline.
 
 ## MakeHuman assets
 
@@ -75,7 +77,8 @@ Configure with the Qt installation path:
 - File > Open MHMAT Material: parse and inspect a MakeHuman material file; attempt to load its relative diffuseTexture image.
 - File > Export Combined Skin + MHMAT: save the current combined Head + Body composite and a minimal MHMAT sidecar.
 - MakeHuman Assets > Load MakeHuman Skin: load a bundled skin texture into the UV editor.
-- MakeHuman Assets > Inspect MakeHuman Base Mesh: inspect OBJ geometry counts; rendering is not implemented yet.
+- MakeHuman Assets > Load MakeHuman OBJ into 3D Preview: load an OBJ mesh into the live preview.
+- MakeHuman Assets > Inspect MakeHuman Base Mesh: inspect OBJ geometry counts.
 
 See [MakeHuman Asset Integration Audit](docs/research/MAKEHUMAN_ASSET_INTEGRATION_AUDIT.md) for license scope, asset pack contents and model compatibility findings.
 - Drag a photo layer to reposition it.
