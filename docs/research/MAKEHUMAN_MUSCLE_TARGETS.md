@@ -43,7 +43,7 @@ The initial preset fixes age to young and weight to average, with a male/female 
 - .target.gz, macro interpolation beyond this fixed preset, proxy .ptarget, rigging and corrective shapes are not implemented.
 - This is body muscularity / volume. Surface muscle definition and lighting remain separate future material/shader work.
 
-## Next regional-control candidates (audited, not bundled yet)
+## Regional-control targets and next candidates
 
 The upstream MakeHuman torso target directory also contains localized muscle modifiers, all with CC0 notices and hm08 headers:
 
@@ -52,7 +52,7 @@ The upstream MakeHuman torso target directory also contains localized muscle mod
 | Back / latissimus area | torso-muscle-dorsi-decr.target / torso-muscle-dorsi-incr.target | 868 / 868 |
 | Chest / pectoral area | torso-muscle-pectoral-decr.target / torso-muscle-pectoral-incr.target | 470 / 863 |
 
-These are suitable candidates for the next phase of independent regional sliders. They must be combined additively with the global muscularity macro only after the runtime supports multiple simultaneous morph channels and the combinations have been visually checked for deformation conflicts. Arms/legs targets require a separate audit before inclusion.
+The chest and back pairs are now bundled and applied as independent channels. The runtime supports additive accumulation with the global muscularity macro. Their combinations still need visual inspection for deformation conflicts. Arms/legs targets require a separate audit before inclusion.
 
 
 ## Bundled regional target files
