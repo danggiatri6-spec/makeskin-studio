@@ -88,6 +88,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     m_morphWeight->setValue(50);
     m_morphWeight->setEnabled(false);
     m_morphWeight->setMinimumWidth(180);
+    m_morphWeight->setTickPosition(QSlider::TicksBelow);
+    m_morphWeight->setTickInterval(50);
+    m_morphWeight->setToolTip("0% = minimum muscle, 50% = neutral average, 100% = maximum muscle");
     shapeLayout->addWidget(new QLabel("Body Shape", shapeControls));
     shapeLayout->addWidget(m_muscleGender);
     shapeLayout->addWidget(loadMorph);
@@ -104,12 +107,18 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     m_chestWeight->setRange(0, 100);
     m_chestWeight->setValue(50);
     m_chestWeight->setEnabled(false);
+    m_chestWeight->setTickPosition(QSlider::TicksBelow);
+    m_chestWeight->setTickInterval(50);
+    m_chestWeight->setToolTip("0% = decrease, 50% = neutral, 100% = increase");
     regionalLayout->addWidget(m_chestWeight, 1);
     regionalLayout->addWidget(new QLabel("Back / Latissimus", regionalControls));
     m_backWeight = new QSlider(Qt::Horizontal, regionalControls);
     m_backWeight->setRange(0, 100);
     m_backWeight->setValue(50);
     m_backWeight->setEnabled(false);
+    m_backWeight->setTickPosition(QSlider::TicksBelow);
+    m_backWeight->setTickInterval(50);
+    m_backWeight->setToolTip("0% = decrease, 50% = neutral, 100% = increase");
     regionalLayout->addWidget(m_backWeight, 1);
     layout->addWidget(regionalControls);
 
