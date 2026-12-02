@@ -19,6 +19,7 @@ private:
     void exportMaterialFile();
     void openMakeHumanSkin();
     void inspectMakeHumanBaseMesh();
+    void loadAvatarMesh();
 
     UVEditor *m_uvEditor = nullptr;
     Preview3D *m_preview3D = nullptr;
