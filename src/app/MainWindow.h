@@ -8,6 +8,7 @@ class QSlider;
 class QPushButton;
 class QListWidget;
 class QComboBox;
+class QLabel;
 class MainWindow final : public QMainWindow
 {
     Q_OBJECT
@@ -24,6 +25,7 @@ private:
     void inspectMakeHumanBaseMesh();
     void loadAvatarMesh();
     void loadMakeHumanProxy();
+    void loadMorphTarget();
     void updateLayerControls(bool hasLayer, qreal scalePercent, qreal rotationDegrees, int opacityPercent);
     void refreshLayerList();
     void updateLayerSelection(int index);
@@ -42,4 +44,6 @@ private:
     QListWidget *m_layerList = nullptr;
     QComboBox *m_layerMaskShape = nullptr;
     QSlider *m_layerFeather = nullptr;
+    QSlider *m_morphWeight = nullptr;
+    QLabel *m_morphTargetLabel = nullptr;
 };
