@@ -75,6 +75,22 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     layout->setSpacing(6);
     layout->addWidget(splitter, 1);
 
+    auto *shapeControls = new QWidget(central);
+    auto *shapeLayout = new QHBoxLayout(shapeControls);
+    shapeLayout->setContentsMargins(6, 2, 6, 2);
+    auto *loadMorph = new QPushButton("Load Morph Target...", shapeControls);
+    m_morphTargetLabel = new QLabel("No shape target loaded", shapeControls);
+    m_morphWeight = new QSlider(Qt::Horizontal, shapeControls);
+    m_morphWeight->setRange(0, 100);
+    m_morphWeight->setValue(0);
+    m_morphWeight->setEnabled(false);
+    m_morphWeight->setMinimumWidth(180);
+    shapeLayout->addWidget(loadMorph);
+    shapeLayout->addWidget(m_morphTargetLabel, 1);
+    shapeLayout->addWidget(new QLabel("Amount", shapeControls));
+    shapeLayout->addWidget(m_morphWeight);
+    layout->addWidget(shapeControls);
+
     auto *layerControls = new QWidget(central);
     auto *layerLayout = new QHBoxLayout(layerControls);
     layerLayout->setContentsMargins(6, 2, 6, 2);
@@ -118,6 +134,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     setCentralWidget(central);
 
     createMenus();
+    connect(loadMorph, &QPushButton::clicked, this, &MainWindow::loadMorphTarget);
+    connect(m_morphWeight, &QSlider::valueChanged, this, [this](int value) {
+        m_preview3D->setMorphWeight(float(value) / 100.0f);
+    });
     statusBar()->showMessage("Ready — load a UV base texture.");
 
     connect(m_uvEditor, &UVEditor::compositeChanged,
@@ -269,6 +289,8 @@ void MainWindow::createMenus()
     connect(loadProxy, &QAction::triggered, this, &MainWindow::loadMakeHumanProxy);
     auto *loadMesh = makeHumanMenu->addAction("Load MakeHuman OBJ into 3D Preview...");
     connect(loadMesh, &QAction::triggered, this, &MainWindow::loadAvatarMesh);
+    auto *loadTarget = makeHumanMenu->addAction("Load MakeHuman Morph Target (.target)...");
+    connect(loadTarget, &QAction::triggered, this, &MainWindow::loadMorphTarget);
     auto *inspectMesh = makeHumanMenu->addAction("Inspect MakeHuman Base Mesh...");
     connect(inspectMesh, &QAction::triggered, this, &MainWindow::inspectMakeHumanBaseMesh);
     makeHumanMenu->addSeparator();
@@ -516,6 +538,47 @@ void MainWindow::loadAvatarMesh()
         return;
     }
     statusBar()->showMessage("3D avatar mesh loaded: " + QFileInfo(path).fileName(), 6000);
+}
+
+void MainWindow::loadMorphTarget()
+{
+    if (!m_preview3D->hasMesh()) {
+        QMessageBox::information(this, "Load Base Mesh First",
+            "Load the exact MakeHuman base OBJ mesh before loading its .target file.");
+        return;
+    }
+
+    const QString path = QFileDialog::getOpenFileName(
+        this, "Load MakeHuman Morph Target", QString(),
+        "MakeHuman Morph Targets (*.target);;All Files (*)");
+    if (path.isEmpty()) return;
+
+    QMessageBox::StandardButton answer = QMessageBox::warning(
+        this, "Verify Base Mesh Compatibility",
+        "A MakeHuman .target stores sparse vertex-index offsets. It is valid only for the exact "
+        "base mesh topology and vertex order it was created for. This application checks that "
+        "indices fit the loaded OBJ, but cannot prove that the topology/order is identical.\n\n"
+        "Continue only if this target belongs to the currently loaded base mesh.",
+        QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel);
+    if (answer != QMessageBox::Yes) return;
+
+    QString error;
+    if (!m_preview3D->loadMorphTarget(path, &error)) {
+        QMessageBox::warning(this, "Cannot load morph target", error);
+        return;
+    }
+
+    m_morphWeight->setValue(0);
+    m_morphWeight->setEnabled(true);
+    QString label = QFileInfo(path).completeBaseName();
+    m_morphTargetLabel->setText(label + " (0%)");
+    statusBar()->showMessage(
+        "Morph target loaded. Adjust Amount to deform the 3D mesh; target topology must match exactly.",
+        7000);
+    connect(m_morphWeight, &QSlider::valueChanged, m_morphTargetLabel,
+            [this, label](int value) {
+                m_morphTargetLabel->setText(label + QString(" (%1%)").arg(value));
+            });
 }
 
 void MainWindow::loadMakeHumanProxy()
