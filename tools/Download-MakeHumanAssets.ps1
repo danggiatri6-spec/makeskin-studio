@@ -77,8 +77,9 @@ function Get-MhMatValue([string]$Path, [string]$Key) {
     return ""
 }
 function Get-AssetRelativePath([string]$Path) {
-    $root = $InstallRoot.TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar)
-    $relative = $Path.Substring($root.Length).TrimStart([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar)
+    $separators = [char[]]@([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar)
+    $root = $InstallRoot.TrimEnd($separators)
+    $relative = $Path.Substring($root.Length).TrimStart($separators)
     return $relative.Replace([string][IO.Path]::DirectorySeparatorChar, "/").Replace([string][IO.Path]::AltDirectorySeparatorChar, "/")
 }
 
