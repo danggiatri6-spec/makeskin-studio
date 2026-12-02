@@ -25,6 +25,7 @@
 - [x] MakeHuman CC0 asset catalog and local asset staging script
 - [x] MakeHuman skin texture loading action
 - [x] MakeHuman OBJ base-mesh inspection action
+- [x] MakeHuman asset integration audit, including CC0 scope and legacy OBJ compatibility warning
 - [ ] Download and verify all asset archives on Windows
 - [ ] Verified Windows build in CI
 
@@ -94,6 +95,7 @@ No Blender runtime dependency, no MakeHuman runtime dependency and no cloud proc
 
 - docs/research/MPFB2_MATERIAL_AUDIT.md
 - docs/research/MPFB2_PORTING_PLAN.md
+- docs/research/MAKEHUMAN_ASSET_INTEGRATION_AUDIT.md
 - docs/SKIN_ASSET_FORMAT.md
 - docs/HEAD_BODY_UV_SPEC.md
 - assets/makehuman/README.md
