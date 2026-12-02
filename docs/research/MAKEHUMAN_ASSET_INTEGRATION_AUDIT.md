@@ -53,6 +53,7 @@ The current application has a native OBJ renderer. It can also parse the header 
 ## Current integration
 
 - `assets/makehuman/asset-catalog.json`: machine-readable pack catalog and source/license metadata.
+- `assets/makehuman/skin-catalog.json` and `proxy-catalog.json`: generated local catalogs; every candidate is explicitly marked unverified until tested against a known topology.
 - `assets/makehuman/README.md`: bundle instructions and limitations.
 - `tools/Download-MakeHumanAssets.ps1`: downloads official CC0 packs, extracts relevant categories, downloads the reference OBJ and default MHMAT, and copies the CC0 license text.
 - `MakeHuman Assets > Load MakeHuman Skin...`: loads a selected image into the UV editor as the current base texture.
@@ -62,12 +63,12 @@ The current application has a native OBJ renderer. It can also parse the header 
 ## Not yet verified
 
 - The PowerShell download/extraction script has not been run on Windows.
-- The three archives have not yet been downloaded into this environment.
+- The three archives have not yet been downloaded into this environment; the revised script preserves original relative paths and records archive hashes.
 - Exact per-skin image dimensions and UV compatibility have not yet been audited.
 - The system pack's proxy meshes have not yet been matched to rig/target metadata.
 - Real downloaded system proxy/skin pairs have not yet been visually validated.
 - No MakeHuman skin is yet certified as a seamless texture for the current combined Head + Body target mesh.
-- The 3D preview is not implemented.
+- The native OBJ 3D preview exists, but actual downloaded asset pairs have not yet been visually validated.
 
 ## Proxy compatibility finding
 
@@ -75,7 +76,7 @@ The MakeHuman Community documentation states that all system proxies can use the
 
 ## Next technical steps
 
-1. Run the staging script on Windows and record archive hashes and extracted file counts.
+1. Run the staging script on Windows and review `download-manifest.json`, `skin-catalog.json` and `proxy-catalog.json`.
 2. Generate a skin catalog from all `.mhmat` and image pairs, resolving relative paths.
 3. Inspect texture dimensions, color spaces, alpha channels and duplicate images.
 4. Inspect candidate proxy OBJ meshes and their metadata; select a compatible female/male base mesh pair or one shared topology.
