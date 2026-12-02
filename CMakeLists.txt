@@ -65,6 +65,7 @@ if(BUILD_TESTING)
     target_include_directories(MorphTargetDocumentTests PRIVATE src)
     target_link_libraries(MorphTargetDocumentTests PRIVATE Qt6::Widgets)
     add_test(NAME MorphTargetDocumentTests COMMAND MorphTargetDocumentTests)
+    set_tests_properties(MorphTargetDocumentTests PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 endif()
 
 install(TARGETS MakeSkinStudio RUNTIME DESTINATION bin)
