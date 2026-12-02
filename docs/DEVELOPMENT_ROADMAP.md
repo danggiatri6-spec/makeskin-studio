@@ -10,6 +10,9 @@
 - [x] Composite preview signal
 - [x] Fusion API boundary and masked blend baseline
 - [x] Architecture and algorithm documentation
+- [x] MPFB2 / legacy MakeSkin source-level material audit
+- [x] Proposed canonical skin asset format
+- [x] Head/Body UV and region policy
 - [ ] Verified Windows build in CI
 
 ## Milestone 1 — Usable 2D editor
@@ -18,6 +21,7 @@
 - [ ] Move, scale and rotate photo layers
 - [ ] Undo/redo
 - [ ] UV guide overlay and image export
+- [ ] Avatar UV profile loader
 - [ ] Automated image-processing tests
 
 Acceptance: load a UV texture, place and transform a photo, preserve source files and export a composite.
@@ -45,12 +49,20 @@ Acceptance: reduce visible color discontinuity without visibly smearing facial f
 
 ## Milestone 4 — Avatar/material interoperability
 
-- [ ] Head/body material profiles
+- [ ] Canonical .mskin reader/writer
+- [ ] MHMAT parser/writer adapter
+- [ ] Head/body region and shared-atlas support
 - [ ] Base Color, Normal, Roughness and AO workflows
-- [ ] MHMAT import/export adapter research
-- [ ] UVW material profile and export
+- [ ] glTF material adapter
+- [ ] UVW avatar profile and export
 - [ ] Windows portable package
 
 ## Non-goals for the prototype
 
 No Blender runtime dependency, no MakeHuman runtime dependency and no cloud processing. Do not claim full 3D preview or production fusion until the relevant acceptance tests pass.
+
+## Research documents
+
+- docs/research/MPFB2_MATERIAL_AUDIT.md
+- docs/SKIN_ASSET_FORMAT.md
+- docs/HEAD_BODY_UV_SPEC.md
