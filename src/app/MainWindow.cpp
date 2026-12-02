@@ -100,8 +100,8 @@ void MainWindow::createMenus()
     connect(about, &QAction::triggered, this, [this] {
         QMessageBox::about(this, "MakeSkin Studio",
             "MakeSkin Studio 0.1.0\nStandalone UV skin texture editor prototype.\n"
-            "MakeHuman CC0 skin assets can be loaded into the 2D editor. "
-            "The current preview is not yet a 3D mesh renderer.");
+            "Load OBJ avatar meshes, map the current UV composite as a live skin texture, "
+            "drag to orbit and use the wheel to zoom. The renderer is an initial OBJ preview.");
     });
 }
 
