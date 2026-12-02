@@ -39,7 +39,7 @@ Run in PowerShell from the repository root:
     Set-ExecutionPolicy -Scope Process Bypass
     .\tools\Download-MakeHumanAssets.ps1
 
-The script stages files under `assets/makehuman`. The CMake install step copies that folder into the application distribution. The app's MakeHuman Assets menu can load a staged skin image into the UV editor.
+The script preserves each archive's internal directory structure under `assets/makehuman/packs/<pack-id>` so relative OBJ/MHMAT/texture references remain intact. It writes `download-manifest.json` with archive SHA-256 hashes and extracted counts, and generates `skin-catalog.json` and `proxy-catalog.json` with candidate compatibility marked `unverified`. The CMake install step copies the staged folder into the application distribution. The app's MakeHuman Assets menu starts browsing in the extracted `packs` directory.
 
 The selected core assets are explicitly shared under CC0. Other MakeHuman community packs can have CC-BY or other licenses and are excluded until separately reviewed. MakeHuman application source code is AGPL-3.0; this asset bundle does not include or embed that application code.
 
@@ -78,7 +78,7 @@ Configure with the Qt installation path:
 - File > Open MHMAT Material: parse and inspect a MakeHuman material file; attempt to load its relative diffuseTexture image.
 - File > Export Combined Skin + MHMAT: save the current combined Head + Body composite and a minimal MHMAT sidecar.
 - MakeHuman Assets > Load MakeHuman Skin: load a bundled skin texture into the UV editor.
-- MakeHuman Assets > Load MakeHuman Proxy Model + Skin: load a MakeHuman `.proxy`/`.mhclo` metadata file, its referenced OBJ, and the diffuse map referenced by its MHMAT material.
+- MakeHuman Assets > Load MakeHuman Proxy Model + Skin: load a MakeHuman `.proxy` topology file, its referenced OBJ, and the diffuse map referenced by its MHMAT material.
 - MakeHuman Assets > Load MakeHuman OBJ into 3D Preview: load a standalone OBJ mesh into the live preview.
 - MakeHuman Assets > Inspect MakeHuman Base Mesh: inspect OBJ geometry counts.
 
