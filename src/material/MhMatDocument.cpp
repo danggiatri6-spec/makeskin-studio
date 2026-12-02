@@ -175,9 +175,9 @@ std::string MhMatDocument::resolveTexturePath(const std::string& materialFile,
 {
     if (texturePath.empty()) return {};
     const std::filesystem::path texture(texturePath);
-    if (texture.is_absolute()) return texture.lexically_normal().string();
+    if (texture.is_absolute()) return texture.lexically_normal().generic_string();
     return (std::filesystem::path(materialFile).parent_path() / texture)
-        .lexically_normal().string();
+        .lexically_normal().generic_string();
 }
 
 } // namespace makeskin
