@@ -24,6 +24,8 @@ qt_add_executable(MakeSkinStudio
     src/fusion/SkinFusion.h
     src/material/MhMatDocument.cpp
     src/material/MhMatDocument.h
+    src/material/MhProxyDocument.cpp
+    src/material/MhProxyDocument.h
 )
 
 target_link_libraries(MakeSkinStudio PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets)
@@ -42,6 +44,14 @@ if(BUILD_TESTING)
     )
     target_include_directories(MhMatDocumentTests PRIVATE src)
     add_test(NAME MhMatDocumentTests COMMAND MhMatDocumentTests)
+
+    add_executable(MhProxyDocumentTests
+        tests/MhProxyDocumentTests.cpp
+        src/material/MhProxyDocument.cpp
+        src/material/MhProxyDocument.h
+    )
+    target_include_directories(MhProxyDocumentTests PRIVATE src)
+    add_test(NAME MhProxyDocumentTests COMMAND MhProxyDocumentTests)
 endif()
 
 install(TARGETS MakeSkinStudio RUNTIME DESTINATION bin)
