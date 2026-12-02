@@ -10,7 +10,7 @@ This folder is populated by `tools/Download-MakeHumanAssets.ps1`.
 
 Each archive is extracted into its own directory under `packs/`. The script preserves the archive's complete internal directory structure. This matters because proxy and MHMAT files reference OBJ and image files using relative paths. Flattening folders can break references or overwrite files with duplicate names.
 
-After downloading, `download-manifest.json` records each archive's SHA-256, source URL, extracted file count, proxy count, MHMAT count and image count. The upstream CC0 asset license is saved as `CC0-LICENSE.txt`.
+After downloading, `download-manifest.json` records each archive's SHA-256, source URL, extracted file count, proxy count, MHMAT count and image count. The script also generates `skin-catalog.json` and `proxy-catalog.json`. Skin entries include the MHMAT path, diffuse texture reference, resolved texture path and UV compatibility status; proxy entries include OBJ/material references and basemesh declaration. All compatibility values begin as `unverified`. The upstream CC0 asset license is saved as `CC0-LICENSE.txt`.
 
 ## Download
 
