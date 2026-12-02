@@ -8,6 +8,7 @@
 #include <QOpenGLWidget>
 #include <QPoint>
 #include <QVector>
+#include <QVector3D>
 #include <memory>
 
 class QMouseEvent;
