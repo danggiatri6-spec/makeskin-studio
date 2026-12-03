@@ -49,6 +49,14 @@ The current texture export command exports the active target only. It must not b
 - Existing single-atlas editing/export remains unchanged.
 - When no reviewed ownership profile is available, the UI clearly reports that split mode is not yet an automatic conversion.
 
+### Implemented core primitive: explicit face-owned UV partition (2026-12-03)
+
+`makeskin::uv::HeadBodyUvPartitioner` now accepts source triangle UVs plus an explicit `FaceRegionAssignment` for every source face. It validates missing/duplicate assignments, finite coordinates, non-degenerate region bounds, and padding, then maps each region into its own normalized 0..1 UV domain while preserving aspect ratio. The output is `RemapTriangle` data consumable by `TwoPartSkinRemapper`.
+
+This is a tested geometry-independent core primitive, not an end-to-end hm08 conversion. It intentionally does not guess which faces are anatomical Head or Body, parse OBJ files, clip seam-crossing triangles, generate material ranges, populate the UI editors, or bind two textures in Preview3D. A reviewed hm08 ownership/seam profile and OBJ-to-source-face adapter are still required.
+
+Test coverage includes deterministic two-region output, normalized bounds, missing and duplicate ownership, and invalid padding.
+
 ## Explicit non-goals for the first conversion milestone
 
 - Do not split by a guessed Y coordinate or by OBJ group labels alone.
