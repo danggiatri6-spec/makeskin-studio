@@ -137,6 +137,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     m_featureColorMatch->setSingleStep(0.05);
     m_featureColorMatch->setValue(0.65);
     m_featureColorMatch->setToolTip(tr("Adjust skin color only near the patch boundary; 0 disables matching."));
+    m_featureRotation = new QDoubleSpinBox(featurePanel);
+    m_featureRotation->setRange(-30.0, 30.0);
+    m_featureRotation->setDecimals(1);
+    m_featureRotation->setSingleStep(0.5);
+    m_featureRotation->setSuffix(tr("°"));
+    m_featureRotation->setValue(0.0);
+    m_featureRotation->setToolTip(tr("Correct small camera roll in the selected frontal photo crop."));
     m_featureSymmetry = new QComboBox(featurePanel);
     m_featureSymmetry->addItem(tr("Linked mirror"), "linked-mirror");
     m_featureSymmetry->addItem(tr("Independent"), "independent");
@@ -154,6 +161,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     featureGrid->addWidget(m_featureSymmetry, 5, 3);
     featureGrid->addWidget(new QLabel(tr("Boundary color match"), featurePanel), 6, 0);
     featureGrid->addWidget(m_featureColorMatch, 6, 1);
+    featureGrid->addWidget(new QLabel(tr("Photo roll correction"), featurePanel), 6, 2);
+    featureGrid->addWidget(m_featureRotation, 6, 3);
     auto *applyFeature = new QPushButton(tr("Apply Feature to 3D Preview"), featurePanel);
     auto *saveFeatureProfile = new QPushButton(tr("Save Mapping..."), featurePanel);
     auto *loadFeatureProfile = new QPushButton(tr("Load Mapping..."), featurePanel);
@@ -1298,6 +1307,7 @@ void MainWindow::refreshUVFeatureMappingControls()
         m_featureOffsetY->setValue(0.0);
         m_featureFeather->setValue(0.08);
         m_featureColorMatch->setValue(0.65);
+        m_featureRotation->setValue(0.0);
         m_featureSymmetry->setCurrentIndex(0);
         m_featureStatus->setText(tr("No mapping saved for this feature. Enter photo crop and UV region coordinates in normalized 0–1 units."));
         return;
@@ -1380,6 +1390,7 @@ void MainWindow::applyUVFeatureMapping()
     makeskin::headtexture::ComposeSettings settings;
     settings.featherFraction = mapping.featherFraction;
     settings.colorMatchStrength = m_featureColorMatch->value();
+    settings.rotationDegrees = m_featureRotation->value();
     settings.preserveAspectRatio = false; // X/Y scales are intentionally independent.
     const auto composed = makeskin::headtexture::FacePatchComposer::compose(
         base, photo, mapping.photoSourceRect, destination, settings);
