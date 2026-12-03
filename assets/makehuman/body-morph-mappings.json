@@ -1,0 +1,204 @@
+{
+  "schemaVersion": 1,
+  "provider": "MakeHuman Community",
+  "sourceRevision": "a8bc2d54ff0ac92e78ff71431b1023eda42bf482",
+  "license": "CC0-1.0",
+  "expectedBaseMesh": "hm08",
+  "expectedPositionCount": 19158,
+  "neutralSliderValue": 50,
+  "notes": [
+    "Mappings are candidate bindings to official MakeHuman TARGET pairs; visual calibration and exact topology/vertex-order validation are still required before enabling them.",
+    "Bilateral entries require both left and right target pairs to be loaded and blended symmetrically.",
+    "No direct mapping from body weight or BMI to a single morph slider is permitted."
+  ],
+  "mappings": [
+    {
+      "id": "torso_width",
+      "label": "Torso width",
+      "measurement": "front.torsoWidthOverHeight",
+      "confidence": "medium",
+      "targets": [
+        {
+          "decrease": "torso/torso-scale-horiz-decr.target",
+          "increase": "torso/torso-scale-horiz-incr.target"
+        }
+      ]
+    },
+    {
+      "id": "torso_depth",
+      "label": "Torso depth",
+      "measurement": "side.torsoDepthOverHeight",
+      "confidence": "medium",
+      "targets": [
+        {
+          "decrease": "torso/torso-scale-depth-decr.target",
+          "increase": "torso/torso-scale-depth-incr.target"
+        }
+      ]
+    },
+    {
+      "id": "torso_height",
+      "label": "Torso vertical proportion",
+      "measurement": "front.torsoHeightOverHeight",
+      "confidence": "medium",
+      "targets": [
+        {
+          "decrease": "torso/torso-scale-vert-decr.target",
+          "increase": "torso/torso-scale-vert-incr.target"
+        }
+      ]
+    },
+    {
+      "id": "torso_vshape",
+      "label": "Torso V-shape",
+      "measurement": "front.shoulderToWaistRatio",
+      "confidence": "low",
+      "targets": [
+        {
+          "decrease": "torso/torso-vshape-decr.target",
+          "increase": "torso/torso-vshape-incr.target"
+        }
+      ]
+    },
+    {
+      "id": "abdomen_tone",
+      "label": "Abdomen tone",
+      "measurement": "manual.abdomenTone",
+      "confidence": "low",
+      "targets": [
+        {
+          "decrease": "stomach/stomach-tone-decr.target",
+          "increase": "stomach/stomach-tone-incr.target"
+        }
+      ]
+    },
+    {
+      "id": "buttocks_volume",
+      "label": "Buttocks volume",
+      "measurement": "side.hipDepthOverHeight",
+      "confidence": "low",
+      "targets": [
+        {
+          "decrease": "buttocks/buttocks-volume-decr.target",
+          "increase": "buttocks/buttocks-volume-incr.target"
+        }
+      ]
+    },
+    {
+      "id": "upper_arm_fat",
+      "label": "Upper arm volume",
+      "measurement": "front.upperArmWidthOverHeight",
+      "confidence": "medium",
+      "targets": [
+        {
+          "decrease": "armslegs/l-upperarm-fat-decr.target",
+          "increase": "armslegs/l-upperarm-fat-incr.target"
+        },
+        {
+          "decrease": "armslegs/r-upperarm-fat-decr.target",
+          "increase": "armslegs/r-upperarm-fat-incr.target"
+        }
+      ]
+    },
+    {
+      "id": "lower_arm_fat",
+      "label": "Forearm volume",
+      "measurement": "front.lowerArmWidthOverHeight",
+      "confidence": "medium",
+      "targets": [
+        {
+          "decrease": "armslegs/l-lowerarm-fat-decr.target",
+          "increase": "armslegs/l-lowerarm-fat-incr.target"
+        },
+        {
+          "decrease": "armslegs/r-lowerarm-fat-decr.target",
+          "increase": "armslegs/r-lowerarm-fat-incr.target"
+        }
+      ]
+    },
+    {
+      "id": "upper_leg_fat",
+      "label": "Thigh volume",
+      "measurement": "front.upperLegWidthOverHeight",
+      "confidence": "medium",
+      "targets": [
+        {
+          "decrease": "armslegs/l-upperleg-fat-decr.target",
+          "increase": "armslegs/l-upperleg-fat-incr.target"
+        },
+        {
+          "decrease": "armslegs/r-upperleg-fat-decr.target",
+          "increase": "armslegs/r-upperleg-fat-incr.target"
+        }
+      ]
+    },
+    {
+      "id": "lower_leg_fat",
+      "label": "Calf volume",
+      "measurement": "front.lowerLegWidthOverHeight",
+      "confidence": "medium",
+      "targets": [
+        {
+          "decrease": "armslegs/l-lowerleg-fat-decr.target",
+          "increase": "armslegs/l-lowerleg-fat-incr.target"
+        },
+        {
+          "decrease": "armslegs/r-lowerleg-fat-decr.target",
+          "increase": "armslegs/r-lowerleg-fat-incr.target"
+        }
+      ]
+    },
+    {
+      "id": "upper_leg_length",
+      "label": "Upper leg length",
+      "measurement": "front.upperLegLengthOverHeight",
+      "confidence": "medium",
+      "targets": [
+        {
+          "decrease": "armslegs/upperlegs-height-decr.target",
+          "increase": "armslegs/upperlegs-height-incr.target"
+        }
+      ]
+    },
+    {
+      "id": "lower_leg_length",
+      "label": "Lower leg length",
+      "measurement": "front.lowerLegLengthOverHeight",
+      "confidence": "medium",
+      "targets": [
+        {
+          "decrease": "armslegs/lowerlegs-height-decr.target",
+          "increase": "armslegs/lowerlegs-height-incr.target"
+        }
+      ]
+    },
+    {
+      "id": "breast_vertical_volume",
+      "label": "Breast vertical volume",
+      "measurement": "front.chestRegionHeightOverHeight",
+      "confidence": "low",
+      "targets": [
+        {
+          "decrease": "breast/breast-volume-vert-down.target",
+          "increase": "breast/breast-volume-vert-up.target"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "id": "female_body_shape",
+      "label": "Female body-shape preset",
+      "category": "bodyshapes",
+      "targetPattern": "bodyshapes-elvs-fem-*.target",
+      "requiresUserChoice": true
+    },
+    {
+      "id": "male_body_shape",
+      "label": "Male body-shape preset",
+      "category": "bodyshapes",
+      "targetPattern": "bodyshapes-elvs-man-*.target",
+      "requiresUserChoice": true
+    }
+  ]
+}
