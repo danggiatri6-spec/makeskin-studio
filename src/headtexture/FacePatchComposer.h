@@ -11,6 +11,9 @@ struct ComposeSettings {
     double featherFraction = 0.08;
     // 0 keeps the template unchanged; 1 fully replaces the patch interior.
     double opacity = 1.0;
+    // Boundary-only perceptual color adaptation; 0 disables it.
+    double colorMatchStrength = 0.65;
+    double colorMatchBandFraction = 0.18;
     // Preserve source aspect ratio by fitting it inside the destination rectangle.
     bool preserveAspectRatio = true;
 };
