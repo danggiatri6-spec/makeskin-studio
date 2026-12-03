@@ -146,7 +146,7 @@ The library's checkboxes represent runtime activation for the currently supporte
 
 - A checkbox is marked active only after the corresponding load operation succeeds. Failed material/image/OBJ loads immediately revert the attempted check.
 - Only one active skin entry and one active model entry are shown at a time. Activating another supported entry clears the previous check in that resource family.
-- Unchecking the currently active skin restores the selected gender's bundled default skin. Unchecking the currently active model restores the selected gender's hm08 base avatar and gender morph.
+- Unchecking the currently active skin switches to Single Atlas mode and restores the selected gender's bundled default skin. Unchecking the currently active model restores the selected gender's hm08 base avatar and gender morph while preserving the currently selected skin.
 - Unchecking an inactive catalog entry does not disturb the resource currently displayed.
 - Startup default skin/model activation is reflected in the inventory when the corresponding bundled file is indexed.
 
