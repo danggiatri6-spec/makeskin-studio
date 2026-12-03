@@ -196,28 +196,28 @@
    <translation>블렌딩 설정이 변경되었습니다. 실제 블렌딩 기능은 아직 연결되지 않았습니다.</translation>
   </message>
    <message>
-   <source>&Edit</source>
-   <translation>편집(&E)</translation>
+   <source>&amp;Edit</source>
+   <translation>편집(&amp;E)</translation>
   </message>
   <message>
-   <source>&View</source>
-   <translation>보기(&V)</translation>
+   <source>&amp;View</source>
+   <translation>보기(&amp;V)</translation>
   </message>
   <message>
-   <source>&Avatar</source>
-   <translation>아바타(&A)</translation>
+   <source>&amp;Avatar</source>
+   <translation>아바타(&amp;A)</translation>
   </message>
   <message>
-   <source>&Skin</source>
-   <translation>피부(&S)</translation>
+   <source>&amp;Skin</source>
+   <translation>피부(&amp;S)</translation>
   </message>
   <message>
-   <source>&Resources</source>
-   <translation>리소스(&R)</translation>
+   <source>&amp;Resources</source>
+   <translation>리소스(&amp;R)</translation>
   </message>
   <message>
-   <source>&Settings</source>
-   <translation>설정(&T)</translation>
+   <source>&amp;Settings</source>
+   <translation>설정(&amp;T)</translation>
   </message>
   <message>
    <source>Show Status Bar</source>
