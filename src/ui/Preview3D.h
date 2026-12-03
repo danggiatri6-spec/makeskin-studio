@@ -39,6 +39,7 @@ public:
     QStringList materialSlotNames() const { return m_materialSlotNames; }
     bool hasMesh() const { return !m_vertices.isEmpty(); }
     QString meshName() const { return m_meshName; }
+    QString meshIdentity() const { return m_meshIdentity; }
 
 public slots:
     void setPreviewImage(const QImage &image);
@@ -79,6 +80,7 @@ private:
     QStringList m_materialSlotNames;
     QImage m_previewImage;
     QString m_meshName;
+    QString m_meshIdentity;
     QString m_meshBaseMesh;
     QOpenGLShaderProgram m_program;
     QOpenGLVertexArrayObject m_vao;
