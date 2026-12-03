@@ -11,6 +11,8 @@
 
 #include <QAction>
 #include <QActionGroup>
+#include <QDialog>
+#include <QFont>
 #include <QCheckBox>
 #include <QSettings>
 #include <QCoreApplication>
@@ -315,7 +317,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             return;
         }
         if (kind == "skin_material" || kind == "skin_texture")
-            loadBundledDefaultSkin();
+            loadBundledDefaultSkin(m_currentGender.isEmpty() ? QStringLiteral("female") : m_currentGender);
         else if (kind == "model")
             loadBundledDefaultAvatar();
         statusBar()->showMessage(tr("Resource deactivated: %1").arg(QFileInfo(path).fileName()), 4000);
@@ -424,27 +426,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     }
     switchTextureTarget();
 
-    // Load the complete official hm08 reference avatar at startup so the 3D
-    // viewport is not left empty. This is a full head+body base mesh; it is
-    // explicitly a preview/reference mesh until topology is certified against
-    // every bundled proxy and morph family.
     const QString defaultAvatar = QDir(QCoreApplication::applicationDirPath())
         .filePath("assets/makehuman/models/makehuman_base_reference.obj");
-    if (QFileInfo::exists(defaultAvatar)) {
-        QString meshError;
-        if (m_preview3D->loadObjMesh(defaultAvatar, &meshError)) {
-            statusBar()->showMessage(
-                tr("Default full-body MakeHuman avatar loaded (head and body). "
-                   "Reference mesh: %1").arg(QFileInfo(defaultAvatar).fileName()), 8000);
-        } else {
-            statusBar()->showMessage(
-                tr("Default avatar could not be loaded: %1").arg(meshError), 10000);
-        }
-    } else {
-        statusBar()->showMessage(
-            tr("Default avatar mesh is missing. Expected: %1").arg(defaultAvatar), 10000);
-    }
-
     // Generate the built-in transparent UV overlay from the bundled hm08 mesh.
     // It is a display-only layer and is never included in exported texture pixels.
     if (QFileInfo::exists(defaultAvatar)) {
@@ -460,10 +443,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
                 tr("Built-in UV guide could not be generated: %1").arg(guideError), 8000);
         }
     }
-    loadBundledDefaultSkin();
+    chooseAvatarGender();
 }
 
-QString MainWindow::bundledDefaultSkinTexture() const
+QString MainWindow::bundledDefaultSkinTexture(const QString &gender) const
 {
     const QString root = QDir(QCoreApplication::applicationDirPath())
         .filePath("assets/makehuman");
@@ -476,7 +459,10 @@ QString MainWindow::bundledDefaultSkinTexture() const
     // Select a deterministic official CC0 female skin for the initial atlas.
     for (const QJsonValue &value : entries) {
         const QJsonObject entry = value.toObject();
-        if (entry.value("packId").toString() != "makehuman-skins-female" ||
+        const QString packId = gender.compare("male", Qt::CaseInsensitive) == 0
+            ? QStringLiteral("makehuman-skins-male")
+            : QStringLiteral("makehuman-skins-female");
+        if (entry.value("packId").toString() != packId ||
             !entry.value("textureExists").toBool()) continue;
         const QString relative = entry.value("texturePath").toString();
         if (relative.isEmpty()) continue;
@@ -486,9 +472,9 @@ QString MainWindow::bundledDefaultSkinTexture() const
     return {};
 }
 
-void MainWindow::loadBundledDefaultSkin()
+void MainWindow::loadBundledDefaultSkin(const QString &gender)
 {
-    const QString texture = bundledDefaultSkinTexture();
+    const QString texture = bundledDefaultSkinTexture(gender);
     if (texture.isEmpty()) {
         statusBar()->showMessage(
             tr("No bundled default skin texture found. Choose a skin from the resource library."),
@@ -505,27 +491,105 @@ void MainWindow::loadBundledDefaultSkin()
 
 void MainWindow::loadBundledDefaultAvatar()
 {
-    const QString mesh = QDir(QCoreApplication::applicationDirPath())
-        .filePath("assets/makehuman/models/makehuman_base_reference.obj");
-    if (!QFileInfo::exists(mesh)) {
-        statusBar()->showMessage(tr("Bundled default avatar mesh is missing."), 6000);
+    QString error;
+    const QString gender = m_currentGender.isEmpty() ? QStringLiteral("female") : m_currentGender;
+    if (!loadGenderAvatar(gender, &error))
+        statusBar()->showMessage(tr("Could not restore default avatar: %1").arg(error), 8000);
+}
+
+void MainWindow::chooseAvatarGender()
+{
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Choose Your Base Avatar"));
+    dialog.setModal(true);
+    dialog.setMinimumWidth(440);
+    auto *layout = new QVBoxLayout(&dialog);
+    auto *heading = new QLabel(tr("Choose a starting body model"), &dialog);
+    QFont headingFont = heading->font();
+    headingFont.setPointSize(16);
+    headingFont.setBold(true);
+    heading->setFont(headingFont);
+    heading->setAlignment(Qt::AlignCenter);
+    layout->addWidget(heading);
+    auto *description = new QLabel(
+        tr("The matching full-body model, body shape and one-piece skin will load automatically."),
+        &dialog);
+    description->setWordWrap(true);
+    description->setAlignment(Qt::AlignCenter);
+    layout->addWidget(description);
+    auto *buttons = new QHBoxLayout();
+    auto *female = new QPushButton(tr("Female"), &dialog);
+    auto *male = new QPushButton(tr("Male"), &dialog);
+    female->setMinimumHeight(72);
+    male->setMinimumHeight(72);
+    female->setMinimumWidth(160);
+    male->setMinimumWidth(160);
+    buttons->addWidget(female);
+    buttons->addWidget(male);
+    layout->addLayout(buttons);
+    QString selectedGender;
+    connect(female, &QPushButton::clicked, &dialog, [&] {
+        selectedGender = QStringLiteral("female");
+        dialog.accept();
+    });
+    connect(male, &QPushButton::clicked, &dialog, [&] {
+        selectedGender = QStringLiteral("male");
+        dialog.accept();
+    });
+    if (dialog.exec() != QDialog::Accepted || selectedGender.isEmpty()) {
+        close();
         return;
     }
     QString error;
-    if (m_preview3D->loadObjMesh(mesh, &error)) {
-        m_morphWeight->setEnabled(false);
-        m_chestWeight->setEnabled(false);
-        m_backWeight->setEnabled(false);
-        m_morphWeight->setValue(50);
-        m_chestWeight->setValue(50);
-        m_backWeight->setValue(50);
-        m_morphTargetLabel->setText(tr("No muscle preset loaded"));
-        refreshMaterialSlotSelectors();
-        updatePreviewMaterialTextures();
-        statusBar()->showMessage(tr("Default full-body avatar restored."), 5000);
-    } else {
-        statusBar()->showMessage(tr("Could not restore default avatar: %1").arg(error), 8000);
+    if (!loadGenderAvatar(selectedGender, &error)) {
+        QMessageBox::critical(this, tr("Avatar Loading Failed"), error);
+        close();
     }
+}
+
+bool MainWindow::loadGenderAvatar(const QString &gender, QString *error)
+{
+    const QString normalized = gender.compare("male", Qt::CaseInsensitive) == 0
+        ? QStringLiteral("male") : QStringLiteral("female");
+    const QString root = QDir(QCoreApplication::applicationDirPath())
+        .filePath("assets/makehuman");
+    const QString mesh = QDir(root).filePath("models/makehuman_base_reference.obj");
+    const QString target = QDir(root).filePath(
+        QString("morphs/gender/caucasian-%1-young.target").arg(normalized));
+    if (!QFileInfo::exists(mesh)) {
+        if (error) *error = tr("The bundled full-body hm08 base model is missing: %1").arg(mesh);
+        return false;
+    }
+    if (!QFileInfo::exists(target)) {
+        if (error) *error = tr("The bundled %1 body-shape target is missing: %2")
+            .arg(normalized, target);
+        return false;
+    }
+    if (!m_preview3D->loadObjMesh(mesh, error)) return false;
+    if (!m_preview3D->loadMorphTarget(target, error)) return false;
+
+    // Apply the official CC0 macrodetails target to the matching hm08 base topology.
+    m_preview3D->setMorphWeight(1.0f);
+    m_currentGender = normalized;
+    {
+        const QSignalBlocker genderBlocker(m_muscleGender);
+        m_muscleGender->setCurrentIndex(m_muscleGender->findData(normalized));
+    }
+    m_morphWeight->setValue(100);
+    m_morphWeight->setEnabled(false);
+    m_chestWeight->setValue(50);
+    m_backWeight->setValue(50);
+    m_chestWeight->setEnabled(false);
+    m_backWeight->setEnabled(false);
+    m_morphTargetLabel->setText(tr("%1 base body shape loaded")
+        .arg(normalized == "male" ? tr("Male") : tr("Female")));
+    refreshMaterialSlotSelectors();
+    loadBundledDefaultSkin(normalized);
+    updatePreviewMaterialTextures();
+    statusBar()->showMessage(
+        tr("%1 full-body model and matching one-piece skin loaded.")
+            .arg(normalized == "male" ? tr("Male") : tr("Female")), 7000);
+    return true;
 }
 
 void MainWindow::refreshLayerList()
@@ -708,6 +772,10 @@ void MainWindow::createMenus()
     auto *exportMaterial = fileMenu->addAction(tr("Export Combined Skin + MHMAT..."));
     connect(exportMaterial, &QAction::triggered, this, &MainWindow::exportMaterialFile);
     fileMenu->addSeparator();
+
+    auto *avatarMenu = menuBar()->addMenu(tr("&Avatar"));
+    auto *chooseGender = avatarMenu->addAction(tr("Choose Male / Female Base..."));
+    connect(chooseGender, &QAction::triggered, this, &MainWindow::chooseAvatarGender);
 
     auto *makeHumanMenu = menuBar()->addMenu(tr("&MakeHuman Assets"));
     auto *loadSkin = makeHumanMenu->addAction(tr("Load MakeHuman Skin..."));

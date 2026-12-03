@@ -76,6 +76,44 @@ if ($baseMeshVertexCount -ne 19158) {
 }
 Write-Host "Default full avatar mesh staged: vertices=$baseMeshVertexCount SHA256=$baseMeshSha256"
 
+# Download official CC0 sex-shape targets. They are sparse morphs for this exact hm08 topology.
+# Download official CC0 sex-shape targets for the verified hm08 topology.
+$genderRoot = Join-Path $InstallRoot "morphs\gender"
+New-Item -ItemType Directory -Force -Path $genderRoot | Out-Null
+$genderTargets = @()
+foreach ($gender in @("female", "male")) {
+    $targetName = "caucasian-$gender-young.target"
+    $targetUrl = "https://raw.githubusercontent.com/makehumancommunity/makehuman/master/makehuman/data/targets/macrodetails/$targetName"
+    $targetPath = Join-Path $genderRoot $targetName
+    Write-Host "Downloading official MakeHuman $gender shape target..."
+    Invoke-WebRequest -Uri $targetUrl -OutFile $targetPath
+    $targetRows = @(Get-Content -LiteralPath $targetPath | Where-Object {
+        $_ -match '^\s*\d+\s+[-+0-9.eE]+\s+[-+0-9.eE]+\s+[-+0-9.eE]+\s*$'
+    })
+    if ($targetRows.Count -lt 1000) {
+        throw "Gender target appears incomplete: $targetName ($($targetRows.Count) rows)."
+    }
+    $maxIndex = 0
+    foreach ($row in $targetRows) {
+        $index = [int](($row.Trim() -split '\s+')[0])
+        if ($index -gt $maxIndex) { $maxIndex = $index }
+    }
+    if ($maxIndex -ge $baseMeshVertexCount) {
+        throw "Gender target $targetName references vertex $maxIndex outside hm08 topology."
+    }
+    $targetHash = (Get-FileHash -LiteralPath $targetPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    $genderTargets += [pscustomobject]@{
+        gender=$gender
+        path=("morphs/gender/" + $targetName)
+        url=$targetUrl
+        sha256=$targetHash
+        deltaCount=$targetRows.Count
+        maxVertexIndex=$maxIndex
+        basemesh="hm08"
+        license="CC0-1.0"
+    }
+    Write-Host "  validated $gender target: deltas=$($targetRows.Count), maxVertex=$maxIndex"
+}
 $manifest = [pscustomobject]@{
     manifestVersion=1; generatedUtc=[DateTime]::UtcNow.ToString("o")
     provider="MakeHuman Community"; assetLicense="CC0-1.0"
@@ -89,6 +127,7 @@ $manifest = [pscustomobject]@{
         vertexCount=$baseMeshVertexCount
         license="CC0-1.0"
     }
+    genderTargets=$genderTargets
 }
 $manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $InstallRoot "download-manifest.json") -Encoding UTF8
 

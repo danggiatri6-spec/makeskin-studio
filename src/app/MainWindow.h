@@ -21,9 +21,11 @@ public:
 private:
     void createMenus();
     void activateLibraryAsset(const QString &path, const QString &kind);
-    QString bundledDefaultSkinTexture() const;
-    void loadBundledDefaultSkin();
+    QString bundledDefaultSkinTexture(const QString &gender) const;
+    void loadBundledDefaultSkin(const QString &gender);
     void loadBundledDefaultAvatar();
+    void chooseAvatarGender();
+    bool loadGenderAvatar(const QString &gender, QString *error = nullptr);
     void openBaseTexture();
     void addPhotoLayer();
     void openMaterialFile();
@@ -41,6 +43,7 @@ private:
     void updateLayerSelection(int index);
     void updateLayerMaskControls(int index);
     void toggleSelectedLayerLock();
+    QString m_currentGender;
     UVEditor *m_uvEditor = nullptr;
     Preview3D *m_preview3D = nullptr;
     FusionPanel *m_fusionPanel = nullptr;
