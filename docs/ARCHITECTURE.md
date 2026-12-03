@@ -37,3 +37,12 @@ The fusion engine accepts images and explicit masks, returns a new image and nev
 - Selecting a face morph target uses the existing TARGET parser and 3D preview path. The app still requires the exact compatible base mesh and currently previews one direct target at a time.
 - Multi-target face morph blending, anatomical control-point validation, named semantic slider mappings and face preset persistence are not claimed as implemented by this update.
 - Filename-based grouping is a discovery aid only; it does not certify target semantics or topology compatibility.
+
+
+## Official MakeHuman face morph assets
+
+- The asset installer downloads the official face/head TARGET data from the MakeHuman Community repository at pinned revision `a8bc2d54ff0ac92e78ff71431b1023eda42bf482`.
+- Included categories: cheek, chin, ears, eyebrows, eyes, forehead, head, mouth, nose and asymmetry.
+- MakeHuman's `LICENSE.md` explicitly separates AGPL program code from CC0 graphical assets and lists targets/modifiers as CC0 assets. The installer preserves the upstream `LICENSE.ASSETS.md` text and writes `face-target-manifest.json` with revision, categories and counts.
+- The downloaded TARGET files are indexed as face morph resources. They are not automatically assigned to named sliders until their semantics, increase/decrease pairs, basemesh declaration and exact vertex topology are validated.
+- Current MakeSkin Studio preview supports the existing hm08-target checks for paired muscle channels; the new face-target collection is an asset acquisition milestone, not a claim that all face sliders are already functional.
