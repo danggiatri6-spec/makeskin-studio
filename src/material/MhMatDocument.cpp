@@ -36,7 +36,7 @@ bool parseFloat(const std::string& text, float* out)
         return true;
     } catch (...) { return false; }
 }
-bool isTextureKey(const std::string& key)
+std::string lower(std::string value)\n{\n    std::transform(value.begin(), value.end(), value.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });\n    return value;\n}\nbool isTextureKey(const std::string& key)
 {
     const auto k = MhMatDocument::normalizeKey(key);
     return k.find("texture") != std::string::npos ||
@@ -211,7 +211,20 @@ std::vector<MhMatTextureReference> MhMatDocument::textureReferences(
 {
     std::vector<MhMatTextureReference> result;
     for (const auto& entry : m_entries) {
-        if (entry.isComment || entry.isBlank || !isTextureKey(entry.key)) continue;
+        if (entry.isComment || entry.isBlank) continue;
+        if (normalizeKey(entry.key) == "shaderparam") {
+            std::istringstream shader(entry.value);
+            std::string parameter;
+            shader >> parameter;
+            std::string texturePath;
+            std::getline(shader, texturePath);
+            texturePath = trim(texturePath);
+            if (lower(parameter).find("texture") != std::string::npos && !texturePath.empty())
+                result.push_back({entry.key + " " + parameter, texturePath,
+                                  resolveTexturePath(materialFile, texturePath)});
+            continue;
+        }
+        if (!isTextureKey(entry.key)) continue;
         result.push_back({entry.key, entry.value,
                           resolveTexturePath(materialFile, entry.value)});
     }
