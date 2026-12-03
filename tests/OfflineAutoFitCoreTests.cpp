@@ -28,6 +28,14 @@ int main()
     if (!check(ratio && std::abs(*ratio - 0.5) < 1e-9,
                "normalized ratio is dimensionless")) return 1;
 
+    const auto widthHeightRatio = PhotoMeasurement::distanceRatio(
+        {0.3, 0.1}, {0.7, 0.1}, {0.5, 0.1}, {0.5, 0.9}, 1000.0, 2000.0);
+    if (!check(widthHeightRatio && std::abs(*widthHeightRatio - 0.25) < 1e-9,
+               "normalized landmarks account for image aspect ratio")) return 1;
+    if (!check(!PhotoMeasurement::normalizedDistancePixels(
+                   {-0.1, 0.5}, {0.5, 0.5}, 100.0, 100.0),
+               "out-of-range normalized landmark is rejected")) return 1;
+
     if (!check(!PhotoMeasurement::centimetresPerPixel(
                    0.0, {0.0, 0.0}, {0.0, 100.0}),
                "zero height is rejected")) return 1;
