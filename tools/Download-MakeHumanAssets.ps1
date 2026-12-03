@@ -215,6 +215,13 @@ $manifest = [pscustomobject]@{
         manifestFile="face-target-manifest.json"
         targetCount=$installedFaceTargets.Count
     }
+    bodyTargets=[pscustomobject]@{
+        sourceRepository="https://github.com/makehumancommunity/makehuman"
+        sourceRevision=$makeHumanRevision
+        license="CC0-1.0"
+        manifestFile="body-target-manifest.json"
+        targetCount=$installedBodyTargets.Count
+    }
 }
 $manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $InstallRoot "download-manifest.json") -Encoding UTF8
 
