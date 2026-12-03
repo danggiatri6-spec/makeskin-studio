@@ -118,9 +118,11 @@ if(BUILD_TESTING)
         tests/UVFeatureMappingProfileTests.cpp
         src/uv/UVFeatureMappingProfile.cpp
         src/uv/UVFeatureMappingProfile.h
+        src/headtexture/FacePatchComposer.cpp
+        src/headtexture/FacePatchComposer.h
     )
     target_include_directories(UVFeatureMappingProfileTests PRIVATE src)
-    target_link_libraries(UVFeatureMappingProfileTests PRIVATE Qt6::Core)
+    target_link_libraries(UVFeatureMappingProfileTests PRIVATE Qt6::Core Qt6::Gui)
     add_test(NAME UVFeatureMappingProfileTests COMMAND UVFeatureMappingProfileTests)
 
     add_executable(TextureLayoutProfileTests
