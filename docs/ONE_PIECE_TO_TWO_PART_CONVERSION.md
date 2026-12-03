@@ -153,3 +153,12 @@ The desktop application layer adds `HeadBodySeamProfileJsonStore`, implemented w
 Profile writes use `QSaveFile` atomic commit. Reads parse into a temporary object and only replace the caller's profile after all required fields and structural validation pass. Unsupported schema versions, malformed values, missing source identity, invalid contour geometry, and incomplete Approved audit data fail closed. Candidate status is preserved; serialization and loading never promote a Candidate profile to Approved.
 
 This is a persistence component and automated test coverage, not yet a profile editor/review UI or automatic hm08 seam approval. The currently discovered hm08 neck contour remains a Candidate pending visual inspection and morph-stability review.
+
+
+### Automatic contour extraction and Candidate profile factory
+
+The seam analyzer now returns an ordered contour point list when (and only when) the intersection graph is one unambiguous connected closed loop. The loop is traversed deterministically from the analyzer's welded-node order; its closing edge remains implicit.
+
+`HeadBodySeamProfileFactory::createCandidateFromObj` binds the contour to the exact OBJ SHA-256, global valid vertex count, selected group's raw polygon face count, axis/plane/tolerance, and side convention. It refuses open, disconnected, branched, ambiguous, or degenerate contour results. The factory always creates `Candidate`, clears reviewer/audit fields, validates the result, and never grants approval.
+
+The hm08 CI asset scan now uses the factory at the selected diagnostic coordinate and reports the generated profile's source hash, counts, and ordered contour size. This verifies extraction against the bundled hm08 source asset, but it does not persist a profile file, inspect the seam visually, test gender/body morph stability, or approve the anatomy. The current hm08 result remains a machine-generated Candidate only.
