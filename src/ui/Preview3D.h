@@ -81,7 +81,7 @@ private:
     bool uploadMesh();
     bool uploadSeamCandidate();
     void refreshSeamCandidateBuffer();
-    int seamPointAt(const QPoint &screenPoint, float *clipDepth = nullptr) const;
+    int seamPointAt(const QPoint &screenPoint, float sceneDepth = 1.0f) const;
     void applyMorphWeight();
     void uploadTexture();
     void uploadMaterialTextures();
