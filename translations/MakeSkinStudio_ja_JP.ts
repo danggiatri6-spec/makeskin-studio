@@ -264,4 +264,63 @@
    <translation>写真レイヤー — ドラッグして移動します。</translation>
   </message>
  </context>
+ <context>
+  <name>AssetLibraryDock</name>
+  <message>
+   <source>MakeHuman Resource Library</source>
+   <translation>MakeHumanリソースライブラリ</translation>
+  </message>
+  <message>
+   <source>Search resources...</source>
+   <translation>リソースを検索…</translation>
+  </message>
+  <message>
+   <source>Rescan</source>
+   <translation>再スキャン</translation>
+  </message>
+  <message>
+   <source>Skin Materials</source>
+   <translation>スキンマテリアル</translation>
+  </message>
+  <message>
+   <source>Other Materials</source>
+   <translation>その他のマテリアル</translation>
+  </message>
+  <message>
+   <source>Body and Head Models</source>
+   <translation>ボディとヘッドのモデル</translation>
+  </message>
+  <message>
+   <source>Proxies, Clothes and Parts</source>
+   <translation>プロキシ、衣服、パーツ</translation>
+  </message>
+  <message>
+   <source>Muscle Targets</source>
+   <translation>筋肉モーフターゲット</translation>
+  </message>
+  <message>
+   <source>Other Morph Targets</source>
+   <translation>その他のモーフターゲット</translation>
+  </message>
+  <message>
+   <source>Skin Textures</source>
+   <translation>スキンテクスチャ</translation>
+  </message>
+  <message>
+   <source>Other Textures</source>
+   <translation>その他のテクスチャ</translation>
+  </message>
+  <message>
+   <source>Poses and Catalogs</source>
+   <translation>ポーズとカタログ</translation>
+  </message>
+  <message>
+   <source>Resource folder not found. Expected: %1</source>
+   <translation>リソースフォルダーが見つかりません。想定場所：%1</translation>
+  </message>
+  <message>
+   <source>%1 resources listed from %2 scanned files. Double-click an item to open supported assets.</source>
+   <translation>スキャンした %2 ファイルから %1 件のリソースを表示しています。ダブルクリックで対応アセットを開きます。</translation>
+  </message>
+ </context>
 </TS>
