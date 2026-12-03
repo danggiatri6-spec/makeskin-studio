@@ -34,6 +34,8 @@ add_library(makeskin_uv_core STATIC
     src/uv/HeadBodySeamAnalyzer.hpp
     src/uv/HeadBodySeamClipper.cpp
     src/uv/HeadBodySeamClipper.hpp
+    src/uv/HeadBodySeamBoundaryMatcher.cpp
+    src/uv/HeadBodySeamBoundaryMatcher.hpp
     src/uv/HeadBodySeamProfile.cpp
     src/uv/HeadBodySeamProfile.hpp
     src/uv/ObjSourceIdentityReader.cpp
@@ -129,6 +131,10 @@ if(BUILD_TESTING)
     add_executable(HeadBodySeamClipperTests tests/HeadBodySeamClipperTests.cpp)
     target_link_libraries(HeadBodySeamClipperTests PRIVATE makeskin_uv_core)
     add_test(NAME HeadBodySeamClipperTests COMMAND HeadBodySeamClipperTests)
+
+    add_executable(HeadBodySeamBoundaryMatcherTests tests/HeadBodySeamBoundaryMatcherTests.cpp)
+    target_link_libraries(HeadBodySeamBoundaryMatcherTests PRIVATE makeskin_uv_core)
+    add_test(NAME HeadBodySeamBoundaryMatcherTests COMMAND HeadBodySeamBoundaryMatcherTests)
     add_executable(HeadBodySeamProfileTests tests/HeadBodySeamProfileTests.cpp)
     target_link_libraries(HeadBodySeamProfileTests PRIVATE makeskin_uv_core)
     add_test(NAME HeadBodySeamProfileTests COMMAND HeadBodySeamProfileTests)
