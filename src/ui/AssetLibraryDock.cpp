@@ -1,4 +1,5 @@
 #include "AssetLibraryDock.h"
+#include "assets/AssetRecord.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -10,6 +11,12 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QStandardPaths>
+#include <QFile>
+#include <QSaveFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QSettings>
 #include <QTreeWidget>
 #include <QTreeWidgetItem>
@@ -18,6 +25,15 @@
 
 namespace {
 enum DataRole { PathRole = Qt::UserRole, KindRole = Qt::UserRole + 1 };
+
+QString providerIdFor(const QString &root)
+{
+    const QString name = QFileInfo(root).fileName().toLower();
+    if (name == "makehuman" || name == "makehuman2" || name == "mpfb2" ||
+        name == "mb-lab" || name == "mblab" || name == "makeskin" || name == "maketarget")
+        return name == "mblab" ? QStringLiteral("mb_lab") : name;
+    return QStringLiteral("user_import");
+}
 
 QString providerLabel(const QString &root)
 {
@@ -140,6 +156,16 @@ void AssetLibraryDock::scanAssets()
     int listed = 0;
     int missingRoots = 0;
 
+    const QString appData = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    QDir().mkpath(appData);
+    const QString registryPath = QDir(appData).filePath("asset-registry.json");
+    QJsonObject registry;
+    QFile registryInput(registryPath);
+    if (registryInput.open(QIODevice::ReadOnly)) {
+        const QJsonDocument existing = QJsonDocument::fromJson(registryInput.readAll());
+        if (existing.isObject()) registry = existing.object();
+    }
+
     for (const QString &root : std::as_const(m_assetRoots)) {
         if (!QDir(root).exists()) { ++missingRoots; continue; }
         const QString provider = providerLabel(root);
@@ -165,6 +191,21 @@ void AssetLibraryDock::scanAssets()
                 categories.insert(category, categoryItem);
             }
             const QString relative = QDir(root).relativeFilePath(path);
+            const QString providerId = providerIdFor(root);
+            const QString identityPath = providerId == "user_import"
+                ? QDir::cleanPath(root) + "/" + relative : relative;
+            const QString stableId = AssetRecord::stableId(providerId, identityPath);
+            AssetRecord record = AssetRecord::fromJson(registry.value(stableId).toObject());
+            record.id = stableId;
+            record.providerId = providerId;
+            record.assetType = kind;
+            record.nativeFormat = suffix;
+            record.filePath = QFileInfo(path).absoluteFilePath();
+            record.relativePath = relative;
+            if (record.licenseId.isEmpty()) record.licenseId = "unknown";
+            if (record.compatibilityStatus.isEmpty()) record.compatibilityStatus = "unknown";
+            registry.insert(stableId, record.toJson());
+
             auto *item = new QTreeWidgetItem(categoryItem, QStringList{info.fileName()});
             item->setData(0, PathRole, path);
             item->setData(0, KindRole, kind);
@@ -184,9 +225,15 @@ void AssetLibraryDock::scanAssets()
         }
     }
 
+    QSaveFile registryOutput(registryPath);
+    const bool registrySaved = registryOutput.open(QIODevice::WriteOnly) &&
+        registryOutput.write(QJsonDocument(registry).toJson(QJsonDocument::Indented)) >= 0 &&
+        registryOutput.commit();
+
     m_tree->sortItems(0, Qt::AscendingOrder);
-    m_status->setText(tr("%1 resources listed; %2 files inspected across %3 roots (%4 missing). Unknown compatibility is never auto-applied.")
-                          .arg(listed).arg(scanned).arg(m_assetRoots.size()).arg(missingRoots));
+    m_status->setText(tr("%1 resources listed; %2 files inspected across %3 roots (%4 missing). Unknown compatibility is never auto-applied. Registry: %5.")
+                          .arg(listed).arg(scanned).arg(m_assetRoots.size()).arg(missingRoots)
+                          .arg(registrySaved ? tr("saved") : tr("not saved")));
     filterItems(m_search->text());
 }
 
