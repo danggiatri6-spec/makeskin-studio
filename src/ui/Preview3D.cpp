@@ -332,8 +332,6 @@ bool Preview3D::setSeamCandidateOverlay(const QString &sourceObjPath,
     m_seamCandidatePoints = points;
     m_seamUndoStack.clear();
     m_seamRedoStack.clear();
-    m_seamEditingEnabled = false;
-    setCursor(Qt::ArrowCursor);
     m_seamVertexData.clear();
     m_seamVertexData.reserve(points.size() * 3);
     for (const QVector3D &point : points) {
