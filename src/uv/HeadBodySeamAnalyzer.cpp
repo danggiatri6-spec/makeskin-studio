@@ -158,6 +158,33 @@ bool HeadBodySeamAnalyzer::analyze(const std::string& objText,
     report.isSingleClosedLoop=report.segmentCount>0&&report.connectedComponentCount==1&&
         report.degreeOneVertexCount==0&&report.nonManifoldVertexCount==0&&report.ambiguousFaceCount==0&&
         report.seamVertexCount==report.segmentCount;
+    if (report.isSingleClosedLoop && !adjacency.empty()) {
+        std::vector<bool> contourVisited(adjacency.size(), false);
+        std::size_t previous = adjacency.size();
+        std::size_t current = 0;
+        for (std::size_t step = 0; step <= adjacency.size(); ++step) {
+            if (contourVisited[current]) {
+                if (current != 0) report.isSingleClosedLoop = false;
+                break;
+            }
+            contourVisited[current] = true;
+            const auto& p = nodePositions[current];
+            report.seamLoop.push_back({p.v[0], p.v[1], p.v[2]});
+            std::size_t next = adjacency.size();
+            for (const auto neighbour : adjacency[current]) {
+                if (neighbour != previous) { next = neighbour; break; }
+            }
+            if (next == adjacency.size()) {
+                report.isSingleClosedLoop = false;
+                break;
+            }
+            if (next == 0) break;
+            previous = current;
+            current = next;
+        }
+        if (report.seamLoop.size() != adjacency.size()) report.isSingleClosedLoop = false;
+        if (!report.isSingleClosedLoop) report.seamLoop.clear();
+    }
     output=report;
     if(error)error->clear();
     return true;
