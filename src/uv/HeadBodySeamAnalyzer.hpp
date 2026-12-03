@@ -1,9 +1,10 @@
 #pragma once
 
-#include "HeadBodyUvPartitioner.hpp"
+#include "HeadBodySeamClipper.hpp"
 
 #include <cstddef>
 #include <string>
+#include <vector>
 
 namespace makeskin::uv {
 
@@ -23,6 +24,8 @@ struct SeamDiagnostic {
     double maxSecond = 0.0;
     bool hasBounds = false;
     bool isSingleClosedLoop = false;
+    // Ordered contour vertices; populated only for a single unambiguous closed loop.
+    std::vector<SeamVec3> seamLoop;
 };
 
 // Diagnostic only: intersects original OBJ polygon boundaries with a candidate
