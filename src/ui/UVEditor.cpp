@@ -1,5 +1,6 @@
 #include "UVEditor.h"
 #include <QGraphicsPixmapItem>
+#include <QGraphicsRectItem>
 #include <QGraphicsScene>
 #include <QPainter>
 #include <QResizeEvent>
@@ -41,6 +42,7 @@ bool UVEditor::setBaseTexture(const QString &path)
     if (image.isNull()) return false;
     m_baseImage = image.convertToFormat(QImage::Format_ARGB32);
     m_uvGuideItem = nullptr; // QGraphicsScene::clear() owns and deletes scene items.
+    m_featureOverlayItem = nullptr;
     m_scene->clear();
     m_photoLayers.clear();
     m_baseItem = m_scene->addPixmap(QPixmap::fromImage(m_baseImage));
@@ -80,6 +82,32 @@ void UVEditor::setUvGuideVisible(bool visible)
 bool UVEditor::uvGuideVisible() const { return m_uvGuideVisible; }
 
 QSize UVEditor::baseTextureSize() const { return m_baseImage.size(); }
+QImage UVEditor::baseTextureImage() const { return m_baseImage.copy(); }
+QImage UVEditor::selectedPhotoLayerImage() const
+{
+    const auto *item = selectedPhotoLayer();
+    return item ? item->pixmap().toImage() : QImage();
+}
+void UVEditor::setFeatureOverlayRect(const QRectF &normalizedRect)
+{
+    clearFeatureOverlay();
+    if (m_baseImage.isNull() || !normalizedRect.isValid() || normalizedRect.isEmpty() ||
+        normalizedRect.left() < 0.0 || normalizedRect.top() < 0.0 ||
+        normalizedRect.right() > 1.0 || normalizedRect.bottom() > 1.0) return;
+    m_featureOverlayItem = m_scene->addRect(
+        QRectF(normalizedRect.x() * m_baseImage.width(), normalizedRect.y() * m_baseImage.height(),
+               normalizedRect.width() * m_baseImage.width(), normalizedRect.height() * m_baseImage.height()),
+        QPen(QColor(255, 190, 40), 2.0, Qt::DashLine), QBrush(Qt::NoBrush));
+    m_featureOverlayItem->setZValue(200000.0);
+    m_featureOverlayItem->setAcceptedMouseButtons(Qt::NoButton);
+}
+void UVEditor::clearFeatureOverlay()
+{
+    if (!m_featureOverlayItem) return;
+    m_scene->removeItem(m_featureOverlayItem);
+    delete m_featureOverlayItem;
+    m_featureOverlayItem = nullptr;
+}
 
 void UVEditor::updateUvGuideItem()
 {
