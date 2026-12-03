@@ -4,6 +4,8 @@
 Store independent photo-to-UV transforms for facial regions. A model-specific profile keeps each feature's source crop and UV destination anchor separate, so eye, nose, and mouth regions do not inherit one global face scale.
 
 ## Schema
+Each profile is bound to an explicit model ID, UV set ID, and texture target (for example, the head target in a split head/body layout). A profile without these bindings is rejected. This prevents facial transforms calibrated for one UV layout from being silently reused on another.
+
 Version 1 stores, per feature:
 - normalized source-photo crop and normalized UV anchor rectangle
 - independent horizontal and vertical scale
