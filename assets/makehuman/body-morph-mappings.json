@@ -9,56 +9,62 @@
   "notes": [
     "Mappings are candidate bindings to official MakeHuman TARGET pairs; visual calibration and exact topology/vertex-order validation are still required before enabling them.",
     "Bilateral entries require both left and right target pairs to be loaded and blended symmetrically.",
-    "No direct mapping from body weight or BMI to a single morph slider is permitted."
+    "No direct mapping from body weight or BMI to a single morph slider is permitted.",
+    "Measurement keys must match the derivedRatios keys in the offline photo profile. Manual-only entries are intentionally not inferred from the currently marked photo points.",
+    "No slider calibration values are guessed. Candidate mappings remain disabled until each TARGET pair is measured on the exact hm08 base mesh."
   ],
   "mappings": [
     {
       "id": "torso_width",
       "label": "Torso width",
-      "measurement": "front.torsoWidthOverHeight",
+      "measurement": "frontBody.torsoWidthOverBodyHeight",
       "confidence": "medium",
       "targets": [
         {
           "decrease": "torso/torso-scale-horiz-decr.target",
           "increase": "torso/torso-scale-horiz-incr.target"
         }
-      ]
+      ],
+      "automation": "photo-ratio"
     },
     {
       "id": "torso_depth",
       "label": "Torso depth",
-      "measurement": "side.torsoDepthOverHeight",
+      "measurement": "sideBody.chestDepthOverBodyHeight",
       "confidence": "medium",
       "targets": [
         {
           "decrease": "torso/torso-scale-depth-decr.target",
           "increase": "torso/torso-scale-depth-incr.target"
         }
-      ]
+      ],
+      "automation": "photo-ratio"
     },
     {
       "id": "torso_height",
       "label": "Torso vertical proportion",
-      "measurement": "front.torsoHeightOverHeight",
-      "confidence": "medium",
+      "measurement": "manual.torsoHeight",
+      "confidence": "low",
       "targets": [
         {
           "decrease": "torso/torso-scale-vert-decr.target",
           "increase": "torso/torso-scale-vert-incr.target"
         }
-      ]
+      ],
+      "automation": "manual-only"
     },
     {
       "id": "torso_vshape",
       "label": "Torso V-shape",
-      "measurement": "front.shoulderToWaistRatio",
+      "measurement": "frontBody.shoulderToWaistRatio",
       "confidence": "low",
       "targets": [
         {
           "decrease": "torso/torso-vshape-decr.target",
           "increase": "torso/torso-vshape-incr.target"
         }
-      ]
+      ],
+      "automation": "photo-ratio"
     },
     {
       "id": "abdomen_tone",
@@ -70,25 +76,27 @@
           "decrease": "stomach/stomach-tone-decr.target",
           "increase": "stomach/stomach-tone-incr.target"
         }
-      ]
+      ],
+      "automation": "manual-only"
     },
     {
       "id": "buttocks_volume",
       "label": "Buttocks volume",
-      "measurement": "side.hipDepthOverHeight",
+      "measurement": "sideBody.hipDepthOverBodyHeight",
       "confidence": "low",
       "targets": [
         {
           "decrease": "buttocks/buttocks-volume-decr.target",
           "increase": "buttocks/buttocks-volume-incr.target"
         }
-      ]
+      ],
+      "automation": "photo-ratio"
     },
     {
       "id": "upper_arm_fat",
       "label": "Upper arm volume",
-      "measurement": "front.upperArmWidthOverHeight",
-      "confidence": "medium",
+      "measurement": "manual.upperArmWidthOverBodyHeight",
+      "confidence": "low",
       "targets": [
         {
           "decrease": "armslegs/l-upperarm-fat-decr.target",
@@ -98,13 +106,14 @@
           "decrease": "armslegs/r-upperarm-fat-decr.target",
           "increase": "armslegs/r-upperarm-fat-incr.target"
         }
-      ]
+      ],
+      "automation": "manual-only"
     },
     {
       "id": "lower_arm_fat",
       "label": "Forearm volume",
-      "measurement": "front.lowerArmWidthOverHeight",
-      "confidence": "medium",
+      "measurement": "manual.lowerArmWidthOverBodyHeight",
+      "confidence": "low",
       "targets": [
         {
           "decrease": "armslegs/l-lowerarm-fat-decr.target",
@@ -114,13 +123,14 @@
           "decrease": "armslegs/r-lowerarm-fat-decr.target",
           "increase": "armslegs/r-lowerarm-fat-incr.target"
         }
-      ]
+      ],
+      "automation": "manual-only"
     },
     {
       "id": "upper_leg_fat",
       "label": "Thigh volume",
-      "measurement": "front.upperLegWidthOverHeight",
-      "confidence": "medium",
+      "measurement": "manual.upperLegWidthOverBodyHeight",
+      "confidence": "low",
       "targets": [
         {
           "decrease": "armslegs/l-upperleg-fat-decr.target",
@@ -130,13 +140,14 @@
           "decrease": "armslegs/r-upperleg-fat-decr.target",
           "increase": "armslegs/r-upperleg-fat-incr.target"
         }
-      ]
+      ],
+      "automation": "manual-only"
     },
     {
       "id": "lower_leg_fat",
       "label": "Calf volume",
-      "measurement": "front.lowerLegWidthOverHeight",
-      "confidence": "medium",
+      "measurement": "manual.lowerLegWidthOverBodyHeight",
+      "confidence": "low",
       "targets": [
         {
           "decrease": "armslegs/l-lowerleg-fat-decr.target",
@@ -146,43 +157,47 @@
           "decrease": "armslegs/r-lowerleg-fat-decr.target",
           "increase": "armslegs/r-lowerleg-fat-incr.target"
         }
-      ]
+      ],
+      "automation": "manual-only"
     },
     {
       "id": "upper_leg_length",
       "label": "Upper leg length",
-      "measurement": "front.upperLegLengthOverHeight",
-      "confidence": "medium",
+      "measurement": "manual.upperLegLengthOverBodyHeight",
+      "confidence": "low",
       "targets": [
         {
           "decrease": "armslegs/upperlegs-height-decr.target",
           "increase": "armslegs/upperlegs-height-incr.target"
         }
-      ]
+      ],
+      "automation": "manual-only"
     },
     {
       "id": "lower_leg_length",
       "label": "Lower leg length",
-      "measurement": "front.lowerLegLengthOverHeight",
-      "confidence": "medium",
+      "measurement": "manual.lowerLegLengthOverBodyHeight",
+      "confidence": "low",
       "targets": [
         {
           "decrease": "armslegs/lowerlegs-height-decr.target",
           "increase": "armslegs/lowerlegs-height-incr.target"
         }
-      ]
+      ],
+      "automation": "manual-only"
     },
     {
       "id": "breast_vertical_volume",
       "label": "Breast vertical volume",
-      "measurement": "front.chestRegionHeightOverHeight",
+      "measurement": "manual.chestRegionHeightOverBodyHeight",
       "confidence": "low",
       "targets": [
         {
           "decrease": "breast/breast-volume-vert-down.target",
           "increase": "breast/breast-volume-vert-up.target"
         }
-      ]
+      ],
+      "automation": "manual-only"
     }
   ],
   "presets": [
