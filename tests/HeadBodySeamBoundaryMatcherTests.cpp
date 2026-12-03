@@ -32,6 +32,48 @@ int main() {
     assert(report.unmatchedBodyEdgeCount == 0);
     assert(report.maximumEndpointGap <= 1e-12);
 
+
+    // A tetrahedron cut by X=0 produces a closed triangular contour.
+    const auto makeTriangle = [](std::uint64_t id, SeamVec3 a, SeamVec3 b, SeamVec3 c) {
+        GeometricUvTriangle t;
+        t.sourceFaceId = id;
+        t.position[0] = a; t.position[1] = b; t.position[2] = c;
+        t.atlasUv[0] = {0.0f, 0.0f}; t.atlasUv[1] = {1.0f, 0.0f};
+        t.atlasUv[2] = {0.5f, 1.0f};
+        return t;
+    };
+    const SeamVec3 a{1.0, 0.0, 0.0};
+    const SeamVec3 b{-1.0, 0.0, 0.0};
+    const SeamVec3 c{-1.0, 2.0, 0.0};
+    const SeamVec3 d{-1.0, 0.0, 2.0};
+    std::vector<GeometricUvTriangle> tetrahedron = {
+        makeTriangle(1, a, b, c),
+        makeTriangle(2, a, c, d),
+        makeTriangle(3, a, d, b),
+        makeTriangle(4, b, d, c)
+    };
+    SeamClipResult tetraCut;
+    assert(HeadBodySeamClipper::clip(tetrahedron, config, tetraCut, &error));
+    const std::vector<SeamVec3> exactContour = {
+        {0.0, 0.0, 0.0}, {0.0, 1.0, 0.0}, {0.0, 0.0, 1.0}
+    };
+    SeamBoundaryMatchReport contourReport;
+    assert(HeadBodySeamBoundaryMatcher::analyzeAgainstContour(
+        tetraCut, config.axis, config.coordinate, config.tolerance,
+        exactContour, contourReport, &error));
+    assert(contourReport.contourEdgeCount == 3);
+    assert(contourReport.unmatchedContourEdgeCount == 0);
+    assert(contourReport.missingHeadContourEdgeCount == 0);
+    assert(contourReport.missingBodyContourEdgeCount == 0);
+
+    auto wrongContour = exactContour;
+    wrongContour[1].y += 0.1;
+    SeamBoundaryMatchReport wrongContourReport;
+    assert(!HeadBodySeamBoundaryMatcher::analyzeAgainstContour(
+        tetraCut, config.axis, config.coordinate, config.tolerance,
+        wrongContour, wrongContourReport, &error));
+    assert(wrongContourReport.unmatchedContourEdgeCount > 0);
+
     // A Body-side endpoint moved away from the shared contour must be detected.
     auto broken = clipped;
     bool moved = false;
