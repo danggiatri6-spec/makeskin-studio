@@ -1,6 +1,6 @@
 # UV Guide Layer Specification
 
-Status: approved implementation specification; UI/runtime implementation and desktop validation are pending.
+Status: initial UI/runtime implementation committed; automated Windows CI and manual desktop validation are pending.
 
 ## Goal
 
@@ -71,3 +71,13 @@ The guide asset itself should have an alpha channel. A checkerboard is only the 
 - Run Windows Debug and Release builds plus CTest.
 - Manually verify checkbox behavior, alignment at multiple zoom levels, and both export paths on Windows 10/11.
 - Record test results, screenshots, limitations and changed files in the milestone documentation. Do not report the feature as implemented until these checks pass.
+
+
+## Implementation progress (2026-12-03)
+
+- Added a separate UV guide pixmap item in the QGraphicsScene, above photo layers and the base texture.
+- Added transparent image loading through the layer panel. The loaded guide is scaled to the base atlas dimensions while preserving its alpha channel.
+- Added a dedicated visibility checkbox. Its state is stored under the QSettings key `uvGuide/visible`.
+- The guide item is not selectable or movable and is not included in `compositeImage()`; both existing skin export paths consume that composite, so the guide is excluded.
+- Added `UVGuideLayerTests` to verify that loading, hiding and showing the guide do not change the skin composite, and that replacing the base texture after loading a guide is safe.
+- Pending: confirm Windows CI, manual UI inspection at multiple zoom levels, and translation catalog updates. This implementation loads a user-supplied transparent UV PNG; it does not yet generate avatar-specific UV linework automatically.
