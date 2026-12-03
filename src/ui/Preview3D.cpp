@@ -77,6 +77,8 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
     QVector<QString> materialOrder;
     QHash<QString, QVector<quint32>> materialIndices;
     QString activeMaterial = QStringLiteral("default");
+    materialOrder.append(activeMaterial);
+    materialIndices.insert(activeMaterial, {});
     QHash<QString, quint32> vertexMap;
     QVector3D minP(std::numeric_limits<float>::max(),
                    std::numeric_limits<float>::max(),
