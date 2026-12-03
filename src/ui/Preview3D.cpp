@@ -265,6 +265,7 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
     if (m_glReady) {
         makeCurrent();
         const bool uploaded = uploadMesh();
+        uploadMaterialTextures();
         doneCurrent();
         if (!uploaded) {
             if (error) *error = "Mesh parsed, but OpenGL buffer upload failed.";
@@ -459,6 +460,18 @@ void Preview3D::setMaterialPreviewImages(const QHash<QString, QImage> &images)
     update();
 }
 
+void Preview3D::setImportedMaterialTexturesEnabled(bool enabled)
+{
+    if (m_importedMaterialTexturesEnabled == enabled) return;
+    m_importedMaterialTexturesEnabled = enabled;
+    if (m_glReady) {
+        makeCurrent();
+        uploadMaterialTextures();
+        doneCurrent();
+    }
+    update();
+}
+
 void Preview3D::initializeGL()
 {
     initializeOpenGLFunctions();
@@ -571,7 +584,9 @@ void Preview3D::uploadMaterialTextures()
     }
     m_materialTextures.clear();
 
-    QHash<QString, QImage> images = m_importedMaterialImages;
+    QHash<QString, QImage> images;
+    if (m_importedMaterialTexturesEnabled)
+        images = m_importedMaterialImages;
     for (auto it = m_materialPreviewImages.cbegin(); it != m_materialPreviewImages.cend(); ++it)
         images.insert(it.key(), it.value());
 
