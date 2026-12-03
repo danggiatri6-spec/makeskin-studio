@@ -541,9 +541,7 @@ void MainWindow::activateLibraryAsset(const QString &path, const QString &kind)
 
     if (kind == "proxy") {
         QMessageBox::information(this, tr("MakeHuman Proxy"),
-            tr("This proxy or clothing definition is indexed in the library. Automatic proxy fitting and assembly are not implemented yet.
-
-%1")
+            tr("This proxy or clothing definition is indexed in the library. Automatic proxy fitting and assembly are not implemented yet.\n\n%1")
                 .arg(path));
         return;
     }
@@ -716,8 +714,7 @@ void MainWindow::openMaterialFile()
     const auto appendField = [&](const char* key, const char* label) {
         const auto value = material.value(key);
         if (!value.empty())
-            summary += QString("%1: %2
-").arg(QString::fromUtf8(label),
+            summary += QString("%1: %2\n").arg(QString::fromUtf8(label),
                                                QString::fromStdString(value));
     };
     appendField("name", "Name");
@@ -742,17 +739,14 @@ void MainWindow::openMaterialFile()
         const QString texturePath = QString::fromStdString(resolved);
         if (QFileInfo::exists(texturePath)) {
             if (m_uvEditor->setBaseTexture(texturePath)) {
-                summary += "
-\
+                summary += "\n\
 Base Color texture loaded into the UV editor.";
             } else {
-                summary += "
-\
+                summary += "\n\
 Base Color texture exists but could not be decoded.";
             }
         } else {
-            summary += "
-\
+            summary += "\n\
 Base Color texture file was not found: " + texturePath;
         }
     }
@@ -833,14 +827,7 @@ void MainWindow::inspectMakeHumanBaseMesh()
     }
 
     const QString report = QString(
-        "OBJ file: %1
-
-Vertices: %2
-UV coordinates: %3
-Normals: %4
-Faces: %5
-
-"
+        "OBJ file: %1\n\nVertices: %2\nUV coordinates: %3\nNormals: %4\nFaces: %5\n\n"
         "The OBJ is readable and can be loaded into the native 3D preview.")
         .arg(QFileInfo(path).fileName())
         .arg(vertices).arg(texcoords).arg(normals).arg(faces);
@@ -920,11 +907,8 @@ void MainWindow::exportMaterialFile()
     }
 
     QMessageBox::information(this, "Skin exported",
-        "Combined Head + Body texture and MHMAT material were exported.
-
-"
-        "Texture: " + texturePath + "
-Material: " + path);
+        "Combined Head + Body texture and MHMAT material were exported.\n\n"
+        "Texture: " + texturePath + "\nMaterial: " + path);
     statusBar()->showMessage("Combined skin material exported: " + path, 6000);
 }
 
@@ -1037,9 +1021,7 @@ void MainWindow::loadMorphTarget()
         this, "Verify Base Mesh Compatibility",
         "A MakeHuman .target stores sparse vertex-index offsets. It is valid only for the exact "
         "base mesh topology and vertex order it was created for. This application checks that "
-        "indices fit the loaded OBJ, but cannot prove that the topology/order is identical.
-
-"
+        "indices fit the loaded OBJ, but cannot prove that the topology/order is identical.\n\n"
         "Continue only if this target belongs to the currently loaded base mesh.",
         QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel);
     if (answer != QMessageBox::Yes) return;
@@ -1098,11 +1080,9 @@ void MainWindow::loadMakeHumanProxy()
     m_morphTargetLabel->setText(tr("No muscle preset loaded"));
 
     QString report = "Proxy: " + QFileInfo(path).fileName() +
-                     "
-Mesh: " + QFileInfo(objPath).fileName();
+                     "\nMesh: " + QFileInfo(objPath).fileName();
     if (!proxy.baseMesh().empty())
-        report += "
-Declared basemesh: " + QString::fromStdString(proxy.baseMesh());
+        report += "\nDeclared basemesh: " + QString::fromStdString(proxy.baseMesh());
 
     if (!proxy.materialFile().empty()) {
         const QString materialPath = QString::fromStdString(
@@ -1118,27 +1098,21 @@ Declared basemesh: " + QString::fromStdString(proxy.baseMesh());
                     makeskin::MhMatDocument::resolveTexturePath(
                         materialPath.toStdString(), diffuse));
                 if (QFileInfo::exists(texturePath) && m_uvEditor->setBaseTexture(texturePath))
-                    report += "
-Skin texture loaded: " + QFileInfo(texturePath).fileName();
+                    report += "\nSkin texture loaded: " + QFileInfo(texturePath).fileName();
                 else
-                    report += "
-Material texture could not be loaded: " + texturePath;
+                    report += "\nMaterial texture could not be loaded: " + texturePath;
             }
         } else {
-            report += "
-Material file missing or unreadable: " + materialPath;
+            report += "\nMaterial file missing or unreadable: " + materialPath;
         }
     } else {
-        report += "
-No material entry; choose a skin separately from MakeHuman Assets.";
+        report += "\nNo material entry; choose a skin separately from MakeHuman Assets.";
     }
 
     if (proxy.hasFittingData())
-        report += "
-Proxy fitting metadata detected (not applied to this static preview).";
+        report += "\nProxy fitting metadata detected (not applied to this static preview).";
     QMessageBox::information(this, "MakeHuman Proxy Loaded", report +
-        "
-\
+        "\n\
 Note: this loads the proxy's static OBJ for visual preview. "
         "It does not yet apply MakeHuman's vertex-fitting weights or rigging.");
     statusBar()->showMessage("MakeHuman proxy preview loaded: " + QFileInfo(path).fileName(), 6000);
