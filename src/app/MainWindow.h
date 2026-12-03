@@ -1,5 +1,6 @@
 #pragma once
 #include <QMainWindow>
+class QCloseEvent;
 class UVEditor;
 class Preview3D;
 class FusionPanel;
