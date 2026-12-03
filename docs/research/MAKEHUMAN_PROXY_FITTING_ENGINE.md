@@ -105,3 +105,21 @@ This avoids rejecting valid proxy files or losing rows after a blank line.
 The upstream implementation also uses a full affine transformation matrix for
 shear-based proxies; this branch continues to reject those directives until the
 matrix construction is implemented and tested.
+
+
+## Preview3D CPU fitting bridge (2026-12-03)
+
+`Preview3D::fitProxyComponent` now connects the proxy document reader to the
+currently loaded avatar state. It:
+
+1. Requires a loaded basemesh and matching `basemesh` identifier.
+2. Resolves the proxy's referenced OBJ and counts its source `v` positions.
+3. Evaluates the active direct and channel morphs using the same blend pipeline
+   used by the body preview.
+4. Runs the proxy mapping against those deformed body coordinates.
+5. Returns fitted component source positions to the caller.
+
+The Preview3D test fixture exercises this bridge using a small hm08-labelled base
+mesh and a three-vertex component. The method is CPU-only and intentionally does
+not yet add the component's UVs, triangles, materials, normals, or draw calls to
+the OpenGL scene. Multi-part rendering remains a separate next milestone.
