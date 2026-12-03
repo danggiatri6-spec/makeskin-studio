@@ -28,7 +28,7 @@ private:
     void loadBundledDefaultSkin(const QString &gender);
     void loadBundledDefaultAvatar();
     void chooseAvatarGender();
-    bool loadGenderAvatar(const QString &gender, QString *error = nullptr);
+    bool loadGenderAvatar(const QString &gender, QString *error = nullptr, bool loadDefaultSkin = true);
     void openBaseTexture();
     void addPhotoLayer();
     void openMaterialFile();
