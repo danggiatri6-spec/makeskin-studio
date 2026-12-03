@@ -1,4 +1,5 @@
 #include "HeadBodySeamProfile.hpp"
+#include "ObjSourceIdentityReader.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -102,6 +103,22 @@ bool HeadBodySeamProfileApplier::clipApprovedProfile(
         return false;
     if (error) error->clear();
     return true;
+}
+
+
+bool HeadBodySeamProfileApplier::clipApprovedProfileFromObj(
+    const std::vector<GeometricUvTriangle>& sourceTriangles,
+    const HeadBodySeamProfile& profile,
+    const std::string& exactObjBytes,
+    const std::string& requiredGroup,
+    SeamClipResult& output,
+    std::string* error) {
+    SeamSourceIdentity identity;
+    ObjSourceIdentityOptions options;
+    options.requiredGroup = requiredGroup;
+    if (!ObjSourceIdentityReader::inspect(exactObjBytes, options, identity, error))
+        return false;
+    return clipApprovedProfile(sourceTriangles, profile, identity, output, error);
 }
 
 } // namespace makeskin::uv
