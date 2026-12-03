@@ -976,6 +976,7 @@ void MainWindow::loadMakeHumanProxy()
         return;
     }
 
+    m_faceMorphDock->setMeshLoaded(true);
     m_morphWeight->setEnabled(false);
     m_morphWeight->setValue(50);
     m_morphTargetLabel->setText(tr("No muscle preset loaded"));
