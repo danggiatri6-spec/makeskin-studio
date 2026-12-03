@@ -149,18 +149,25 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     auto *applyFeature = new QPushButton(tr("Apply Feature to 3D Preview"), featurePanel);
     auto *saveFeatureProfile = new QPushButton(tr("Save Mapping..."), featurePanel);
     auto *loadFeatureProfile = new QPushButton(tr("Load Mapping..."), featurePanel);
+    auto *clearFeaturePatches = new QPushButton(tr("Clear Applied Patches"), featurePanel);
     featureGrid->addWidget(applyFeature, 6, 0, 1, 2);
     featureGrid->addWidget(saveFeatureProfile, 6, 2);
     featureGrid->addWidget(loadFeatureProfile, 6, 3);
     m_featureStatus = new QLabel(tr("Load a base texture, a photo layer and a matching avatar mesh. Enter normalized photo and UV rectangles."), featurePanel);
     m_featureStatus->setWordWrap(true);
-    featureGrid->addWidget(m_featureStatus, 7, 0, 1, 4);
+    featureGrid->addWidget(clearFeaturePatches, 7, 0, 1, 2);
+    featureGrid->addWidget(m_featureStatus, 8, 0, 1, 4);
     uvLayout->addWidget(featurePanel);
     connect(m_featureSelector, qOverload<int>(&QComboBox::currentIndexChanged),
             this, [this](int) { refreshUVFeatureMappingControls(); });
     connect(applyFeature, &QPushButton::clicked, this, &MainWindow::applyUVFeatureMapping);
     connect(saveFeatureProfile, &QPushButton::clicked, this, &MainWindow::saveUVFeatureMappingProfile);
     connect(loadFeatureProfile, &QPushButton::clicked, this, &MainWindow::loadUVFeatureMappingProfile);
+    connect(clearFeaturePatches, &QPushButton::clicked, this, [this] {
+        m_uvEditor->clearFeatureComposite();
+        m_uvEditor->clearFeatureOverlay();
+        m_featureStatus->setText(tr("Applied feature patches cleared. The editable photo layers remain unchanged."));
+    });
     refreshUVFeatureMappingControls();
 
     m_textureTarget->addItem(tr("Atlas"), "atlas");
