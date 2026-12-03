@@ -10,6 +10,7 @@
 #include <QOpenGLWidget>
 #include <QPoint>
 #include <QVector>
+#include <QStringList>
 #include <QVector3D>
 #include <QHash>
 #include <memory>
