@@ -2,6 +2,7 @@
 
 #include <QImage>
 #include <QRectF>
+#include <QString>
 
 namespace makeskin::headtexture {
 
