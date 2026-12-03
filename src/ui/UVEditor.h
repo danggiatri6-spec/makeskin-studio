@@ -12,7 +12,8 @@ class UVEditor final : public QGraphicsView
 public:
     explicit UVEditor(QWidget *parent = nullptr);
     bool setBaseTexture(const QString &path);
-    bool setUvGuideImage(const QString &path);\n    bool setUvGuideImage(const QImage &image);
+    bool setUvGuideImage(const QString &path);
+    bool setUvGuideImage(const QImage &image);\n    bool setUvGuideImage(const QImage &image);
     void setUvGuideVisible(bool visible);
     bool uvGuideVisible() const;
     bool addPhotoLayer(const QString &path);
