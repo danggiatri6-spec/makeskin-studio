@@ -1,4 +1,5 @@
 #include "MainWindow.h"
+#include "autofit/AvatarAutoFitDialog.h"
 #include "material/MhMatDocument.h"
 #include "material/MhProxyDocument.h"
 #include "ui/FusionPanel.h"
@@ -585,6 +586,12 @@ void MainWindow::createMenus()
     connect(statusAction, &QAction::toggled, statusBar(), &QStatusBar::setVisible);
 
     auto *avatarMenu = menuBar()->addMenu(tr("&Avatar"));
+    auto *autoFit = avatarMenu->addAction(tr("Offline Avatar Auto-Fit..."));
+    connect(autoFit, &QAction::triggered, this, [this] {
+        AvatarAutoFitDialog dialog(this);
+        dialog.exec();
+    });
+    avatarMenu->addSeparator();
     auto *loadMesh = avatarMenu->addAction(tr("Load MakeHuman OBJ into 3D Preview..."));
     connect(loadMesh, &QAction::triggered, this, &MainWindow::loadAvatarMesh);
     auto *loadProxy = avatarMenu->addAction(tr("Load MakeHuman Proxy Model + Skin..."));
