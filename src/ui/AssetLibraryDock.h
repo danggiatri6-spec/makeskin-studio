@@ -23,6 +23,7 @@ private:
     void addResourceFolder();
 
     QStringList m_assetRoots;
+    QStringList m_userRoots;
     QTreeWidget *m_tree = nullptr;
     QLineEdit *m_search = nullptr;
     QLabel *m_status = nullptr;
