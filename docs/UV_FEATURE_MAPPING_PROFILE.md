@@ -22,7 +22,7 @@ This is the data and geometry foundation, not yet a complete interactive editor.
 
 ## Desktop editor workflow
 
-The main window now includes a **Per-Feature UV Mapping** panel. Select left eye, right eye, nose, or mouth; enter the source-photo crop and destination UV rectangle in normalized 0–1 coordinates; then adjust Scale X/Y, Offset X/Y, and feather. Applying the mapping draws a dashed destination outline in the 2D UV editor and composes that photo crop into the base texture for the 3D preview. X/Y scaling is independent and aspect ratio is intentionally not preserved.
+The main window now includes a **Per-Feature UV Mapping** panel. Select left eye, right eye, nose, or mouth; enter the source-photo crop and destination UV rectangle in normalized 0–1 coordinates; then adjust Scale X/Y, Offset X/Y, and feather. Applying the mapping draws a dashed destination outline in the 2D UV editor and stores the composed patch as the active UV composite. The 3D preview and skin export both use this composed image; applying another feature starts from the previous feature composite so patches accumulate. X/Y scaling is independent and aspect ratio is intentionally not preserved.
 
 Profiles are saved as JSON and are bound to the SHA-256 content hash of the loaded OBJ, its default OBJ UV coordinate set, and the active texture target. This prevents two different meshes with the same filename from sharing a profile accidentally. A profile is rejected when these bindings do not match the current session. Load the matching avatar OBJ before applying or loading a profile.
 
@@ -32,4 +32,4 @@ Profiles are saved as JSON and are bound to the SHA-256 content hash of the load
 - The selected photo layer's original image is used as the source; its canvas transform is not baked into the source crop.
 - The symmetry option records whether an eye pair should be linked or independent. Automatic mirrored counterpart generation is not implemented yet; apply the opposite eye as a separate feature mapping.
 - The current 3D preview receives the composed texture when Apply is pressed. Subsequent edits to the photo layer may require pressing Apply again.
-- The feature overlay is a visual UV boundary aid, not part of the exported texture.
+- The feature overlay is a visual UV boundary aid, not part of the exported texture. The composed feature pixels are included in the active UV composite and exported skin texture.
