@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
+<TS version="2.1" language="ko_KR">
+ <context>
+  <name>MainWindow</name>
+  <message>
+   <source>&amp;File</source>
+   <translation>파일(&amp;F)</translation>
+  </message>
+  <message>
+   <source>Open Base Texture...</source>
+   <translation>기본 텍스처 열기…</translation>
+  </message>
+  <message>
+   <source>Add Photo Layer...</source>
+   <translation>사진 레이어 추가…</translation>
+  </message>
+  <message>
+   <source>Open MHMAT Material...</source>
+   <translation>MHMAT 재질 열기…</translation>
+  </message>
+  <message>
+   <source>Export Skin Texture Only...</source>
+   <translation>스킨 텍스처만 내보내기…</translation>
+  </message>
+  <message>
+   <source>Export Combined Skin + MHMAT...</source>
+   <translation>스킨 텍스처 및 MHMAT 내보내기…</translation>
+  </message>
+  <message>
+   <source>&amp;MakeHuman Assets</source>
+   <translation>MakeHuman 에셋(&amp;M)</translation>
+  </message>
+  <message>
+   <source>Load MakeHuman Skin...</source>
+   <translation>MakeHuman 스킨 불러오기…</translation>
+  </message>
+  <message>
+   <source>Browse Installed Skin Library...</source>
+   <translation>설치된 스킨 라이브러리 찾아보기…</translation>
+  </message>
+  <message>
+   <source>Load MakeHuman Proxy Model + Skin...</source>
+   <translation>MakeHuman 프록시 모델 및 스킨 불러오기…</translation>
+  </message>
+  <message>
+   <source>Load MakeHuman OBJ into 3D Preview...</source>
+   <translation>MakeHuman OBJ를 3D 미리보기에 불러오기…</translation>
+  </message>
+  <message>
+   <source>Load MakeHuman Morph Target (.target)...</source>
+   <translation>MakeHuman 모프 타깃(.target) 불러오기…</translation>
+  </message>
+  <message>
+   <source>Inspect MakeHuman Base Mesh...</source>
+   <translation>MakeHuman 기본 메시 검사…</translation>
+  </message>
+  <message>
+   <source>Open MakeHuman Asset Folder...</source>
+   <translation>MakeHuman 에셋 폴더 열기…</translation>
+  </message>
+  <message>
+   <source>Exit</source>
+   <translation>종료</translation>
+  </message>
+  <message>
+   <source>&amp;Help</source>
+   <translation>도움말(&amp;H)</translation>
+  </message>
+  <message>
+   <source>About</source>
+   <translation>정보</translation>
+  </message>
+  <message>
+   <source>&amp;Language</source>
+   <translation>언어(&amp;L)</translation>
+  </message>
+  <message>
+   <source>Language</source>
+   <translation>언어</translation>
+  </message>
+  <message>
+   <source>The language setting has been saved. Restart MakeSkin Studio to apply it.</source>
+   <translation>언어 설정이 저장되었습니다. 적용하려면 MakeSkin Studio를 다시 시작하세요.</translation>
+  </message>
+  <message>
+   <source>Body Shape</source>
+   <translation>체형</translation>
+  </message>
+  <message>
+   <source>Amount</source>
+   <translation>강도</translation>
+  </message>
+  <message>
+   <source>Chest</source>
+   <translation>가슴</translation>
+  </message>
+  <message>
+   <source>Back / Latissimus</source>
+   <translation>등 / 광배근</translation>
+  </message>
+  <message>
+   <source>Scale</source>
+   <translation>크기</translation>
+  </message>
+  <message>
+   <source>Rotation</source>
+   <translation>회전</translation>
+  </message>
+  <message>
+   <source>Opacity</source>
+   <translation>불투명도</translation>
+  </message>
+  <message>
+   <source>Mask</source>
+   <translation>마스크</translation>
+  </message>
+  <message>
+   <source>None</source>
+   <translation>없음</translation>
+  </message>
+  <message>
+   <source>Ellipse</source>
+   <translation>타원</translation>
+  </message>
+  <message>
+   <source>Feather</source>
+   <translation>페더</translation>
+  </message>
+  <message>
+   <source>Reset Layer</source>
+   <translation>레이어 재설정</translation>
+  </message>
+  <message>
+   <source>Lock</source>
+   <translation>잠금</translation>
+  </message>
+  <message>
+   <source>Unlock</source>
+   <translation>잠금 해제</translation>
+  </message>
+  <message>
+   <source>Move Up</source>
+   <translation>위로 이동</translation>
+  </message>
+  <message>
+   <source>Move Down</source>
+   <translation>아래로 이동</translation>
+  </message>
+  <message>
+   <source>Photo layer:</source>
+   <translation>사진 레이어:</translation>
+  </message>
+  <message>
+   <source>Load Muscle Preset...</source>
+   <translation>근육 프리셋 불러오기…</translation>
+  </message>
+  <message>
+   <source>Male</source>
+   <translation>남성</translation>
+  </message>
+  <message>
+   <source>Female</source>
+   <translation>여성</translation>
+  </message>
+  <message>
+   <source>No muscle preset loaded</source>
+   <translation>근육 프리셋이 로드되지 않았습니다</translation>
+  </message>
+  <message>
+   <source>Layers (check to show/hide)</source>
+   <translation>레이어（체크하여 표시/숨김）</translation>
+  </message>
+ </context>
+ <context>
+  <name>FusionPanel</name>
+  <message>
+   <source>Skin Fusion Controls</source>
+   <translation>스킨 블렌딩 제어</translation>
+  </message>
+  <message>
+   <source>Skin color match</source>
+   <translation>피부색 일치</translation>
+  </message>
+  <message>
+   <source>Luminance match</source>
+   <translation>휘도 일치</translation>
+  </message>
+  <message>
+   <source>Edge feather</source>
+   <translation>가장자리 페더</translation>
+  </message>
+  <message>
+   <source>Detail preservation</source>
+   <translation>디테일 보존</translation>
+  </message>
+ </context>
+ <context>
+  <name>SkinAssetBrowserDialog</name>
+  <message>
+   <source>MakeHuman Skin Library</source>
+   <translation>MakeHuman 스킨 라이브러리</translation>
+  </message>
+  <message>
+   <source>Select a skin to inspect its material and texture paths.</source>
+   <translation>스킨을 선택하여 재질 및 텍스처 경로를 확인하세요.</translation>
+  </message>
+  <message>
+   <source>Apply Skin</source>
+   <translation>스킨 적용</translation>
+  </message>
+  <message>
+   <source>Close</source>
+   <translation>닫기</translation>
+  </message>
+  <message>
+   <source>No usable MakeHuman skin materials were found.</source>
+   <translation>사용 가능한 MakeHuman 스킨 재질을 찾을 수 없습니다.</translation>
+  </message>
+ </context>
+ <context>
+  <name>Preview3D</name>
+  <message>
+   <source>3D AVATAR PREVIEW</source>
+   <translation>3D 아바타 미리보기</translation>
+  </message>
+  <message>
+   <source>The preview will display the current UV composite on the mesh.</source>
+   <translation>미리보기에는 현재 UV 합성 텍스처가 메시 위에 표시됩니다.</translation>
+  </message>
+ </context>
+ <context>
+  <name>UVEditor</name>
+  <message>
+   <source>Photo layer is locked.</source>
+   <translation>사진 레이어가 잠겨 있습니다.</translation>
+  </message>
+  <message>
+   <source>Photo layer — drag to move.</source>
+   <translation>사진 레이어 — 드래그하여 이동하세요.</translation>
+  </message>
+ </context>
+</TS>
