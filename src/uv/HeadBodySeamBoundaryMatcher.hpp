@@ -35,9 +35,10 @@ public:
                         SeamBoundaryMatchReport& output,
                         std::string* error = nullptr);
 
-    // Also requires the clipped boundary edge set to equal the ordered,
-    // implicitly closed profile contour. The contour is diagnostic input;
-    // it does not alter the clipping operation.
+    // Also verifies continuous geometric coverage of the ordered, implicitly
+    // closed profile contour. A contour segment may be represented by multiple
+    // collinear clipped boundary edges after triangulation. The contour remains
+    // diagnostic input and does not alter the clipping operation.
     static bool analyzeAgainstContour(const SeamClipResult& clipped,
                                       SeamAxis axis,
                                       double coordinate,
