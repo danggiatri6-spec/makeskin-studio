@@ -208,3 +208,8 @@ Only ratios whose required landmarks are present are emitted. Missing or occlude
 ### Live body measurement summary
 
 The dialog now calculates and displays front-view shoulder, torso, waist and hip widths relative to body height, the shoulder-to-waist ratio, and side-view chest, abdomen and hip depth ratios as the user places landmarks. Height and weight also produce a BMI context value. BMI is explicitly informational and is never used as a direct morph input. The body mapping JSON now uses the exact derived-ratio keys emitted by the profile; dimensions without reliable landmarks remain manual-only. This remains measurement preview, not slider application.
+
+
+## Morph calibration profile
+
+The calibration profile is a versioned JSON data model keyed by stable slider IDs and stable measurement IDs. Each entry stores the measured value at slider minimum, neutral, and maximum. It validates strictly ordered measurement anchors and a 0–100 slider range, supports round-trip JSON serialization, and produces piecewise-linear slider proposals only for explicitly calibrated sliders. It does not apply proposals to the live avatar automatically. Real calibration values must be measured from the active hm08 model at each anchor; placeholder or guessed values must not be shipped as defaults.
