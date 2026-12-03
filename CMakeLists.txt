@@ -12,6 +12,8 @@ find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets OpenGL OpenGLWidgets LinguistTo
 
 qt_add_executable(MakeSkinStudio
     src/main.cpp
+    src/assets/AssetRecord.cpp
+    src/assets/AssetRecord.h
     src/app/MainWindow.cpp
     src/app/MainWindow.h
     src/ui/UVEditor.cpp
@@ -45,6 +47,15 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(AssetRecordTests
+        tests/AssetRecordTests.cpp
+        src/assets/AssetRecord.cpp
+        src/assets/AssetRecord.h
+    )
+    target_include_directories(AssetRecordTests PRIVATE src)
+    target_link_libraries(AssetRecordTests PRIVATE Qt6::Widgets)
+    add_test(NAME AssetRecordTests COMMAND AssetRecordTests)
+
     add_executable(MhMatDocumentTests
         tests/MhMatDocumentTests.cpp
         src/material/MhMatDocument.cpp
