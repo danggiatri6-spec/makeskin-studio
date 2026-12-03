@@ -46,6 +46,19 @@ int main(int argc, char **argv)
     assert(matchedEdge.blue() >= feathered.image.pixelColor(23, 50).blue());
     assert(matched.image.pixelColor(50, 50) == QColor(Qt::red));
 
+    settings.rotationDegrees = 8.0;
+    const auto rotated = FacePatchComposer::compose(
+        base, photo, QRectF(0.2, 0.2, 0.6, 0.6),
+        QRectF(0.2, 0.2, 0.6, 0.6), settings);
+    assert(rotated.ok);
+    assert(rotated.image.size() == base.size());
+    settings.rotationDegrees = 31.0;
+    const auto invalidRotation = FacePatchComposer::compose(
+        base, photo, QRectF(0.2, 0.2, 0.6, 0.6),
+        QRectF(0.2, 0.2, 0.6, 0.6), settings);
+    assert(!invalidRotation.ok);
+    settings.rotationDegrees = 0.0;
+
     const auto invalid = FacePatchComposer::compose(
         base, photo, QRectF(-0.1, 0.2, 0.5, 0.5),
         QRectF(0.2, 0.2, 0.5, 0.5));
