@@ -2,6 +2,7 @@
 #include <QGraphicsView>
 #include <QImage>
 #include <QList>
+#include <QSize>
 class QGraphicsPixmapItem;
 class QGraphicsScene;
 class QWheelEvent;
