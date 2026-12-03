@@ -4,7 +4,7 @@
 
 - MainWindow: menus, application shell and split layout.
 - UVEditor: 2D UV image canvas and movable photo overlay layers; planned refactor makes its editing state target-specific for Single Atlas or Head/Body maps.
-- Preview3D: OpenGL widget integration point. At this milestone it displays the composite image and clearly labels the missing mesh renderer.
+- Preview3D: OpenGL OBJ mesh renderer with per-`usemtl` draw ranges, imported MTL diffuse textures, and explicit editor-composite overrides.
 - FusionPanel: user-facing fusion parameter controls.
 - SkinFusion: isolated image-processing API independent of UI widgets.
 
@@ -40,4 +40,4 @@ UVEditor owns a dedicated transparent UV guide pixmap item. It is rendered above
 
 ## Wavefront material import
 
-`MtlDocument` is a renderer-independent Wavefront MTL reader. It retains `newmtl` blocks and raw properties (including unknown vendor keys and map options), supports case-insensitive material/property lookup, and resolves relative texture references against the MTL directory. It is now registered in the application build and has a dedicated CTest target. This is parser readiness only: `Preview3D` does not yet follow OBJ `mtllib` references, load MTL textures automatically, or infer semantic Head/Body roles. A later integration step must parse texture-map options before resolving filenames; the complete raw map value must not be mistaken for a path.
+`MtlDocument` is a renderer-independent Wavefront MTL reader. It retains `newmtl` blocks and raw properties (including unknown vendor keys and map options), supports case-insensitive lookups, extracts filenames from common map options and quoted paths, and resolves relative texture references against the MTL directory. `Preview3D` follows one OBJ `mtllib` reference, loads each material's diffuse `map_Kd` image, and associates it with the corresponding `usemtl` draw range. Explicit Head/Body editor composites override imported diffuse images. Normal/bump/specular/AO maps are retained but not yet rendered; multiple MTL libraries and semantic Head/Body inference remain future work.
