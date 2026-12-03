@@ -839,7 +839,7 @@ void MainWindow::exportSkinTexture()
         return;
     }
     QMessageBox::information(this, tr("Skin texture exported"),
-        tr("Texture target: %1\\nImage: %2\\nSize: %3 x %4")
+        tr("Texture target: %1\nImage: %2\nSize: %3 x %4")
             .arg(m_textureTarget->currentText(), path)
             .arg(output.width()).arg(output.height()));
     statusBar()->showMessage(tr("Standalone skin texture exported: %1").arg(path), 6000);
