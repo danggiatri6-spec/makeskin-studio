@@ -2,7 +2,9 @@
 
 #include <cassert>
 #include <cmath>
-#include <iostream>\n#include <vector>
+#include <iostream>
+#include <utility>
+#include <vector>
 
 using namespace makeskin::uv;
 
