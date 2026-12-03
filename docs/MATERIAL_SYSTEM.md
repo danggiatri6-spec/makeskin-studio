@@ -50,3 +50,10 @@ MPFB2's Blender-bound material and node APIs cannot run unchanged in this standa
 - MHMAT: compatibility adapter for MakeHuman/MPFB workflows.
 - glTF 2.0: Base Color, Normal, Metallic-Roughness and AO where supported.
 - Avatar-specific profiles: record UV sets, material slots, coordinate conventions and renderer capabilities.
+
+
+## Wavefront OBJ/MTL import
+
+A standalone MTL reader now parses `newmtl` blocks and retains material properties as key/value pairs. It provides case-insensitive material/property lookup and resolves relative texture references against the MTL file directory. Diffuse (`map_Kd`), normal/bump (`map_Bump`, `bump`, `norm`), specular and vendor-specific properties remain available as raw values; map options are intentionally not stripped or reinterpreted by the parser.
+
+This parser is a data-import foundation, not yet automatic renderer binding. OBJ `mtllib` references are not yet followed by Preview3D, and texture-map option parsing, multiple MTL libraries, and automatic semantic Head/Body identification remain pending. A raw map value may include options such as `-bm`; callers must not treat the entire value as a filesystem path.
