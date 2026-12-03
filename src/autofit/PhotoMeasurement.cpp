@@ -47,6 +47,37 @@ std::optional<double> PhotoMeasurement::normalizedRatio(
     return result;
 }
 
+std::optional<double> PhotoMeasurement::normalizedDistancePixels(
+    Point2D a, Point2D b, double imageWidth, double imageHeight)
+{
+    const auto validPoint = [](Point2D p) {
+        return std::isfinite(p.x) && std::isfinite(p.y) &&
+               p.x >= 0.0 && p.x <= 1.0 && p.y >= 0.0 && p.y <= 1.0;
+    };
+    if (!validPoint(a) || !validPoint(b) ||
+        !std::isfinite(imageWidth) || imageWidth <= 0.0 ||
+        !std::isfinite(imageHeight) || imageHeight <= 0.0)
+        return std::nullopt;
+
+    const double dx = (b.x - a.x) * imageWidth;
+    const double dy = (b.y - a.y) * imageHeight;
+    const double distance = std::hypot(dx, dy);
+    if (!std::isfinite(distance)) return std::nullopt;
+    return distance;
+}
+
+std::optional<double> PhotoMeasurement::distanceRatio(
+    Point2D a, Point2D b, Point2D referenceA, Point2D referenceB,
+    double imageWidth, double imageHeight)
+{
+    const auto numerator = normalizedDistancePixels(a, b, imageWidth, imageHeight);
+    const auto denominator = normalizedDistancePixels(
+        referenceA, referenceB, imageWidth, imageHeight);
+    if (!numerator || !denominator || *denominator <= 0.0)
+        return std::nullopt;
+    return *numerator / *denominator;
+}
+
 std::optional<Observation> PhotoMeasurement::preferredObservation(
     const std::optional<Observation> &photo,
     const std::optional<Observation> &userEntered)
