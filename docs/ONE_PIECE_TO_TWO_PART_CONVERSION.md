@@ -65,6 +65,14 @@ The reader deliberately emits source triangle IDs in its output stream; these ID
 
 Tests cover group filtering, quad triangulation, negative relative indices, UV preservation, and out-of-range references.
 
+### End-to-end atlas conversion core (2026-12-03)
+
+`HeadBodyAtlasConverter` now connects the OBJ UV reader, explicit ownership partitioner, and existing barycentric `TwoPartSkinRemapper` in one deterministic call. Given an OBJ text source, source atlas pixels, and a complete per-emitted-triangle Head/Body ownership map, it produces two independent RGBA target images plus the UV remap metadata used to create them.
+
+This is the first complete **algorithmic atlas-conversion path**, but it still requires an externally supplied, reviewed ownership map. It is not yet wired into the desktop UI, does not discover anatomical ownership, does not produce material ranges or bind textures to Preview3D, and does not export files by itself. The stock hm08 ownership profile and material/preview integration remain outstanding.
+
+An integration test exercises OBJ parsing -> ownership partition -> two texture rasterizations and verifies that incomplete ownership fails rather than silently generating partial output.
+
 ## Explicit non-goals for the first conversion milestone
 
 - Do not split by a guessed Y coordinate or by OBJ group labels alone.

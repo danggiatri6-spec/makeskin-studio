@@ -1,0 +1,32 @@
+#include "uv/HeadBodyAtlasConverter.hpp"
+#include <cassert>
+#include <iostream>
+using namespace makeskin::uv;
+int main() {
+    const std::string obj =
+        "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\n"
+        "vt 0 0\nvt 1 0\nvt 1 1\nvt 0 1\n"
+        "g head\nf 1/1 2/2 3/3\n"
+        "g body\nf 1/1 3/3 4/4\n";
+    RgbaImage atlas; atlas.allocate(16,16);
+    for(unsigned y=0;y<16;++y) for(unsigned x=0;x<16;++x) {
+        const auto i=(static_cast<std::size_t>(y)*16+x)*4;
+        atlas.rgba[i]=static_cast<std::uint8_t>(x*16);
+        atlas.rgba[i+1]=static_cast<std::uint8_t>(y*16);
+        atlas.rgba[i+2]=80; atlas.rgba[i+3]=255;
+    }
+    std::vector<FaceRegionAssignment> owners={{0,SkinRegion::Head},{1,SkinRegion::Body}};
+    HeadBodyConversionConfig config;
+    config.exportTextures.headWidth=32; config.exportTextures.headHeight=32;
+    config.exportTextures.bodyWidth=32; config.exportTextures.bodyHeight=32;
+    config.exportTextures.dilationPixels=1;
+    HeadBodyConversionResult result; std::string error;
+    assert(HeadBodyAtlasConverter::convert(obj,atlas,owners,config,result,&error));
+    assert(result.uvPartition.headTriangleCount==1);
+    assert(result.uvPartition.bodyTriangleCount==1);
+    assert(result.textures.headImage.isValid() && result.textures.bodyImage.isValid());
+    owners.pop_back();
+    assert(!HeadBodyAtlasConverter::convert(obj,atlas,owners,config,result,&error));
+    assert(error.find("partition")!=std::string::npos);
+    std::cout << "HeadBodyAtlasConverterTests passed\n";
+}
