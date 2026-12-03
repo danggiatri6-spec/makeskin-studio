@@ -94,6 +94,10 @@ QJsonObject serializeLandmarks(
                         "waist_left", "waist_right", "crown", "floor");
         addDerivedRatio(derived, widget, "hipWidthOverBodyHeight",
                         "hip_left", "hip_right", "crown", "floor");
+        addDerivedRatio(derived, widget, "torsoWidthOverBodyHeight",
+                        "armpit_left", "armpit_right", "crown", "floor");
+        addDerivedRatio(derived, widget, "shoulderToWaistRatio",
+                        "shoulder_left", "shoulder_right", "waist_left", "waist_right");
         addDerivedRatio(derived, widget, "headHeightOverBodyHeight",
                         "crown", "chin", "crown", "floor");
     } else if (photoKind == "sideBody") {
