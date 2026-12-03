@@ -24,6 +24,8 @@ endif()
 add_library(makeskin_uv_core STATIC
     src/uv/TwoPartSkinRemapper.cpp
     src/uv/TwoPartSkinRemapper.hpp
+    src/uv/HeadBodyUvPartitioner.cpp
+    src/uv/HeadBodyUvPartitioner.hpp
 )
 target_include_directories(makeskin_uv_core PUBLIC src)
 target_compile_features(makeskin_uv_core PUBLIC cxx_std_17)
@@ -89,6 +91,10 @@ if(BUILD_TESTING)
     add_executable(TwoPartSkinRemapperTests tests/TwoPartSkinRemapperTests.cpp)
     target_link_libraries(TwoPartSkinRemapperTests PRIVATE makeskin_uv_core)
     add_test(NAME TwoPartSkinRemapperTests COMMAND TwoPartSkinRemapperTests)
+
+    add_executable(HeadBodyUvPartitionerTests tests/HeadBodyUvPartitionerTests.cpp)
+    target_link_libraries(HeadBodyUvPartitionerTests PRIVATE makeskin_uv_core)
+    add_test(NAME HeadBodyUvPartitionerTests COMMAND HeadBodyUvPartitionerTests)
 
     if(MAKESKIN_HAS_UVW)
         add_executable(UvwRigBackendTests tests/UvwRigBackendTests.cpp)
