@@ -79,6 +79,8 @@ void UVEditor::setUvGuideVisible(bool visible)
 
 bool UVEditor::uvGuideVisible() const { return m_uvGuideVisible; }
 
+QSize UVEditor::baseTextureSize() const { return m_baseImage.size(); }
+
 void UVEditor::updateUvGuideItem()
 {
     if (m_uvGuideItem) {
