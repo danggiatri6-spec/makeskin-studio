@@ -15,8 +15,6 @@
 #include <QVector3D>
 #include <QWheelEvent>
 #include <QMatrix4x4>
-#include <QVector4D>
-#include <QPolygonF>
 #include <QSurfaceFormat>
 #include <QDebug>
 #include <cmath>
@@ -315,6 +313,18 @@ bool Preview3D::setSeamCandidateOverlay(const QString &sourceObjPath,
         return false;
     }
     m_seamCandidatePoints = points;
+    m_seamVertexData.clear();
+    m_seamVertexData.reserve(points.size() * 3);
+    for (const QVector3D &point : points) {
+        m_seamVertexData.append(point.x());
+        m_seamVertexData.append(point.y());
+        m_seamVertexData.append(point.z());
+    }
+    if (m_glReady && m_seamGlReady) {
+        makeCurrent();
+        uploadSeamCandidate();
+        doneCurrent();
+    }
     update();
     if (error) error->clear();
     return true;
@@ -323,6 +333,7 @@ bool Preview3D::setSeamCandidateOverlay(const QString &sourceObjPath,
 void Preview3D::clearSeamCandidateOverlay()
 {
     m_seamCandidatePoints.clear();
+    m_seamVertexData.clear();
     update();
 }
 
@@ -645,6 +656,31 @@ void Preview3D::initializeGL()
     m_vao.create();
     m_vertexBuffer.create();
     m_indexBuffer.create();
+
+    const char *seamVertexShader = R"(
+        #version 330 core
+        layout(location = 0) in vec3 aPosition;
+        uniform mat4 uMvp;
+        void main() {
+            gl_Position = uMvp * vec4(aPosition, 1.0);
+        }
+    )";
+    const char *seamFragmentShader = R"(
+        #version 330 core
+        uniform vec4 uColor;
+        out vec4 fragColor;
+        void main() {
+            fragColor = uColor;
+        }
+    )";
+    if (m_seamProgram.addShaderFromSourceCode(QOpenGLShader::Vertex, seamVertexShader) &&
+        m_seamProgram.addShaderFromSourceCode(QOpenGLShader::Fragment, seamFragmentShader) &&
+        m_seamProgram.link() && m_seamVao.create() && m_seamVertexBuffer.create()) {
+        m_seamGlReady = true;
+    } else {
+        qWarning() << "Seam overlay shader/resource initialization failed:" << m_seamProgram.log();
+    }
+
     m_glReady = true;
     if (!m_vertices.isEmpty()) uploadMesh();
     uploadTexture();
@@ -674,6 +710,24 @@ bool Preview3D::uploadMesh()
     m_program.release();
     m_vertexBuffer.release();
     m_vao.release();
+    return true;
+}
+
+bool Preview3D::uploadSeamCandidate()
+{
+    if (!m_glReady || !m_seamGlReady || m_seamVertexData.size() < 9)
+        return false;
+
+    m_seamVao.bind();
+    m_seamVertexBuffer.bind();
+    m_seamVertexBuffer.allocate(m_seamVertexData.constData(),
+                                m_seamVertexData.size() * int(sizeof(float)));
+    m_seamProgram.bind();
+    m_seamProgram.enableAttributeArray(0);
+    m_seamProgram.setAttributeBuffer(0, GL_FLOAT, 0, 3, 3 * int(sizeof(float)));
+    m_seamProgram.release();
+    m_seamVertexBuffer.release();
+    m_seamVao.release();
     return true;
 }
 
@@ -784,39 +838,28 @@ void Preview3D::paintGL()
     m_vao.release();
     m_program.release();
 
-    if (m_seamCandidatePoints.size() >= 3) {
-        const QMatrix4x4 mvp = projection * view * model;
-        QPolygonF screenContour;
-        bool allVisible = true;
-        for (const QVector3D &point : m_seamCandidatePoints) {
-            const QVector4D clip = mvp * QVector4D(point, 1.0f);
-            if (qFuzzyIsNull(clip.w()) || clip.w() <= 0.0f) {
-                allVisible = false;
-                break;
-            }
-            const float ndcX = clip.x() / clip.w();
-            const float ndcY = clip.y() / clip.w();
-            const float ndcZ = clip.z() / clip.w();
-            if (ndcZ < -1.0f || ndcZ > 1.0f) {
-                allVisible = false;
-                break;
-            }
-            screenContour << QPointF((ndcX + 1.0f) * 0.5f * width(),
-                                     (1.0f - ndcY) * 0.5f * height());
-        }
-        if (allVisible && screenContour.size() >= 3) {
-            QPainter seamPainter(this);
-            seamPainter.setRenderHint(QPainter::Antialiasing, true);
-            QPen seamPen(QColor(255, 70, 55), 3.0);
-            seamPen.setCosmetic(true);
-            seamPainter.setPen(seamPen);
-            seamPainter.setBrush(Qt::NoBrush);
-            seamPainter.drawPolygon(screenContour);
-            seamPainter.setPen(QColor(255, 235, 225));
-            seamPainter.drawText(QRect(12, 34, width() - 24, 20),
-                                 Qt::AlignLeft | Qt::AlignVCenter,
-                                 tr("UNAPPROVED SEAM CANDIDATE"));
-        }
+    if (m_seamCandidatePoints.size() >= 3 && m_seamGlReady) {
+        // Draw in model space with the avatar depth buffer still active.
+        // Fragments hidden behind the body are rejected by GL_DEPTH_TEST.
+        glEnable(GL_DEPTH_TEST);
+        glDepthFunc(GL_LEQUAL);
+        glDepthMask(GL_FALSE);
+        glLineWidth(2.5f);
+        m_seamProgram.bind();
+        m_seamProgram.setUniformValue("uMvp", projection * view * model);
+        m_seamProgram.setUniformValue("uColor", QVector4D(1.0f, 0.20f, 0.14f, 1.0f));
+        m_seamVao.bind();
+        glDrawArrays(GL_LINE_LOOP, 0, m_seamVertexData.size() / 3);
+        m_seamVao.release();
+        m_seamProgram.release();
+        glDepthMask(GL_TRUE);
+        glDepthFunc(GL_LESS);
+
+        QPainter seamLabel(this);
+        seamLabel.setPen(QColor(255, 235, 225));
+        seamLabel.drawText(QRect(12, 34, width() - 24, 20),
+                           Qt::AlignLeft | Qt::AlignVCenter,
+                           tr("UNAPPROVED SEAM CANDIDATE"));
     }
 
     QPainter label(this);
@@ -873,8 +916,11 @@ void Preview3D::releaseGLResources()
         if (it.value()) glDeleteTextures(1, &it.value());
     }
     m_materialTextures.clear();
+    m_seamVertexBuffer.destroy();
+    m_seamVao.destroy();
     m_indexBuffer.destroy();
     m_vertexBuffer.destroy();
     m_vao.destroy();
+    m_seamGlReady = false;
     m_glReady = false;
 }
