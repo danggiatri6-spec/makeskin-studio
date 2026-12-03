@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
+<TS version="2.1" language="fr_FR">
+ <context>
+  <name>MainWindow</name>
+  <message>
+   <source>&amp;File</source>
+   <translation>&amp;Fichier</translation>
+  </message>
+  <message>
+   <source>Open Base Texture...</source>
+   <translation>Ouvrir la texture de base…</translation>
+  </message>
+  <message>
+   <source>Add Photo Layer...</source>
+   <translation>Ajouter un calque photo…</translation>
+  </message>
+  <message>
+   <source>Open MHMAT Material...</source>
+   <translation>Ouvrir un matériau MHMAT…</translation>
+  </message>
+  <message>
+   <source>Export Skin Texture Only...</source>
+   <translation>Exporter uniquement la texture de peau…</translation>
+  </message>
+  <message>
+   <source>Export Combined Skin + MHMAT...</source>
+   <translation>Exporter la peau et le MHMAT…</translation>
+  </message>
+  <message>
+   <source>&amp;MakeHuman Assets</source>
+   <translation>Ressources MakeHuman(&amp;M)</translation>
+  </message>
+  <message>
+   <source>Load MakeHuman Skin...</source>
+   <translation>Charger une peau MakeHuman…</translation>
+  </message>
+  <message>
+   <source>Browse Installed Skin Library...</source>
+   <translation>Parcourir la bibliothèque de peaux installées…</translation>
+  </message>
+  <message>
+   <source>Load MakeHuman Proxy Model + Skin...</source>
+   <translation>Charger le modèle Proxy MakeHuman et la peau…</translation>
+  </message>
+  <message>
+   <source>Load MakeHuman OBJ into 3D Preview...</source>
+   <translation>Charger un OBJ MakeHuman dans l&apos;aperçu 3D…</translation>
+  </message>
+  <message>
+   <source>Load MakeHuman Morph Target (.target)...</source>
+   <translation>Charger une cible de morphing MakeHuman (.target)…</translation>
+  </message>
+  <message>
+   <source>Inspect MakeHuman Base Mesh...</source>
+   <translation>Inspecter le maillage de base MakeHuman…</translation>
+  </message>
+  <message>
+   <source>Open MakeHuman Asset Folder...</source>
+   <translation>Ouvrir le dossier des ressources MakeHuman…</translation>
+  </message>
+  <message>
+   <source>Exit</source>
+   <translation>Quitter</translation>
+  </message>
+  <message>
+   <source>&amp;Help</source>
+   <translation>&amp;Aide</translation>
+  </message>
+  <message>
+   <source>About</source>
+   <translation>À propos</translation>
+  </message>
+  <message>
+   <source>&amp;Language</source>
+   <translation>&amp;Langue</translation>
+  </message>
+  <message>
+   <source>Language</source>
+   <translation>Langue</translation>
+  </message>
+  <message>
+   <source>The language setting has been saved. Restart MakeSkin Studio to apply it.</source>
+   <translation>Le paramètre de langue a été enregistré. Redémarrez MakeSkin Studio pour l&apos;appliquer.</translation>
+  </message>
+  <message>
+   <source>Body Shape</source>
+   <translation>Morphologie</translation>
+  </message>
+  <message>
+   <source>Amount</source>
+   <translation>Intensité</translation>
+  </message>
+  <message>
+   <source>Chest</source>
+   <translation>Poitrine</translation>
+  </message>
+  <message>
+   <source>Back / Latissimus</source>
+   <translation>Dos / grand dorsal</translation>
+  </message>
+  <message>
+   <source>Scale</source>
+   <translation>Échelle</translation>
+  </message>
+  <message>
+   <source>Rotation</source>
+   <translation>Rotation</translation>
+  </message>
+  <message>
+   <source>Opacity</source>
+   <translation>Opacité</translation>
+  </message>
+  <message>
+   <source>Mask</source>
+   <translation>Masque</translation>
+  </message>
+  <message>
+   <source>None</source>
+   <translation>Aucun</translation>
+  </message>
+  <message>
+   <source>Ellipse</source>
+   <translation>Ellipse</translation>
+  </message>
+  <message>
+   <source>Feather</source>
+   <translation>Contour progressif</translation>
+  </message>
+  <message>
+   <source>Reset Layer</source>
+   <translation>Réinitialiser le calque</translation>
+  </message>
+  <message>
+   <source>Lock</source>
+   <translation>Verrouiller</translation>
+  </message>
+  <message>
+   <source>Unlock</source>
+   <translation>Déverrouiller</translation>
+  </message>
+  <message>
+   <source>Move Up</source>
+   <translation>Monter</translation>
+  </message>
+  <message>
+   <source>Move Down</source>
+   <translation>Descendre</translation>
+  </message>
+  <message>
+   <source>Photo layer:</source>
+   <translation>Calque photo :</translation>
+  </message>
+  <message>
+   <source>Load Muscle Preset...</source>
+   <translation>Charger un préréglage musculaire…</translation>
+  </message>
+  <message>
+   <source>Male</source>
+   <translation>Homme</translation>
+  </message>
+  <message>
+   <source>Female</source>
+   <translation>Femme</translation>
+  </message>
+  <message>
+   <source>No muscle preset loaded</source>
+   <translation>Aucun préréglage musculaire chargé</translation>
+  </message>
+  <message>
+   <source>Layers (check to show/hide)</source>
+   <translation>Calques (cocher pour afficher/masquer)</translation>
+  </message>
+ </context>
+ <context>
+  <name>FusionPanel</name>
+  <message>
+   <source>Skin Fusion Controls</source>
+   <translation>Commandes de fusion de peau</translation>
+  </message>
+  <message>
+   <source>Skin color match</source>
+   <translation>Correspondance de couleur de peau</translation>
+  </message>
+  <message>
+   <source>Luminance match</source>
+   <translation>Correspondance de luminance</translation>
+  </message>
+  <message>
+   <source>Edge feather</source>
+   <translation>Adoucissement des bords</translation>
+  </message>
+  <message>
+   <source>Detail preservation</source>
+   <translation>Préservation des détails</translation>
+  </message>
+ </context>
+ <context>
+  <name>SkinAssetBrowserDialog</name>
+  <message>
+   <source>MakeHuman Skin Library</source>
+   <translation>Bibliothèque de peaux MakeHuman</translation>
+  </message>
+  <message>
+   <source>Select a skin to inspect its material and texture paths.</source>
+   <translation>Sélectionnez une peau pour examiner les chemins du matériau et de la texture.</translation>
+  </message>
+  <message>
+   <source>Apply Skin</source>
+   <translation>Appliquer la peau</translation>
+  </message>
+  <message>
+   <source>Close</source>
+   <translation>Fermer</translation>
+  </message>
+  <message>
+   <source>No usable MakeHuman skin materials were found.</source>
+   <translation>Aucun matériau de peau MakeHuman utilisable trouvé.</translation>
+  </message>
+ </context>
+ <context>
+  <name>Preview3D</name>
+  <message>
+   <source>3D AVATAR PREVIEW</source>
+   <translation>Aperçu de l&apos;avatar 3D</translation>
+  </message>
+  <message>
+   <source>The preview will display the current UV composite on the mesh.</source>
+   <translation>L&apos;aperçu affichera la composition UV actuelle sur le maillage.</translation>
+  </message>
+ </context>
+ <context>
+  <name>UVEditor</name>
+  <message>
+   <source>Photo layer is locked.</source>
+   <translation>Le calque photo est verrouillé.</translation>
+  </message>
+  <message>
+   <source>Photo layer — drag to move.</source>
+   <translation>Calque photo — faites glisser pour déplacer.</translation>
+  </message>
+ </context>
+</TS>
