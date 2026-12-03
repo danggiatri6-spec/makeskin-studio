@@ -79,6 +79,16 @@ if(BUILD_TESTING)
     target_include_directories(MorphTargetBlendTests PRIVATE src)
     target_link_libraries(MorphTargetBlendTests PRIVATE Qt6::Widgets)
     add_test(NAME MorphTargetBlendTests COMMAND MorphTargetBlendTests)
+
+    add_executable(UVGuideLayerTests
+        tests/UVGuideLayerTests.cpp
+        src/ui/UVEditor.cpp
+        src/ui/UVEditor.h
+    )
+    target_include_directories(UVGuideLayerTests PRIVATE src)
+    target_link_libraries(UVGuideLayerTests PRIVATE Qt6::Widgets)
+    add_test(NAME UVGuideLayerTests COMMAND UVGuideLayerTests)
+    set_tests_properties(UVGuideLayerTests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endif()
 
 install(TARGETS MakeSkinStudio RUNTIME DESTINATION bin)
