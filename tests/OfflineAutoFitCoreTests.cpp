@@ -1,7 +1,7 @@
 #include "autofit/MorphParameterSolver.h"
-#include "autofit/MorphCalibrationProfile.h"
+#include "autofit/MorphCalibrationProfile.h"\n#include "autofit/MeshMorphCalibrationSampler.h"\n#include "material/MorphTargetDocument.h"
 
-#include <QJsonObject>\n#include <QTemporaryDir>
+#include <QJsonObject>\n#include <QTemporaryDir>\n#include <QFile>
 #include <QString>
 #include "autofit/FaceLandmarkMeasurements.h"
 
