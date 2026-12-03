@@ -31,5 +31,5 @@ Profiles are saved as JSON and are bound to the SHA-256 content hash of the load
 - Rectangle coordinates are entered numerically; direct drag-to-draw and landmark snapping are not implemented yet.
 - The selected photo layer's original image is used as the source; its canvas transform is not baked into the source crop.
 - The symmetry option records whether an eye pair should be linked or independent. Automatic mirrored counterpart generation is not implemented yet; apply the opposite eye as a separate feature mapping.
-- The current 3D preview receives the composed texture when Apply is pressed. Subsequent edits to the photo layer may require pressing Apply again.
+- The active UV composite stores applied feature patches and subsequent feature applications build on that composite. Use **Clear Applied Patches** to discard the accumulated result and return to the editable base/photo-layer composite. Changes to a source photo layer do not retroactively alter patches already applied.
 - The feature overlay is a visual UV boundary aid, not part of the exported texture. The composed feature pixels are included in the active UV composite and exported skin texture.
