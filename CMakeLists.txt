@@ -44,6 +44,10 @@ qt_add_executable(MakeSkinStudio
     src/autofit/PhotoMeasurement.h
     src/autofit/MorphParameterSolver.cpp
     src/autofit/MorphParameterSolver.h
+    src/autofit/PhotoLandmarkWidget.cpp
+    src/autofit/PhotoLandmarkWidget.h
+    src/autofit/AvatarAutoFitDialog.cpp
+    src/autofit/AvatarAutoFitDialog.h
 )
 
 target_link_libraries(MakeSkinStudio PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets)
