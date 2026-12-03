@@ -3,10 +3,14 @@
 ## Components
 
 - MainWindow: menus, application shell and split layout.
-- UVEditor: 2D UV image canvas and movable photo overlay layers.
+- UVEditor: 2D UV image canvas and movable photo overlay layers; planned refactor makes its editing state target-specific for Single Atlas or Head/Body maps.
 - Preview3D: OpenGL widget integration point. At this milestone it displays the composite image and clearly labels the missing mesh renderer.
 - FusionPanel: user-facing fusion parameter controls.
 - SkinFusion: isolated image-processing API independent of UI widgets.
+
+## Texture layout profiles
+
+The texture pipeline is profile-driven. A profile declares either one SingleAtlas target or two SplitHeadBody targets (head and body). Each target owns its own source image, UV set, guide overlay, photo layers, composite and export resolution. The 3D renderer binds targets to explicit material slots from validated profile metadata; it must not guess from filenames or material ordering. Legacy one-image projects default to SingleAtlas. See docs/TEXTURE_LAYOUT_PROFILES.md.
 
 ## Data flow
 
