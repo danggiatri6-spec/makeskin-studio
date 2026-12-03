@@ -1,5 +1,6 @@
 #pragma once
 #include <QMainWindow>
+#include "uv/UVFeatureMappingProfile.h"
 class UVEditor;
 class Preview3D;
 class FusionPanel;
@@ -68,4 +69,18 @@ private:
     UVEditor *m_headEditor = nullptr;
     UVEditor *m_bodyEditor = nullptr;
     void switchTextureTarget();
+    void applyUVFeatureMapping();
+    void refreshUVFeatureMappingControls();
+    void saveUVFeatureMappingProfile();
+    void loadUVFeatureMappingProfile();
+    QComboBox *m_featureSelector = nullptr;
+    QDoubleSpinBox *m_featureSourceRect[4] = {};
+    QDoubleSpinBox *m_featureTargetRect[4] = {};
+    QDoubleSpinBox *m_featureScaleX = nullptr;
+    QDoubleSpinBox *m_featureScaleY = nullptr;
+    QDoubleSpinBox *m_featureOffsetX = nullptr;
+    QDoubleSpinBox *m_featureOffsetY = nullptr;
+    QDoubleSpinBox *m_featureFeather = nullptr;
+    QLabel *m_featureStatus = nullptr;
+    makeskin::uv::UVFeatureMappingProfile m_uvFeatureProfile;
 };
