@@ -505,7 +505,7 @@ void Preview3D::paintGL()
 
     QMatrix4x4 projection, view, model;
     projection.perspective(35.0f, float(width()) / float(qMax(1, height())), 0.01f, 100.0f);
-    view.lookAt(QVector3D(0, 0, m_distance), QVector3D(0, 0, 0), QVector3D(0, 1, 0));
+    view.lookAt(m_cameraPan + QVector3D(0, 0, m_distance), m_cameraPan, QVector3D(0, 1, 0));
     model.rotate(m_yaw, 0, 1, 0);
     model.rotate(m_pitch, 1, 0, 0);
     model.scale(m_modelScale);
@@ -528,20 +528,26 @@ void Preview3D::paintGL()
     label.setPen(QColor(205, 215, 225));
     label.drawText(QRect(12, height() - 26, width() - 24, 18),
                    Qt::AlignLeft | Qt::AlignVCenter,
-                   QString("%1  |  Drag: rotate  |  Wheel: zoom  |  %2 triangles")
+                   QString("%1  |  Left-drag: rotate  |  Right-drag: pan  |  Wheel: zoom  |  %2 triangles")
                        .arg(m_meshName).arg(m_indices.size() / 3));
 }
 
 void Preview3D::mousePressEvent(QMouseEvent *event)
 {
     m_lastMouse = event->pos();
+    m_panGesture = event->button() == Qt::RightButton || event->button() == Qt::MiddleButton;
     event->accept();
 }
 
 void Preview3D::mouseMoveEvent(QMouseEvent *event)
 {
-    if (event->buttons() & Qt::LeftButton) {
-        const QPoint delta = event->pos() - m_lastMouse;
+    const QPoint delta = event->pos() - m_lastMouse;
+    if (m_panGesture || (event->buttons() & (Qt::RightButton | Qt::MiddleButton))) {
+        const float worldPerPixel = m_distance / float(qMax(1, height())) * 1.8f;
+        m_cameraPan.setX(m_cameraPan.x() - float(delta.x()) * worldPerPixel);
+        m_cameraPan.setY(m_cameraPan.y() + float(delta.y()) * worldPerPixel);
+        update();
+    } else if (event->buttons() & Qt::LeftButton) {
         m_yaw += float(delta.x()) * 0.6f;
         m_pitch = qBound(-85.0f, m_pitch + float(delta.y()) * 0.6f, 85.0f);
         update();
