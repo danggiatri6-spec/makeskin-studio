@@ -38,6 +38,7 @@ int main(int argc, char **argv)
     QFile obj(directory.filePath("avatar.obj"));
     if (!obj.open(QIODevice::WriteOnly | QIODevice::Text)) return 1;
     const QByteArray meshData =
+        "# basemesh hm08\n"
         "mtllib avatar.mtl\n"
         "v 0 0 0\n"
         "v 1 0 0\n"
@@ -69,6 +70,44 @@ int main(int argc, char **argv)
     }
     if (preview.importedMaterialTextureNames() != QStringList{QStringLiteral("head_skin")}) {
         std::cerr << "MTL diffuse texture was not resolved and loaded for its material.\n";
+        return 1;
+    }
+
+    QFile componentObj(directory.filePath("teeth_component.obj"));
+    if (!componentObj.open(QIODevice::WriteOnly | QIODevice::Text)) return 1;
+    const QByteArray componentMesh =
+        "v 0 0 0\n"
+        "v 0.5 0 0\n"
+        "v 0 0.5 0\n"
+        "f 1 2 3\n";
+    if (componentObj.write(componentMesh) != componentMesh.size()) return 1;
+    componentObj.close();
+
+    QFile proxyFile(directory.filePath("teeth.proxy"));
+    if (!proxyFile.open(QIODevice::WriteOnly | QIODevice::Text)) return 1;
+    const QByteArray proxyData =
+        "name Test Teeth\n"
+        "basemesh hm08\n"
+        "obj_file teeth_component\n"
+        "verts 0\n"
+        "\n"
+        "0\n"
+        "1\n"
+        "2\n";
+    if (proxyFile.write(proxyData) != proxyData.size()) return 1;
+    const QString proxyPath = proxyFile.fileName();
+    proxyFile.close();
+
+    QVector<QVector3D> fittedPositions;
+    if (!preview.fitProxyComponent(proxyPath, &fittedPositions, &error)) {
+        std::cerr << "Proxy fitting against current avatar failed: " << error.toStdString() << "\n";
+        return 1;
+    }
+    if (fittedPositions.size() != 3 ||
+        fittedPositions[0] != QVector3D(0, 0, 0) ||
+        fittedPositions[1] != QVector3D(1, 0, 0) ||
+        fittedPositions[2] != QVector3D(1, 1, 0)) {
+        std::cerr << "Proxy coordinates were not fitted to the active basemesh.\n";
         return 1;
     }
     return 0;

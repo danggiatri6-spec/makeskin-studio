@@ -26,6 +26,11 @@ public:
     ~Preview3D() override;
 
     bool loadObjMesh(const QString &path, QString *error = nullptr);
+    // Computes proxy component positions against the currently morphed basemesh.
+    // This is CPU fitting only; it does not yet add the component to the GL scene.
+    bool fitProxyComponent(const QString &proxyPath,
+                           QVector<QVector3D> *fittedPositions,
+                           QString *error = nullptr) const;
     bool loadMorphTarget(const QString &path, QString *error = nullptr);
     bool loadMorphTargetPair(const QString &channelId, const QString &lowPath, const QString &highPath, const QString &label, QString *error = nullptr);
     bool loadMuscleTargetPair(const QString &lowPath, const QString &highPath, const QString &label, QString *error = nullptr);
