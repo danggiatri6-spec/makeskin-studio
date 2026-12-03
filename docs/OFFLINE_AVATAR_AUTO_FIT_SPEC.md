@@ -192,3 +192,14 @@ Not yet implemented:
 - Conversion of a saved profile into calibrated per-target measurements.
 - Applying proposals to the live 3D avatar with undo/redo.
 - Visual verification of every body TARGET against hm08.
+
+
+### Current landmark profile format
+
+Landmark IDs are stable semantic keys independent of the translated labels shown in the UI. Saved coordinates are normalized to the source image and accompanied by the source pixel width and height, so the aspect ratio can be reconstructed without embedding the photo. The profile currently derives:
+- Front body: shoulder width, torso/armpit width, waist width, hip width, shoulder-to-waist ratio, and head-to-body height ratio.
+- Side body: chest depth, abdomen depth, and hip depth relative to body height.
+- Front face: face width, interocular width, nose width, and mouth width relative to face height.
+- Side face: nose and chin profile distances relative to face height.
+
+Only ratios whose required landmarks are present are emitted. Missing or occluded points are omitted rather than guessed. Absolute body dimensions use the entered height as calibration only when crown and floor points are both marked.
