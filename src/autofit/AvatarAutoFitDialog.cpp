@@ -128,6 +128,41 @@ QJsonObject serializeLandmarks(
     return result;
 }
 
+
+QString formatRatioPercent(const QJsonObject &derived, const QString &key)
+{
+    if (!derived.contains(key) || !derived.value(key).isDouble())
+        return QObject::tr("—");
+    return QString("%1%").arg(derived.value(key).toDouble() * 100.0, 0, 'f', 1);
+}
+
+QJsonObject bodyDerivedFor(
+    const makeskin::autofit::PhotoLandmarkWidget *widget,
+    const QString &kind)
+{
+    QJsonObject result;
+    if (kind == "frontBody") {
+        addDerivedRatio(result, widget, "shoulderWidthOverBodyHeight",
+                        "shoulder_left", "shoulder_right", "crown", "floor");
+        addDerivedRatio(result, widget, "torsoWidthOverBodyHeight",
+                        "armpit_left", "armpit_right", "crown", "floor");
+        addDerivedRatio(result, widget, "waistWidthOverBodyHeight",
+                        "waist_left", "waist_right", "crown", "floor");
+        addDerivedRatio(result, widget, "hipWidthOverBodyHeight",
+                        "hip_left", "hip_right", "crown", "floor");
+        addDerivedRatio(result, widget, "shoulderToWaistRatio",
+                        "shoulder_left", "shoulder_right", "waist_left", "waist_right");
+    } else if (kind == "sideBody") {
+        addDerivedRatio(result, widget, "chestDepthOverBodyHeight",
+                        "chest_front", "chest_back", "crown", "floor");
+        addDerivedRatio(result, widget, "abdomenDepthOverBodyHeight",
+                        "abdomen_front", "abdomen_back", "crown", "floor");
+        addDerivedRatio(result, widget, "hipDepthOverBodyHeight",
+                        "hip_front", "glute_back", "crown", "floor");
+    }
+    return result;
+}
+
 } // namespace
 
 AvatarAutoFitDialog::AvatarAutoFitDialog(QWidget *parent)
@@ -196,8 +231,21 @@ AvatarAutoFitDialog::AvatarAutoFitDialog(QWidget *parent)
     m_faceMetrics = new QLabel(
         tr("Face proportions will appear after the required front-face points are marked."), this);
     m_faceMetrics->setWordWrap(true);
+    m_bodyMetrics = new QLabel(
+        tr("Body proportions will appear after the corresponding front/side landmarks are marked. "
+           "Weight is contextual information only; it is not converted directly into body shape."),
+        this);
+    m_bodyMetrics->setWordWrap(true);
     connect(m_frontFace, &makeskin::autofit::PhotoLandmarkWidget::landmarksChanged,
             this, &AvatarAutoFitDialog::updateFaceMeasurements);
+    connect(m_frontBody, &makeskin::autofit::PhotoLandmarkWidget::landmarksChanged,
+            this, &AvatarAutoFitDialog::updateBodyMeasurements);
+    connect(m_sideBody, &makeskin::autofit::PhotoLandmarkWidget::landmarksChanged,
+            this, &AvatarAutoFitDialog::updateBodyMeasurements);
+    connect(m_heightCm, qOverload<double>(&QDoubleSpinBox::valueChanged),
+            this, &AvatarAutoFitDialog::updateBodyMeasurements);
+    connect(m_weightKg, qOverload<double>(&QDoubleSpinBox::valueChanged),
+            this, &AvatarAutoFitDialog::updateBodyMeasurements);
 
     m_tabs->addTab(m_frontBody, tr("Front body"));
     m_tabs->addTab(m_sideBody, tr("Side body"));
@@ -222,6 +270,7 @@ AvatarAutoFitDialog::AvatarAutoFitDialog(QWidget *parent)
     auto *layout = new QVBoxLayout(this);
     layout->addWidget(measurements);
     layout->addWidget(m_tabs, 1);
+    layout->addWidget(m_bodyMetrics);
     layout->addWidget(m_faceMetrics);
     layout->addWidget(m_includePhotoPaths);
     layout->addWidget(m_status);
@@ -229,6 +278,44 @@ AvatarAutoFitDialog::AvatarAutoFitDialog(QWidget *parent)
     setLayout(layout);
 }
 
+
+
+void AvatarAutoFitDialog::updateBodyMeasurements()
+{
+    const QJsonObject front = bodyDerivedFor(m_frontBody, "frontBody");
+    const QJsonObject side = bodyDerivedFor(m_sideBody, "sideBody");
+    QStringList lines{tr("Measured body proportions (reference only):")};
+    const QList<QPair<QString, QString>> frontLabels{
+        {"shoulderWidthOverBodyHeight", tr("Shoulder width / body height")},
+        {"torsoWidthOverBodyHeight", tr("Torso width / body height")},
+        {"waistWidthOverBodyHeight", tr("Waist width / body height")},
+        {"hipWidthOverBodyHeight", tr("Hip width / body height")},
+        {"shoulderToWaistRatio", tr("Shoulder width / waist width")}
+    };
+    const QList<QPair<QString, QString>> sideLabels{
+        {"chestDepthOverBodyHeight", tr("Chest depth / body height")},
+        {"abdomenDepthOverBodyHeight", tr("Abdomen depth / body height")},
+        {"hipDepthOverBodyHeight", tr("Hip depth / body height")}
+    };
+    for (const auto &entry : frontLabels) {
+        if (front.contains(entry.first))
+            lines.append(QString("%1: %2").arg(entry.second,
+                                                formatRatioPercent(front, entry.first)));
+    }
+    for (const auto &entry : sideLabels) {
+        if (side.contains(entry.first))
+            lines.append(QString("%1: %2").arg(entry.second,
+                                                formatRatioPercent(side, entry.first)));
+    }
+    if (m_heightCm->value() > 0.0 && m_weightKg->value() > 0.0) {
+        const double heightM = m_heightCm->value() / 100.0;
+        const double bmi = m_weightKg->value() / (heightM * heightM);
+        lines.append(tr("BMI (context only, not a morph control): %1").arg(bmi, 0, 'f', 1));
+    }
+    if (lines.size() == 1)
+        lines.append(tr("Mark crown, floor, and the width/depth landmarks to calculate proportions."));
+    m_bodyMetrics->setText(lines.join("\n"));
+}
 
 void AvatarAutoFitDialog::updateFaceMeasurements()
 {
@@ -284,6 +371,8 @@ void AvatarAutoFitDialog::saveMeasurementProfile()
     root.insert("mode", "offline-manual-landmarks");
     root.insert("heightCm", m_heightCm->value());
     root.insert("weightKg", m_weightKg->value());
+    const double heightM = m_heightCm->value() / 100.0;
+    root.insert("bmiContextOnly", m_weightKg->value() / (heightM * heightM));
 
     QJsonObject circumferences;
     if (m_chestCm->value() > 0.0) circumferences.insert("chestCm", m_chestCm->value());
