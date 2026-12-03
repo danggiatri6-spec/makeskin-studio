@@ -61,6 +61,10 @@ Resolution is selected independently for each target and is not hard-coded to a 
 5. Connect actual mesh material slots and UV sets to 3D preview.
 6. Validate with real MakeHuman assets and at least one imported split-layout avatar before claiming compatibility.
 
+## OBJ material slot discovery
+
+The OBJ preview loader now retains each `usemtl` group as a named material draw range and exposes the discovered slot names to the application layer. The renderer issues separate draw calls per group, preserving slot boundaries. This is groundwork only: all groups still share the current preview texture, and separate UV sets/material texture bindings are not implemented. OBJ's single `vt` stream is not sufficient to infer multiple UV sets; profile metadata or a format that explicitly carries those sets is required.
+
 ## UI implementation status
 
 The desktop UI now exposes a layout selector (Single Atlas / Head + Body) and a target selector (Atlas / Head / Body). It maintains three independent UVEditor instances so each target retains its own loaded base image, photo layers, UV guide visibility and composite while switching. The active target selection is persisted in QSettings. This is an editing-target workflow only: model material-slot binding and simultaneous multi-map 3D preview are not implemented yet. Each editor still requires the user to load its own matching base texture and UV guide.
