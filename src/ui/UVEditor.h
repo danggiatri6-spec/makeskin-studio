@@ -7,6 +7,7 @@
 class QGraphicsPixmapItem;
 class QGraphicsRectItem;
 class QGraphicsScene;
+class QMouseEvent;
 class QWheelEvent;
 class QResizeEvent;
 class UVEditor final : public QGraphicsView
@@ -27,6 +28,8 @@ public:
     QImage selectedPhotoLayerImage() const;
     void setFeatureOverlayRect(const QRectF &normalizedRect);
     void clearFeatureOverlay();
+    bool beginFeatureRegionSelection();
+    bool beginPhotoCropSelection();
     bool addPhotoLayer(const QString &path);
     QImage compositeImage() const;
     bool hasSelectedPhotoLayer() const;
@@ -52,8 +55,13 @@ signals:
     void selectedLayerChanged(bool hasLayer, qreal scalePercent, qreal rotationDegrees, int opacityPercent);
     void layerListChanged();
     void layerSelectionChanged(int index);
+    void featureRegionSelected(const QRectF &normalizedRect);
+    void photoCropSelected(const QRectF &normalizedRect);
 protected:
     void wheelEvent(QWheelEvent *event) override;
+    void mousePressEvent(QMouseEvent *event) override;
+    void mouseMoveEvent(QMouseEvent *event) override;
+    void mouseReleaseEvent(QMouseEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;
 private:
     QGraphicsPixmapItem *selectedPhotoLayer() const;
@@ -61,10 +69,16 @@ private:
     void updateUvGuideItem();
     void updateComposite();
     void emitSelectedLayerChanged();
+    void updateSelectionRect(const QPointF &scenePoint);
+    void finishSelection();
     QGraphicsScene *m_scene = nullptr;
     QGraphicsPixmapItem *m_baseItem = nullptr;
     QGraphicsPixmapItem *m_uvGuideItem = nullptr;
     QGraphicsRectItem *m_featureOverlayItem = nullptr;
+    QGraphicsRectItem *m_selectionRectItem = nullptr;
+    enum class SelectionMode { None, UVRegion, PhotoCrop };
+    SelectionMode m_selectionMode = SelectionMode::None;
+    QPointF m_selectionStartScene;
     QImage m_uvGuideImage;
     bool m_uvGuideVisible = true;
     QList<QGraphicsPixmapItem *> m_photoLayers;
