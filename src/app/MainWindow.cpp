@@ -2,6 +2,7 @@
 #include "material/MhMatDocument.h"
 #include "material/MhProxyDocument.h"
 #include "ui/FusionPanel.h"
+#include "ui/FaceMorphDock.h"
 #include "ui/AssetLibraryDock.h"
 #include "ui/Preview3D.h"
 #include "ui/SkinAssetBrowserDialog.h"
@@ -175,7 +176,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     if (!QDir(assetRoot).exists())
         assetRoot = QDir::current().filePath("assets/makehuman");
     m_assetLibrary = new AssetLibraryDock(assetRoot, this);
-    addDockWidget(Qt::RightDockWidgetArea, m_assetLibrary);
+    addDockWidget(Qt::LeftDockWidgetArea, m_assetLibrary);
+    m_faceMorphDock = new FaceMorphDock(m_preview3D, assetRoot, this);
+    addDockWidget(Qt::RightDockWidgetArea, m_faceMorphDock);
     connect(m_assetLibrary, &AssetLibraryDock::assetActivated,
             this, &MainWindow::activateLibraryAsset);
 
@@ -366,6 +369,7 @@ void MainWindow::activateLibraryAsset(const QString &path, const QString &kind)
             QMessageBox::warning(this, tr("Cannot load 3D mesh"), error);
             return;
         }
+        m_faceMorphDock->setMeshLoaded(true);
         m_morphWeight->setEnabled(false);
         m_chestWeight->setEnabled(false);
         m_backWeight->setEnabled(false);
@@ -440,6 +444,8 @@ void MainWindow::createMenus()
     auto *viewMenu = menuBar()->addMenu(tr("&View"));
     if (m_assetLibrary)
         viewMenu->addAction(m_assetLibrary->toggleViewAction());
+    if (m_faceMorphDock)
+        viewMenu->addAction(m_faceMorphDock->toggleViewAction());
     auto *statusAction = viewMenu->addAction(tr("Show Status Bar"));
     statusAction->setCheckable(true);
     statusAction->setChecked(true);
@@ -789,6 +795,7 @@ void MainWindow::loadAvatarMesh()
         QMessageBox::warning(this, "Cannot load 3D mesh", error);
         return;
     }
+    m_faceMorphDock->setMeshLoaded(true);
     m_morphWeight->setEnabled(false);
     m_chestWeight->setEnabled(false);
     m_backWeight->setEnabled(false);
@@ -925,6 +932,7 @@ void MainWindow::loadMakeHumanProxy()
         QMessageBox::warning(this, "Cannot load proxy mesh", error);
         return;
     }
+    m_faceMorphDock->setMeshLoaded(true);
 
     m_morphWeight->setEnabled(false);
     m_morphWeight->setValue(50);
