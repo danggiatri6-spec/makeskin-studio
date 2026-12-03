@@ -1,5 +1,8 @@
 #include "AssetLibraryDock.h"
 #include "assets/AssetRecord.h"
+#include "material/MhMatDocument.h"
+#include "material/MhProxyDocument.h"
+#include "material/MorphTargetDocument.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -64,9 +67,12 @@ QString categoryFor(const QString &path, const QString &suffix, QString *kind)
         *kind = "proxy";
         return QObject::tr("Proxies, Clothing and Parts");
     }
-    if (suffix == "target" || (suffix == "gz" && lower.endsWith(".target.gz"))) {
-        *kind = lower.contains("muscle") || lower.contains("chest") || lower.contains("back")
-                    ? "muscle_target" : "morph_target";
+    if (suffix == "target" || suffix == "ptarget" ||
+        (suffix == "gz" && (lower.endsWith(".target.gz") || lower.endsWith(".ptarget.gz")))) {
+        *kind = lower.endsWith(".ptarget") || lower.endsWith(".ptarget.gz")
+                    ? "proxy_morph_target"
+                    : (lower.contains("muscle") || lower.contains("chest") || lower.contains("back")
+                        ? "muscle_target" : "morph_target");
         return *kind == "muscle_target" ? QObject::tr("Muscle Targets") : QObject::tr("Morph Targets");
     }
     if (suffix == "png" || suffix == "jpg" || suffix == "jpeg" ||
@@ -199,9 +205,85 @@ void AssetLibraryDock::scanAssets()
             record.id = stableId;
             record.providerId = providerId;
             record.assetType = kind;
-            record.nativeFormat = suffix;
+            if (suffix == "mhclo") record.assetType = "clothing";
+            if (suffix == "proxy") record.assetType = "proxy";
+            record.nativeFormat = lower.endsWith(".target.gz") ? "target.gz" :
+                                  (lower.endsWith(".ptarget.gz") ? "ptarget.gz" : suffix);
             record.filePath = QFileInfo(path).absoluteFilePath();
             record.relativePath = relative;
+            record.formatParseStatus = "uninspected";
+            record.parserDiagnostics.clear();
+
+            if (suffix == "mhmat") {
+                makeskin::MhMatDocument material;
+                std::string parseError;
+                if (material.loadFromFile(path.toStdString(), &parseError)) {
+                    record.formatParseStatus = "parsed";
+                    if (!material.author().empty()) record.author = QString::fromStdString(material.author());
+                    if (!material.license().empty()) record.licenseId = QString::fromStdString(material.license());
+                    for (const auto &texture : material.textureReferences(path.toStdString())) {
+                        record.materialChannels.append(QString::fromStdString(texture.key));
+                        const QString dependency = QDir(root).relativeFilePath(
+                            QString::fromStdString(texture.resolvedPath));
+                        record.dependencies.append(dependency);
+                        if (!QFileInfo::exists(QString::fromStdString(texture.resolvedPath)))
+                            record.parserDiagnostics.append(tr("Missing material texture: %1").arg(dependency));
+                    }
+                    for (const char *key : {"diffuseColor", "ambientColor", "specularColor",
+                                            "emissiveColor", "roughness", "metallic", "opacity"})
+                        if (!material.values(key).empty()) record.materialChannels.append(QString::fromLatin1(key));
+                } else {
+                    record.formatParseStatus = "error";
+                    record.parserDiagnostics.append(QString::fromStdString(parseError));
+                }
+            } else if (suffix == "mhclo" || suffix == "proxy") {
+                makeskin::MhProxyDocument proxy;
+                std::string parseError;
+                if (proxy.loadFromFile(path.toStdString(), &parseError)) {
+                    record.formatParseStatus = "parsed";
+                    if (!proxy.author().empty()) record.author = QString::fromStdString(proxy.author());
+                    if (!proxy.license().empty()) record.licenseId = QString::fromStdString(proxy.license());
+                    if (!proxy.baseMesh().empty()) record.meshProfileId = QString::fromStdString(proxy.baseMesh());
+                    const QStringList refs = {
+                        QString::fromStdString(proxy.objFile()),
+                        QString::fromStdString(proxy.materialFile()),
+                        QString::fromStdString(proxy.vertexBoneWeightsFile())
+                    };
+                    for (const QString &reference : refs) {
+                        if (reference.isEmpty()) continue;
+                        const QString resolved = QString::fromStdString(
+                            makeskin::MhProxyDocument::resolveReferencePath(path.toStdString(),
+                                                                             reference.toStdString()));
+                        record.dependencies.append(resolved);
+                        if (!QFileInfo::exists(resolved))
+                            record.parserDiagnostics.append(tr("Missing MHCLO dependency: %1").arg(reference));
+                    }
+                    record.compatibilityStatus = "candidate";
+                    record.compatibilityReasons = {proxy.hasFittingData()
+                        ? tr("Fitting mappings parsed; base-mesh topology and vertex order still require validation.")
+                        : tr("Metadata parsed, but no vertex fitting map was found.")};
+                } else {
+                    record.formatParseStatus = "error";
+                    record.parserDiagnostics.append(QString::fromStdString(parseError));
+                    record.compatibilityStatus = "unknown";
+                }
+            } else if (suffix == "target" || suffix == "ptarget" ||
+                       lower.endsWith(".target.gz") || lower.endsWith(".ptarget.gz")) {
+                makeskin::MorphTargetDocument target;
+                std::string parseError;
+                if (target.loadFromFile(path.toStdString(), &parseError)) {
+                    record.formatParseStatus = "parsed";
+                    if (!target.baseMesh().empty()) record.meshProfileId = QString::fromStdString(target.baseMesh());
+                    record.compatibilityStatus = "candidate";
+                    record.compatibilityReasons = {target.baseMesh().empty()
+                        ? tr("Sparse target parsed, but it does not declare a base mesh.")
+                        : tr("Sparse vertex deltas parsed; exact base-mesh topology and vertex order still require validation.")};
+                } else {
+                    record.formatParseStatus = "error";
+                    record.parserDiagnostics.append(QString::fromStdString(parseError));
+                    record.compatibilityStatus = "unknown";
+                }
+            }
             if (record.licenseId.isEmpty()) record.licenseId = "unknown";
             if (record.compatibilityStatus.isEmpty()) record.compatibilityStatus = "unknown";
             registry.insert(stableId, record.toJson());
@@ -211,7 +293,10 @@ void AssetLibraryDock::scanAssets()
             item->setData(0, KindRole, kind);
             item->setToolTip(0, tr("Source: %1\nRelative path: %2\nFormat: %3\nAsset ID: %4\nLicense: %5\nCompatibility: %6")
                                   .arg(provider, relative, suffix.toUpper(), stableId,
-                                       record.licenseId, record.compatibilityStatus));
+                                       record.licenseId, record.compatibilityStatus) +
+                                  (record.formatParseStatus == "error"
+                                       ? QString("\nParser error: %1").arg(record.parserDiagnostics.join("; "))
+                                       : QString()));
             ++counts[category];
             ++listed;
         }
