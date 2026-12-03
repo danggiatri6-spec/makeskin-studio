@@ -306,6 +306,7 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
 
 bool Preview3D::setSeamCandidateOverlay(const QString &sourceObjPath,
                                                 const QVector<QVector3D> &points,
+                                                int planeAxis, float planeCoordinate,
                                                 QString *error)
 {
     QString requested = QFileInfo(sourceObjPath).canonicalFilePath();
@@ -322,6 +323,12 @@ bool Preview3D::setSeamCandidateOverlay(const QString &sourceObjPath,
         if (error) *error = tr("The OpenGL seam overlay could not be initialized on this graphics context.");
         return false;
     }
+    if (planeAxis < 0 || planeAxis > 2) {
+        if (error) *error = tr("Seam plane axis must be X, Y or Z.");
+        return false;
+    }
+    m_seamPlaneAxis = planeAxis;
+    m_seamPlaneCoordinate = planeCoordinate;
     m_seamCandidatePoints = points;
     m_seamUndoStack.clear();
     m_seamRedoStack.clear();
@@ -1024,11 +1031,20 @@ void Preview3D::mouseMoveEvent(QMouseEvent *event)
         if (invertible && width() > 0 && height() > 0) {
             const float x = 2.0f * float(event->pos().x()) / float(width()) - 1.0f;
             const float y = 1.0f - 2.0f * float(event->pos().y()) / float(height());
-            QVector4D world = inverse * QVector4D(x, y, m_draggedSeamDepth, 1.0f);
-            if (!qFuzzyIsNull(world.w())) {
-                world /= world.w();
-                m_seamCandidatePoints[m_draggedSeamPoint] = world.toVector3D();
-                refreshSeamCandidateBuffer();
+            QVector4D nearPoint = inverse * QVector4D(x, y, -1.0f, 1.0f);
+            QVector4D farPoint = inverse * QVector4D(x, y, 1.0f, 1.0f);
+            if (!qFuzzyIsNull(nearPoint.w()) && !qFuzzyIsNull(farPoint.w())) {
+                nearPoint /= nearPoint.w();
+                farPoint /= farPoint.w();
+                const QVector3D origin = nearPoint.toVector3D();
+                const QVector3D direction = farPoint.toVector3D() - origin;
+                const float denominator = direction[m_seamPlaneAxis];
+                if (!qFuzzyIsNull(denominator)) {
+                    const float t = (m_seamPlaneCoordinate - origin[m_seamPlaneAxis]) / denominator;
+                    const QVector3D world = origin + direction * t;
+                    m_seamCandidatePoints[m_draggedSeamPoint] = world;
+                    refreshSeamCandidateBuffer();
+                }
             }
         }
         m_lastMouse = event->pos();
