@@ -127,6 +127,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     m_featureFeather = new QDoubleSpinBox(featurePanel);
     m_featureFeather->setRange(0.0, 0.5); m_featureFeather->setDecimals(3);
     m_featureFeather->setSingleStep(0.01); m_featureFeather->setValue(0.08);
+    m_featureSymmetry = new QComboBox(featurePanel);
+    m_featureSymmetry->addItem(tr("Linked mirror"), "linked-mirror");
+    m_featureSymmetry->addItem(tr("Independent"), "independent");
     featureGrid->addWidget(new QLabel(tr("Scale X"), featurePanel), 3, 0);
     featureGrid->addWidget(m_featureScaleX, 3, 1);
     featureGrid->addWidget(new QLabel(tr("Scale Y"), featurePanel), 3, 2);
@@ -137,6 +140,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     featureGrid->addWidget(m_featureOffsetY, 4, 3);
     featureGrid->addWidget(new QLabel(tr("Feather fraction"), featurePanel), 5, 0);
     featureGrid->addWidget(m_featureFeather, 5, 1);
+    featureGrid->addWidget(new QLabel(tr("Eye symmetry"), featurePanel), 5, 2);
+    featureGrid->addWidget(m_featureSymmetry, 5, 3);
     auto *applyFeature = new QPushButton(tr("Apply Feature to 3D Preview"), featurePanel);
     auto *saveFeatureProfile = new QPushButton(tr("Save Mapping..."), featurePanel);
     auto *loadFeatureProfile = new QPushButton(tr("Load Mapping..."), featurePanel);
@@ -1245,6 +1250,7 @@ void MainWindow::refreshUVFeatureMappingControls()
         m_featureOffsetX->setValue(0.0);
         m_featureOffsetY->setValue(0.0);
         m_featureFeather->setValue(0.08);
+        m_featureSymmetry->setCurrentIndex(0);
         m_featureStatus->setText(tr("No mapping saved for this feature. Enter photo crop and UV region coordinates in normalized 0–1 units."));
         return;
     }
@@ -1262,6 +1268,8 @@ void MainWindow::refreshUVFeatureMappingControls()
     m_featureOffsetX->setValue(m.offsetX);
     m_featureOffsetY->setValue(m.offsetY);
     m_featureFeather->setValue(m.featherFraction);
+    m_featureSymmetry->setCurrentIndex(m_featureSymmetry->findData(
+        m.symmetry == makeskin::uv::FeatureSymmetryMode::LinkedMirror ? "linked-mirror" : "independent"));
     m_featureStatus->setText(tr("Mapping loaded. Apply to update the UV overlay and 3D texture preview."));
 }
 
@@ -1290,7 +1298,9 @@ void MainWindow::applyUVFeatureMapping()
     mapping.offsetX = m_featureOffsetX->value();
     mapping.offsetY = m_featureOffsetY->value();
     mapping.featherFraction = m_featureFeather->value();
-    mapping.symmetry = makeskin::uv::FeatureSymmetryMode::Independent;
+    mapping.symmetry = m_featureSymmetry->currentData().toString() == "linked-mirror"
+        ? makeskin::uv::FeatureSymmetryMode::LinkedMirror
+        : makeskin::uv::FeatureSymmetryMode::Independent;
 
     const QString modelId = m_preview3D->meshName();
     const QString uvSetId = QStringLiteral("obj-default");
