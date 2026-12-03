@@ -6,7 +6,7 @@
 
 FusionPanel::FusionPanel(QWidget *parent) : QWidget(parent)
 {
-    auto *group = new QGroupBox("Skin Fusion Controls", this);
+    auto *group = new QGroupBox(tr("Skin Fusion Controls"), this);
     auto *form = new QFormLayout(group);
     const auto makeSlider = [group](int value) {
         auto *slider = new QSlider(Qt::Horizontal, group);
@@ -18,10 +18,10 @@ FusionPanel::FusionPanel(QWidget *parent) : QWidget(parent)
     m_luminanceMatch = makeSlider(65);
     m_edgeFeather = makeSlider(35);
     m_detailPreservation = makeSlider(90);
-    form->addRow("Skin color match", m_colorMatch);
-    form->addRow("Luminance match", m_luminanceMatch);
-    form->addRow("Edge feather", m_edgeFeather);
-    form->addRow("Detail preservation", m_detailPreservation);
+    form->addRow(tr("Skin color match"), m_colorMatch);
+    form->addRow(tr("Luminance match"), m_luminanceMatch);
+    form->addRow(tr("Edge feather"), m_edgeFeather);
+    form->addRow(tr("Detail preservation"), m_detailPreservation);
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->addWidget(group);
