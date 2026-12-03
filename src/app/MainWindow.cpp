@@ -12,6 +12,7 @@
 #include "uv/HeadBodySeamClipper.hpp"
 #include "uv/HeadBodySeamVertexRegistry.hpp"
 #include "uv/HeadBodySeamAssembler.hpp"
+#include "uv/HeadBodyAtlasConverter.hpp"
 #include "uv/ObjSourceIdentityReader.hpp"
 #include "uv/ObjUvTriangleReader.hpp"
 #include "uv/UVGuideGenerator.h"
@@ -49,6 +50,7 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QInputDialog>
+#include <QImage>
 #include <QLineEdit>
 #include <QRegularExpression>
 #include <QSplitter>
@@ -61,6 +63,7 @@
 #include <QJsonObject>
 #include <QVBoxLayout>
 #include <QUrl>
+#include <cstring>
 #include <vector>
 #include <string>
 
@@ -1576,12 +1579,94 @@ void MainWindow::previewHeadBodySplitDiagnostic()
     reportLabel->setWordWrap(true);
     splitLayout->addWidget(reportLabel);
 
+    auto* actionRow = new QHBoxLayout();
+    auto* exportTexturesButton = new QPushButton(
+        tr("Export Diagnostic Head + Body Textures..."), &splitDialog);
     auto* closeButton = new QPushButton(tr("Close"), &splitDialog);
+    actionRow->addWidget(exportTexturesButton);
+    actionRow->addStretch(1);
+    actionRow->addWidget(closeButton);
+    splitLayout->addLayout(actionRow);
+
+    connect(exportTexturesButton, &QPushButton::clicked, &splitDialog,
+            [this, &clipped, audit, &splitDialog] {
+        const auto answer = QMessageBox::warning(
+            &splitDialog, tr("Candidate Texture Export"),
+            tr("This seam profile is still CANDIDATE and has not been anatomically approved. "
+               "The files are diagnostic outputs only and must not be used as production avatar textures. "
+               "Continue with a diagnostic export?"),
+            QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel);
+        if (answer != QMessageBox::Yes) return;
+
+        const QString atlasPath = QFileDialog::getOpenFileName(
+            &splitDialog, tr("Select the source single-atlas skin texture"),
+            QFileInfo(objPath).absolutePath(),
+            tr("Image files (*.png *.jpg *.jpeg *.tif *.tiff *.bmp)"));
+        if (atlasPath.isEmpty()) return;
+        QImage sourceImage(atlasPath);
+        if (sourceImage.isNull()) {
+            QMessageBox::warning(&splitDialog, tr("Cannot Read Skin Atlas"),
+                                 tr("The selected source texture could not be decoded."));
+            return;
+        }
+        sourceImage = sourceImage.convertToFormat(QImage::Format_RGBA8888);
+        makeskin::uv::RgbaImage sourceAtlas;
+        sourceAtlas.allocate(static_cast<std::uint32_t>(sourceImage.width()),
+                             static_cast<std::uint32_t>(sourceImage.height()));
+        const std::size_t rowBytes = static_cast<std::size_t>(sourceImage.width()) * 4u;
+        for (int y = 0; y < sourceImage.height(); ++y) {
+            std::memcpy(sourceAtlas.rgba.data() + static_cast<std::size_t>(y) * rowBytes,
+                        sourceImage.constScanLine(y), rowBytes);
+        }
+
+        makeskin::uv::TwoPartExportConfig exportConfig;
+        exportConfig.headWidth = 2048;
+        exportConfig.headHeight = 2048;
+        exportConfig.bodyWidth = 2048;
+        exportConfig.bodyHeight = 2048;
+        exportConfig.dilationPixels = 4;
+        makeskin::uv::TwoPartExportResult textures;
+        std::string conversionError;
+        if (!makeskin::uv::HeadBodyAtlasConverter::convertClipped(
+                clipped, sourceAtlas, exportConfig, textures, &conversionError)) {
+            QMessageBox::warning(&splitDialog, tr("Two-Part Texture Conversion Failed"),
+                                 QString::fromStdString(conversionError));
+            return;
+        }
+
+        const QString defaultHeadPath = QFileInfo(atlasPath).dir().filePath(
+            QFileInfo(atlasPath).completeBaseName() + QStringLiteral("_head.png"));
+        const QString headPath = QFileDialog::getSaveFileName(
+            &splitDialog, tr("Save diagnostic Head texture"), defaultHeadPath,
+            tr("PNG image (*.png)"));
+        if (headPath.isEmpty()) return;
+        const QFileInfo headInfo(headPath);
+        const QString bodyPath = headInfo.dir().filePath(
+            headInfo.completeBaseName() + QStringLiteral("_body.png"));
+
+        const auto toQImage = [](const makeskin::uv::RgbaImage& image) {
+            return QImage(image.rgba.data(), static_cast<int>(image.width),
+                          static_cast<int>(image.height),
+                          static_cast<int>(image.width * 4u),
+                          QImage::Format_RGBA8888).copy();
+        };
+        const QImage headImage = toQImage(textures.headImage);
+        const QImage bodyImage = toQImage(textures.bodyImage);
+        if (!headImage.save(headPath, "PNG") || !bodyImage.save(bodyPath, "PNG")) {
+            QMessageBox::warning(&splitDialog, tr("Texture Export Failed"),
+                tr("Could not write both diagnostic textures. Check the destination folder and permissions.\n"
+                   "Head: %1\nBody: %2").arg(headPath, bodyPath));
+            return;
+        }
+        QMessageBox::information(&splitDialog, tr("Diagnostic Textures Exported"),
+            tr("Head texture: %1\nBody texture: %2\nResolution: 2048 × 2048 each\n\n"
+               "These are Candidate-only diagnostic textures, not approved production assets.")
+                .arg(headPath, bodyPath));
+    });
     connect(closeButton, &QPushButton::clicked, &splitDialog, &QDialog::accept);
-    splitLayout->addWidget(closeButton, 0, Qt::AlignRight);
 
     splitDialog.exec();
-    statusBar()->showMessage(tr("Candidate split preview closed. No model or texture was exported."), 8000);
+    statusBar()->showMessage(tr("Candidate split preview closed. Diagnostic export is available; no production asset was approved."), 8000);
 }
 
 void MainWindow::loadAvatarMesh()
