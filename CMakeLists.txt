@@ -18,6 +18,8 @@ qt_add_executable(MakeSkinStudio
     src/ui/UVEditor.h
     src/uv/UVGuideGenerator.cpp
     src/uv/UVGuideGenerator.h
+    src/uv/TextureLayoutProfile.cpp
+    src/uv/TextureLayoutProfile.h
     src/ui/Preview3D.cpp
     src/ui/Preview3D.h
     src/ui/FusionPanel.cpp
@@ -91,6 +93,15 @@ if(BUILD_TESTING)
     target_link_libraries(UVGuideLayerTests PRIVATE Qt6::Widgets)
     add_test(NAME UVGuideLayerTests COMMAND UVGuideLayerTests)
     set_tests_properties(UVGuideLayerTests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+    add_executable(TextureLayoutProfileTests
+        tests/TextureLayoutProfileTests.cpp
+        src/uv/TextureLayoutProfile.cpp
+        src/uv/TextureLayoutProfile.h
+    )
+    target_include_directories(TextureLayoutProfileTests PRIVATE src)
+    target_link_libraries(TextureLayoutProfileTests PRIVATE Qt6::Core)
+    add_test(NAME TextureLayoutProfileTests COMMAND TextureLayoutProfileTests)
 
     add_executable(UVGuideGeneratorTests
         tests/UVGuideGeneratorTests.cpp
