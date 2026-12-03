@@ -6,12 +6,12 @@
 int main(){
  const auto root=std::filesystem::temp_directory_path()/"makeskin_proxy_document_test";
  std::filesystem::remove_all(root); std::filesystem::create_directories(root/"materials");
- std::ofstream(root/"body.obj")<<"# test mesh\\n";
- std::ofstream(root/"materials"/"body.mhmat")<<"name test\\n";
+ std::ofstream(root/"body.obj")<<"# test mesh\n";
+ std::ofstream(root/"materials"/"body.mhmat")<<"name test\n";
  const auto proxyPath=root/"female.mhclo";
- {std::ofstream p(proxyPath); p<<"# asset metadata\\n# author: Jane Doe\\n# license: CC-BY 4.0\\n# description A fitted test garment\\n"
- <<"name Female Test Garment\\nuuid abc-123\\nbasemesh hm08\\nobj_file body.obj\\nmaterial materials/body.mhmat\\ntag casual\\ntag female\\nx_scale 10 20 1.2\\ny_scale 30 40 1.1\\nz_scale 50 60 0.9\\nz_depth 42\\nverts 0\\n"
- <<"12\\n20 21 22 0.2 0.3 0.5 0.01 -0.02 0.03\\nmaterial materials/body.mhmat\\nvertexboneweights_file body.mhw\\n\\ndelete_verts\\n100 - 102 200 205 - 206\\n";}
+ {std::ofstream p(proxyPath); p<<"# asset metadata\n# author: Jane Doe\n# license: CC-BY 4.0\n# description A fitted test garment\n"
+ <<"name Female Test Garment\nuuid abc-123\nbasemesh hm08\nobj_file body.obj\nmaterial materials/body.mhmat\ntag casual\ntag female\nx_scale 10 20 1.2\ny_scale 30 40 1.1\nz_scale 50 60 0.9\nz_depth 42\nverts 0\n"
+ <<"12\n20 21 22 0.2 0.3 0.5 0.01 -0.02 0.03\nmaterial materials/body.mhmat\nvertexboneweights_file body.mhw\n\ndelete_verts\n100 - 102 200 205 - 206\n";}
  makeskin::MhProxyDocument d; std::string error; assert(d.loadFromFile(proxyPath.string(),&error));
  assert(d.name()=="Female Test Garment"&&d.uuid()=="abc-123");
  assert(d.author()=="Jane Doe"&&d.license()=="CC-BY 4.0");
@@ -26,7 +26,7 @@ int main(){
  assert(d.xScale().minimumVertex==10&&d.zScale().factor==0.9f&&d.zDepth()==42);
  assert(std::filesystem::exists(makeskin::MhProxyDocument::resolveReferencePath(proxyPath.string(),d.objFile())));
  assert(std::filesystem::exists(makeskin::MhProxyDocument::resolveReferencePath(proxyPath.string(),d.materialFile())));
- {std::ofstream p(root/"bad.mhclo");p<<"obj_file body.obj\\nverts 0\\n1 2\\n";}
+ {std::ofstream p(root/"bad.mhclo");p<<"obj_file body.obj\nverts 0\n1 2\n";}
  assert(!d.loadFromFile((root/"bad.mhclo").string(),&error)&&!error.empty());
- std::filesystem::remove_all(root); std::cout<<"MHCLO tests passed\\n"; return 0;
+ std::filesystem::remove_all(root); std::cout<<"MHCLO tests passed\n"; return 0;
 }
