@@ -1,6 +1,8 @@
 #include "uv/UVFeatureMappingProfile.h"
+#include "headtexture/FacePatchComposer.h"
 #include <QCoreApplication>
 #include <QJsonObject>
+#include <QImage>
 #include <cassert>
 #include <cmath>
 using namespace makeskin::uv;
@@ -23,5 +25,14 @@ int main(int argc,char **argv) {
  QJsonObject bad=p.toJson(); bad.insert("schemaVersion",99); assert(!UVFeatureMappingProfile::fromJson(bad,&restored));
  UVFeatureMapping outside=eye; outside.featureId="outside"; outside.offsetX=.9;
  assert(p.add(outside)); assert(p.destinationRect("outside").isEmpty());
+ QImage base(1000,1000,QImage::Format_ARGB32); base.fill(Qt::blue);
+ QImage photo(1000,1000,QImage::Format_ARGB32); photo.fill(Qt::red);
+ makeskin::headtexture::ComposeSettings composeSettings; composeSettings.featherFraction=0.0;
+ composeSettings.preserveAspectRatio=false;
+ const auto eyePatch=makeskin::headtexture::FacePatchComposer::compose(
+     base,photo,p.mapping("left-eye").photoSourceRect,er,composeSettings);
+ assert(eyePatch.ok); assert(eyePatch.destinationPixels.width()==102);
+ assert(eyePatch.destinationPixels.height()==66);
+ assert(eyePatch.image.pixelColor(eyePatch.destinationPixels.center())==QColor(Qt::red));
  return 0;
 }
