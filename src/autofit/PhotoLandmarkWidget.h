@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QMap>
+#include <QGraphicsView>
 #include <QList>
 #include <QPointF>
 #include <QPair>
@@ -15,7 +16,6 @@ class QGraphicsPixmapItem;
 class QGraphicsScene;
 class QLabel;
 class QPushButton;
-class QGraphicsView;
 
 namespace makeskin::autofit {
 
