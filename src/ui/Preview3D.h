@@ -33,6 +33,7 @@ public:
     void setMorphChannelWeight(const QString &channelId, float weight);
     QString morphTargetName() const { return m_morphTargetName; }
     QStringList materialSlotNames() const { return m_materialSlotNames; }
+    QStringList importedMaterialTextureNames() const { return m_importedMaterialImages.keys(); }
     bool hasMesh() const { return !m_vertices.isEmpty(); }
 
 public slots:
@@ -76,6 +77,7 @@ private:
     QStringList m_materialSlotNames;
     QImage m_previewImage;
     QHash<QString, QImage> m_materialPreviewImages;
+    QHash<QString, QImage> m_importedMaterialImages;
     QHash<QString, GLuint> m_materialTextures;
     QString m_meshName;
     QString m_meshBaseMesh;
