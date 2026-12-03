@@ -108,6 +108,10 @@ if(BUILD_TESTING)
     target_link_libraries(ObjUvTriangleReaderTests PRIVATE makeskin_uv_core)
     add_test(NAME ObjUvTriangleReaderTests COMMAND ObjUvTriangleReaderTests)
 
+    add_executable(ObjGeometricTriangleReaderTests tests/ObjGeometricTriangleReaderTests.cpp)
+    target_link_libraries(ObjGeometricTriangleReaderTests PRIVATE makeskin_uv_core)
+    add_test(NAME ObjGeometricTriangleReaderTests COMMAND ObjGeometricTriangleReaderTests)
+
     add_executable(HeadBodyAtlasConverterTests tests/HeadBodyAtlasConverterTests.cpp)
     target_link_libraries(HeadBodyAtlasConverterTests PRIVATE makeskin_uv_core)
     add_test(NAME HeadBodyAtlasConverterTests COMMAND HeadBodyAtlasConverterTests)

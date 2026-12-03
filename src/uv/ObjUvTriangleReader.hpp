@@ -1,6 +1,7 @@
 #pragma once
 
 #include "HeadBodyUvPartitioner.hpp"
+#include "HeadBodySeamClipper.hpp"
 
 #include <string>
 #include <vector>
@@ -15,14 +16,20 @@ struct ObjUvReadOptions {
 
 class ObjUvTriangleReader final {
 public:
-    // Reads OBJ text and emits one record per triangulated face. sourceFaceId
-    // is a stable zero-based ID in the emitted triangle stream, not the OBJ
-    // polygon line number. OBJ vertices and UV indices (including negative
-    // relative indices) are resolved before the UV triangle is returned.
+    // Emits UV-only triangles. sourceFaceId is a zero-based ID in the
+    // emitted triangulated stream, not an OBJ polygon line number.
     static bool parse(const std::string& objText,
                       const ObjUvReadOptions& options,
                       std::vector<SourceUvTriangle>& output,
                       std::string* error = nullptr);
+
+    // Emits position + source-atlas-UV triangles directly consumable by
+    // HeadBodySeamClipper. IDs use the same emitted-triangle ordering as parse().
+    // Textured v/vt and v/vt/vn corners are supported; UVs are mandatory.
+    static bool parseGeometric(const std::string& objText,
+                               const ObjUvReadOptions& options,
+                               std::vector<GeometricUvTriangle>& output,
+                               std::string* error = nullptr);
 };
 
 } // namespace makeskin::uv

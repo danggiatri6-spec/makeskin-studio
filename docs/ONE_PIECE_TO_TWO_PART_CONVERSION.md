@@ -101,3 +101,12 @@ This is geometry-level clipping only. It is not yet wired to OBJ vertex/UV parsi
 
 - Do not split by a guessed Y coordinate or by OBJ group labels alone.
 - Do not claim SL, DAZ, VRM, morph, rig, or animation compatibility merely because the mesh and textures were split. Those require their own topology and skeleton mapping validation.
+
+
+### Geometric OBJ reader adapter (2026-12-03)
+
+`ObjUvTriangleReader::parseGeometric` now reads OBJ vertex positions (`v`) and texture coordinates (`vt`) together, resolving positive and negative relative indices and preserving each triangulated corner's XYZ and source-atlas UV. It accepts textured `v/vt` and `v/vt/vn` face-corner forms, fan-triangulates polygons, honors the explicit group filter, and emits IDs in the same deterministic emitted-triangle ordering used by the UV-only reader. Faces without UV coordinates (including `v//vn`) fail explicitly rather than fabricating texture coordinates.
+
+The emitted `GeometricUvTriangle` records can be passed directly to `HeadBodySeamClipper::clip`; a new integration test covers group filtering, negative indices, quad triangulation, XYZ/UV preservation, and successful seam clipping, plus missing-UV and invalid-index failures.
+
+This adapter completes the OBJ XYZ+UV input connection to the clipping primitive for textured polygons. It does not yet parse normals into the clipping record, preserve original OBJ polygon IDs, establish the anatomically reviewed seam coordinate/direction, or connect clipped geometry to the atlas converter, material ranges, Preview3D, or export. The hm08 seam remains a diagnostic candidate pending visual and morph validation.
