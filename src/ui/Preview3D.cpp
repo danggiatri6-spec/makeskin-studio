@@ -1,5 +1,6 @@
 #include "Preview3D.h"
 #include "material/MorphTargetDocument.h"
+#include "material/MhProxyDocument.h"
 #include "material/MtlDocument.h"
 
 #include <QFile>
