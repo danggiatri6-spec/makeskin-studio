@@ -48,9 +48,16 @@ int main() {
     TwoPartExportResult clippedTextures;
     REQUIRE(HeadBodyAtlasConverter::convertClipped(clipped, atlas, config.exportTextures, clippedTextures, &error));
     REQUIRE(clippedTextures.headImage.isValid() && clippedTextures.bodyImage.isValid());
-    const std::size_t clippedCenter = (16u * 32u + 16u) * 4u;
-    REQUIRE(clippedTextures.headImage.rgba[clippedCenter + 1] <
-           clippedTextures.bodyImage.rgba[clippedCenter + 1]);
+    // Mesh UVs remain in the original atlas coordinate system. Verify each
+    // output is painted at its source-UV location, not normalized to a new bbox.
+    const std::size_t headSample = (9u * 32u + 16u) * 4u;  // source v ~= 0.71
+    const std::size_t bodySample = (22u * 32u + 16u) * 4u; // source v ~= 0.29
+    REQUIRE(clippedTextures.headImage.rgba[headSample + 3] > 0);
+    REQUIRE(clippedTextures.bodyImage.rgba[bodySample + 3] > 0);
+    REQUIRE(clippedTextures.bodyImage.rgba[headSample + 3] == 0);
+    REQUIRE(clippedTextures.headImage.rgba[bodySample + 3] == 0);
+    REQUIRE(clippedTextures.headImage.rgba[headSample + 1] <
+           clippedTextures.bodyImage.rgba[bodySample + 1]);
 
     owners.pop_back();
     REQUIRE(!HeadBodyAtlasConverter::convert(obj,atlas,owners,config,result,&error));
