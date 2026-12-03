@@ -26,6 +26,7 @@ public:
     ~Preview3D() override;
 
     bool loadObjMesh(const QString &path, QString *error = nullptr);
+    int renderedTriangleCount() const { return m_indices.size() / 3; }
     // Computes proxy component positions against the currently morphed basemesh.
     // This is CPU fitting only; it does not yet add the component to the GL scene.
     bool fitProxyComponent(const QString &proxyPath,

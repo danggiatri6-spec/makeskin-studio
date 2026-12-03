@@ -576,16 +576,16 @@ void MainWindow::chooseAvatarGender()
     heading->setAlignment(Qt::AlignCenter);
     layout->addWidget(heading);
     auto *description = new QLabel(
-        tr("Choose the body profile and the standard anatomy included in every base avatar."),
+        tr("Choose the body profile. Required mouth components and optional add-ons are tracked in the avatar profile; separate component meshes are assembled in a later stage."),
         &dialog);
     description->setWordWrap(true);
     description->setAlignment(Qt::AlignCenter);
     layout->addWidget(description);
 
-    auto *standardGroup = new QGroupBox(tr("Standard components — always included"), &dialog);
+    auto *standardGroup = new QGroupBox(tr("Required for a complete avatar — assembly pending"), &dialog);
     auto *standardLayout = new QVBoxLayout(standardGroup);
     const QStringList standardComponents = {
-        tr("Teeth"), tr("Tongue"), tr("Genital anatomy")
+        tr("Teeth"), tr("Tongue")
     };
     for (const QString &component : standardComponents) {
         auto *check = new QCheckBox(component, standardGroup);
@@ -602,20 +602,22 @@ void MainWindow::chooseAvatarGender()
         {tr("Hair"), QStringLiteral("hair")},
         {tr("Eyebrows"), QStringLiteral("eyebrows")},
         {tr("Eyelashes"), QStringLiteral("eyelashes")},
-        {tr("Clothing"), QStringLiteral("clothing")},
-        {tr("Accessories"), QStringLiteral("accessories")}
+        {tr("Clothing (skirt / tights)"), QStringLiteral("clothing")},
+        {tr("Accessories"), QStringLiteral("accessories")},
+        {tr("Genital anatomy — all types"), QStringLiteral("genital")}
     };
     QHash<QString, QCheckBox *> optionalChecks;
     const QSettings settings;
+    const bool legacyProfile = settings.value(QStringLiteral("avatar/components/profileVersion"), 0).toInt() < 2;
     for (const auto &component : optionalComponents) {
         auto *check = new QCheckBox(component.first, optionalGroup);
-        check->setChecked(settings.value(
+        check->setChecked(!legacyProfile && settings.value(
             QStringLiteral("avatar/components/") + component.second, false).toBool());
         optionalLayout->addWidget(check);
         optionalChecks.insert(component.second, check);
     }
     auto *optionalNote = new QLabel(
-        tr("Optional assets are selected for this profile. They become visible in the avatar when compatible asset fitting and assembly are available."),
+        tr("Selections are saved to the avatar profile. Separate proxy meshes require fitting and multi-part assembly before they can appear in the 3D preview. Genital anatomy is always optional."),
         optionalGroup);
     optionalNote->setWordWrap(true);
     optionalLayout->addWidget(optionalNote);
@@ -648,6 +650,7 @@ void MainWindow::chooseAvatarGender()
     for (auto it = optionalChecks.cbegin(); it != optionalChecks.cend(); ++it)
         profileSettings.setValue(QStringLiteral("avatar/components/") + it.key(),
                                  it.value()->isChecked());
+    profileSettings.setValue(QStringLiteral("avatar/components/profileVersion"), 2);
 
     QString error;
     if (!loadGenderAvatar(selectedGender, &error)) {
