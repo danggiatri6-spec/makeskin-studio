@@ -1,6 +1,7 @@
 #include "uv/UVFeatureMappingProfile.h"
 #include "headtexture/FacePatchComposer.h"
 #include <QCoreApplication>
+#include <QColor>
 #include <QJsonObject>
 #include <QImage>
 #include <cassert>
