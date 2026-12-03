@@ -37,6 +37,8 @@ QString categoryFor(const QString &relativePath, const QString &suffix, QString 
 
     if (suffix == "mhmat") {
         if (has({"skin"})) { *kind = "skin_material"; return QObject::tr("Skin Materials"); }
+        if (has({"eyebrow"})) { *kind = "eyebrow_material"; return QObject::tr("Eyebrow Materials"); }
+        if (has({"eyelash"})) { *kind = "eyelash_material"; return QObject::tr("Eyelash Materials"); }
         if (has({"eye"})) { *kind = "eye_material"; return QObject::tr("Eye Materials"); }
         if (has({"hair"})) { *kind = "hair_material"; return QObject::tr("Hair Materials"); }
         if (has({"cloth", "dress", "shirt", "trouser", "shoe"})) {
@@ -77,10 +79,10 @@ QString categoryFor(const QString &relativePath, const QString &suffix, QString 
     if (suffix == "png" || suffix == "jpg" || suffix == "jpeg" ||
         suffix == "bmp" || suffix == "tif" || suffix == "tiff") {
         if (has({"skin"})) { *kind = "skin_texture"; return QObject::tr("Skin Textures"); }
-        if (has({"eye"})) { *kind = "eye_texture"; return QObject::tr("Eye Textures"); }
-        if (has({"hair"})) { *kind = "hair_texture"; return QObject::tr("Hair Textures"); }
         if (has({"eyebrow"})) { *kind = "eyebrow_texture"; return QObject::tr("Eyebrow Textures"); }
         if (has({"eyelash"})) { *kind = "eyelash_texture"; return QObject::tr("Eyelash Textures"); }
+        if (has({"eye"})) { *kind = "eye_texture"; return QObject::tr("Eye Textures"); }
+        if (has({"hair"})) { *kind = "hair_texture"; return QObject::tr("Hair Textures"); }
         if (has({"teeth"})) { *kind = "teeth_texture"; return QObject::tr("Teeth Textures"); }
         if (has({"cloth", "dress", "shirt", "trouser", "shoe"})) {
             *kind = "clothing_texture"; return QObject::tr("Clothing Textures");
