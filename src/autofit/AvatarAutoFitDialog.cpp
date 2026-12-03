@@ -1,6 +1,7 @@
 #include "AvatarAutoFitDialog.h"
 
 #include "PhotoLandmarkWidget.h"
+#include "FaceLandmarkMeasurements.h"
 #include "PhotoMeasurement.h"
 
 #include <QCheckBox>
@@ -13,6 +14,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
+#include <QStringList>
 #include <QMessageBox>
 #include <QSaveFile>
 #include <QTabWidget>
@@ -178,7 +180,7 @@ AvatarAutoFitDialog::AvatarAutoFitDialog(QWidget *parent)
         {"eye_left_inner", tr("Left inner eye corner")}, {"eye_left_outer", tr("Left outer eye corner")},
         {"eye_right_inner", tr("Right inner eye corner")}, {"eye_right_outer", tr("Right outer eye corner")},
         {"nose_wing_left", tr("Left nose wing")}, {"nose_wing_right", tr("Right nose wing")},
-        {"nose_tip", tr("Nose tip")},
+        {"nose_tip", tr("Nose tip")}, {"nose_base", tr("Nose base / philtrum start")},
         {"mouth_left", tr("Left mouth corner")}, {"mouth_right", tr("Right mouth corner")},
         {"upper_lip", tr("Upper lip")}, {"lower_lip", tr("Lower lip")},
         {"jaw_left", tr("Left jaw corner")}, {"jaw_right", tr("Right jaw corner")}
@@ -190,6 +192,12 @@ AvatarAutoFitDialog::AvatarAutoFitDialog(QWidget *parent)
         {"lower_lip", tr("Lower lip")}, {"chin", tr("Chin")},
         {"ear_reference", tr("Ear reference")}
     });
+
+    m_faceMetrics = new QLabel(
+        tr("Face proportions will appear after the required front-face points are marked."), this);
+    m_faceMetrics->setWordWrap(true);
+    connect(m_frontFace, &makeskin::autofit::PhotoLandmarkWidget::landmarksChanged,
+            this, &AvatarAutoFitDialog::updateFaceMeasurements);
 
     m_tabs->addTab(m_frontBody, tr("Front body"));
     m_tabs->addTab(m_sideBody, tr("Side body"));
@@ -214,10 +222,46 @@ AvatarAutoFitDialog::AvatarAutoFitDialog(QWidget *parent)
     auto *layout = new QVBoxLayout(this);
     layout->addWidget(measurements);
     layout->addWidget(m_tabs, 1);
+    layout->addWidget(m_faceMetrics);
     layout->addWidget(m_includePhotoPaths);
     layout->addWidget(m_status);
     layout->addWidget(buttons);
     setLayout(layout);
+}
+
+
+void AvatarAutoFitDialog::updateFaceMeasurements()
+{
+    const auto metrics = makeskin::autofit::FaceLandmarkMeasurements::fromFrontPhoto(
+        m_frontFace->normalizedLandmarks(), m_frontFace->imagePixelSize());
+    if (metrics.isEmpty()) {
+        m_faceMetrics->setText(tr("Mark the forehead, chin and cheek/eye/nose/mouth points to calculate face proportions."));
+        return;
+    }
+
+    const QList<QPair<QString, QString>> labels{
+        {"face_width_over_height", tr("Face width / height")},
+        {"forehead_height_over_face_height", tr("Forehead height / face height")},
+        {"eye_spacing_over_face_width", tr("Eye spacing / face width")},
+        {"eye_width_over_face_height", tr("Eye width / face height")},
+        {"eye_corner_tilt_degrees", tr("Average eye-corner tilt")},
+        {"nose_width_over_face_height", tr("Nose width / face height")},
+        {"mouth_width_over_face_height", tr("Mouth width / face height")},
+        {"lip_thickness_over_face_height", tr("Lip thickness / face height")},
+        {"philtrum_length_over_face_height", tr("Philtrum length / face height")},
+        {"jaw_width_over_face_width", tr("Jaw width / face width")}
+    };
+    QStringList lines{tr("Measured front-face proportions (reference only):")};
+    for (const auto &entry : labels) {
+        if (!metrics.contains(entry.first))
+            continue;
+        const double value = metrics.value(entry.first);
+        if (entry.first == "eye_corner_tilt_degrees")
+            lines.append(QString("%1: %2°").arg(entry.second).arg(value, 0, 'f', 1));
+        else
+            lines.append(QString("%1: %2%").arg(entry.second).arg(value * 100.0, 0, 'f', 1));
+    }
+    m_faceMetrics->setText(lines.join("\n"));
 }
 
 void AvatarAutoFitDialog::saveMeasurementProfile()
@@ -236,6 +280,7 @@ void AvatarAutoFitDialog::saveMeasurementProfile()
 
     QJsonObject root;
     root.insert("schemaVersion", 1);
+    root.insert("faceMeasurementUnits", "dimensionless-ratios-and-degrees");
     root.insert("mode", "offline-manual-landmarks");
     root.insert("heightCm", m_heightCm->value());
     root.insert("weightKg", m_weightKg->value());
