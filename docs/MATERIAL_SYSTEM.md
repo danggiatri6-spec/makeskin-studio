@@ -64,3 +64,12 @@ Preview3D now follows one OBJ `mtllib` reference, parses its MTL materials, extr
 The standalone `MtlDocument` reader is part of the application build and is covered by `MtlDocumentTests`. It recognizes `newmtl` blocks, preserves original property keys and raw values, supports case-insensitive lookup, extracts filenames from common map options (`-bm`, `-clamp`, `-o`, `-s`, `-t`, `-mm`, and related options), handles quoted paths and paths containing spaces, and resolves relative references against the MTL directory.
 
 Preview3D currently follows a single `mtllib` declaration, loads each material's diffuse `map_Kd` image, and binds it to the corresponding OBJ `usemtl` range. Explicit Head/Body editor composites override the imported diffuse images. Multiple MTL libraries and automatic semantic Head/Body identification are not yet implemented. Normal, bump, specular, roughness, and AO properties are parsed and retained but are not yet rendered.
+
+
+## MakeHuman avatar material profile suggestions
+
+The native `AvatarMaterialProfile` module combines proxy metadata, parsed MHMAT fields, and OBJ `usemtl` slot names into a reusable in-memory profile summary. It extracts the profile/proxy name, base-mesh identifier, material name, diffuse texture reference, and normal texture reference. Slot-name heuristics can suggest Eyes, Teeth, Hair, Clothing, Head, or Body roles.
+
+Only explicit Head/Body keywords receive a high-confidence suggestion that the UI may apply to the corresponding split target selector. Generic names such as `material_0` and `material_1` are deliberately left unmapped; no role is inferred from material order. A generic MHMAT skin material identifies the material as Skin but is not sufficient evidence to assign a separate Head or Body slot.
+
+This is a conservative first-pass heuristic, not semantic mesh analysis. It does not inspect UV islands, vertex regions, texture pixels, or topology to determine which faces belong to the head or body. It also does not yet serialize a persistent Avatar Profile file; persistence and richer user-editable role assignments remain future work.
