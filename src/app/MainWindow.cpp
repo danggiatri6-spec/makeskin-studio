@@ -12,6 +12,7 @@
 #include "uv/UVGuideGenerator.h"
 
 #include <QAction>
+#include <QKeySequence>
 #include <QActionGroup>
 #include <QDialog>
 #include <QDockWidget>
