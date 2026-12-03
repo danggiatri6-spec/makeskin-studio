@@ -513,6 +513,13 @@ void MainWindow::loadBundledDefaultAvatar()
     }
     QString error;
     if (m_preview3D->loadObjMesh(mesh, &error)) {
+        m_morphWeight->setEnabled(false);
+        m_chestWeight->setEnabled(false);
+        m_backWeight->setEnabled(false);
+        m_morphWeight->setValue(50);
+        m_chestWeight->setValue(50);
+        m_backWeight->setValue(50);
+        m_morphTargetLabel->setText(tr("No muscle preset loaded"));
         refreshMaterialSlotSelectors();
         updatePreviewMaterialTextures();
         statusBar()->showMessage(tr("Default full-body avatar restored."), 5000);
