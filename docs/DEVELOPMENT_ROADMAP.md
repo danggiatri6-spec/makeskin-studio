@@ -166,3 +166,10 @@ The 3D preview keeps an undeformed vertex buffer and applies the selected target
 - Face controls are enabled only for the official hm08 base-mesh declaration and 19,158 source positions, and each target must declare hm08 with all referenced vertex indices in range.
 - Remaining validation: Windows CI build/tests for this milestone, visual verification against the official hm08 base OBJ, and a test matrix for each slider at 0/50/100.
 - Follow-up work: face preset save/load, face-parameter undo/redo, optional left/right asymmetry, and independent custom TARGET authoring. These are not part of the current milestone.
+
+
+### Face editor usability follow-up
+
+- Added a one-click **Reset All Face Controls** action. It returns all loaded face channels to the neutral midpoint (50), including when a slider was already visually at 50.
+- The reset action remains disabled until at least one face TARGET group passes compatibility loading, and is disabled again when no compatible mesh is loaded.
+- Reset control label, tooltip and confirmation status are translated in Simplified Chinese, Japanese, Korean, German and French.
