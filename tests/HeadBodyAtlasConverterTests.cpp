@@ -27,9 +27,9 @@ int main() {
     config.exportTextures.dilationPixels=1;
     HeadBodyConversionResult result; std::string error;
     REQUIRE(HeadBodyAtlasConverter::convert(obj,atlas,owners,config,result,&error));
-    assert(result.uvPartition.headTriangleCount==1);
-    assert(result.uvPartition.bodyTriangleCount==1);
-    assert(result.textures.headImage.isValid() && result.textures.bodyImage.isValid());
+    REQUIRE(result.uvPartition.headTriangleCount==1);
+    REQUIRE(result.uvPartition.bodyTriangleCount==1);
+    REQUIRE(result.textures.headImage.isValid() && result.textures.bodyImage.isValid());
 
     // The geometry-driven path uses clipped triangle ownership and interpolated atlas UVs.
     // A vertical color gradient makes incorrect source-UV sampling visible in each output.
@@ -46,14 +46,14 @@ int main() {
     body.atlasUv[2] = {0.50f, 0.40f};
     clipped.triangles = {head, body};
     TwoPartExportResult clippedTextures;
-    assert(HeadBodyAtlasConverter::convertClipped(clipped, atlas, config, clippedTextures, &error));
-    assert(clippedTextures.headImage.isValid() && clippedTextures.bodyImage.isValid());
+    REQUIRE(HeadBodyAtlasConverter::convertClipped(clipped, atlas, config, clippedTextures, &error));
+    REQUIRE(clippedTextures.headImage.isValid() && clippedTextures.bodyImage.isValid());
     const std::size_t clippedCenter = (16u * 32u + 16u) * 4u;
-    assert(clippedTextures.headImage.rgba[clippedCenter + 1] <
+    REQUIRE(clippedTextures.headImage.rgba[clippedCenter + 1] <
            clippedTextures.bodyImage.rgba[clippedCenter + 1]);
 
     owners.pop_back();
-    assert(!HeadBodyAtlasConverter::convert(obj,atlas,owners,config,result,&error));
-    assert(error.find("partition")!=std::string::npos);
+    REQUIRE(!HeadBodyAtlasConverter::convert(obj,atlas,owners,config,result,&error));
+    REQUIRE(error.find("partition")!=std::string::npos);
     std::cout << "HeadBodyAtlasConverterTests passed\n";
 }
