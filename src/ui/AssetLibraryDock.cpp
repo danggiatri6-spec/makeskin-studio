@@ -244,16 +244,18 @@ void AssetLibraryDock::scanAssets()
                     if (!proxy.author().empty()) record.author = QString::fromStdString(proxy.author());
                     if (!proxy.license().empty()) record.licenseId = QString::fromStdString(proxy.license());
                     if (!proxy.baseMesh().empty()) record.meshProfileId = QString::fromStdString(proxy.baseMesh());
-                    const QStringList refs = {
-                        QString::fromStdString(proxy.objFile()),
-                        QString::fromStdString(proxy.materialFile()),
-                        QString::fromStdString(proxy.vertexBoneWeightsFile())
+                    const QList<QPair<QString, QString>> refs = {
+                        {QString::fromStdString(proxy.objFile()), ".obj"},
+                        {QString::fromStdString(proxy.materialFile()), ".mhmat"},
+                        {QString::fromStdString(proxy.vertexBoneWeightsFile()), ""}
                     };
-                    for (const QString &reference : refs) {
+                    for (const auto &dependency : refs) {
+                        const QString &reference = dependency.first;
                         if (reference.isEmpty()) continue;
                         const QString resolved = QString::fromStdString(
                             makeskin::MhProxyDocument::resolveReferencePath(path.toStdString(),
-                                                                             reference.toStdString()));
+                                                                             reference.toStdString(),
+                                                                             dependency.second.toStdString()));
                         record.dependencies.append(resolved);
                         if (!QFileInfo::exists(resolved))
                             record.parserDiagnostics.append(tr("Missing MHCLO dependency: %1").arg(reference));
