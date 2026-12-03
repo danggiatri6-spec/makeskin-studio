@@ -29,7 +29,7 @@ std::vector<std::string> split(const std::string& line)
 }
 bool integer(const std::string& s, int* out)
 {
-    try { std::size_t n=0; int v=std::stoi(s,&n); if(n!=s.size()||v<0)return false; *out=v; return true; }
+    try { std::size_t n=0; int v=std::stoi(s,&n); if(n!=s.size())return false; *out=v; return true; }
     catch (...) { return false; }
 }
 bool real(const std::string& s, float* out)
@@ -92,14 +92,14 @@ bool MhProxyDocument::loadFromFile(const std::string& path, std::string* error)
         if (section==Section::Verts) {
             if (words.size()==1) {
                 int index=-1;
-                if (!integer(words[0],&index)) { section=Section::None; continue; }
+                if (!integer(words[0],&index) || index < 0) { section=Section::None; continue; }
                 MhProxyVertexMapping mapping; mapping.exactMatch=true; mapping.exactVertex=index;
                 m_vertexMappings.push_back(mapping); continue;
             }
             if (words.size()>=9) {
                 MhProxyVertexMapping mapping;
                 bool valid=true;
-                for(int i=0;i<3;++i) valid = integer(words[static_cast<std::size_t>(i)],&mapping.baseVertices[static_cast<std::size_t>(i)]) && valid;
+                for(int i=0;i<3;++i) valid = integer(words[static_cast<std::size_t>(i)],&mapping.baseVertices[static_cast<std::size_t>(i)]) && mapping.baseVertices[static_cast<std::size_t>(i)] >= 0 && valid;
                 for(int i=0;i<3;++i) valid = real(words[static_cast<std::size_t>(i+3)],&mapping.weights[static_cast<std::size_t>(i)]) && valid;
                 for(int i=0;i<3;++i) valid = real(words[static_cast<std::size_t>(i+6)],&mapping.offset[static_cast<std::size_t>(i)]) && valid;
                 const float sum=mapping.weights[0]+mapping.weights[1]+mapping.weights[2];
@@ -117,11 +117,11 @@ bool MhProxyDocument::loadFromFile(const std::string& path, std::string* error)
             std::size_t i=0;
             while(i<words.size()) {
                 int first=-1;
-                if(!integer(words[i],&first)) { section=Section::None; break; }
+                if(!integer(words[i],&first) || first < 0) { section=Section::None; break; }
                 ++i;
                 int last=first;
                 if(i<words.size() && words[i]=="-") {
-                    if(i+1>=words.size() || !integer(words[i+1],&last) || last<first) {
+                    if(i+1>=words.size() || !integer(words[i+1],&last) || last<first || last<0) {
                         if(error)*error="Invalid delete_verts range at line "+std::to_string(lineNo)+".";
                         return false;
                     }
@@ -136,7 +136,7 @@ bool MhProxyDocument::loadFromFile(const std::string& path, std::string* error)
         if(key=="verts") {
             if(words.size()<2) { if(error)*error="verts section requires its start index at line "+std::to_string(lineNo)+"."; return false; }
             int start=0;
-            if(!integer(words[1],&start)) { if(error)*error="Invalid verts start index at line "+std::to_string(lineNo)+"."; return false; }
+            if(!integer(words[1],&start) || start < 0) { if(error)*error="Invalid verts start index at line "+std::to_string(lineNo)+"."; return false; }
             section=Section::Verts; continue;
         }
         if(key=="delete_verts") { section=Section::DeleteVerts; continue; }
@@ -157,7 +157,7 @@ bool MhProxyDocument::loadFromFile(const std::string& path, std::string* error)
         else if(key=="x_scale" || key=="y_scale" || key=="z_scale") {
             if(words.size()<4) { if(error)*error="Invalid scale reference at line "+std::to_string(lineNo)+"."; return false; }
             MhProxyScaleReference scale;
-            if(!integer(words[1],&scale.minimumVertex)||!integer(words[2],&scale.maximumVertex)||
+            if(!integer(words[1],&scale.minimumVertex)||scale.minimumVertex<0||!integer(words[2],&scale.maximumVertex)||scale.maximumVertex<0||
                !real(words[3],&scale.factor)||scale.maximumVertex<scale.minimumVertex) {
                 if(error)*error="Invalid scale reference at line "+std::to_string(lineNo)+"."; return false;
             }
