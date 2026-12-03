@@ -1231,6 +1231,26 @@ void MainWindow::generateSeamCandidateProfile()
     QString overlayError;
     const bool overlayShown = m_preview3D->setSeamCandidateOverlay(objPath, overlayPoints, &overlayError);
     if (overlayShown) {
+        QObject::disconnect(m_seamEditSaveConnection);
+        m_seamEditSaveConnection = connect(
+            m_preview3D, &Preview3D::seamCandidatePointsCommitted,
+            this, [this, candidate, savePath](const QVector<QVector3D> &editedPoints) mutable {
+                candidate.seamLoop.clear();
+                candidate.seamLoop.reserve(static_cast<std::size_t>(editedPoints.size()));
+                for (const QVector3D &point : editedPoints)
+                    candidate.seamLoop.push_back({double(point.x()), double(point.y()), double(point.z())});
+                QString persistError;
+                if (!makeskin::app::HeadBodySeamProfileJsonStore::saveFile(
+                        savePath, candidate, &persistError)) {
+                    statusBar()->showMessage(
+                        tr("Edited seam points are in memory but could not be saved: %1").arg(persistError),
+                        9000);
+                } else {
+                    statusBar()->showMessage(
+                        tr("Seam Candidate control points saved: %1").arg(QFileInfo(savePath).fileName()),
+                        5000);
+                }
+            });
         QMessageBox::information(this, tr("Candidate Profile Saved"),
                                  summary + tr("\n\nThe unapproved contour is now drawn in red on the matching 3D preview."));
     } else {
