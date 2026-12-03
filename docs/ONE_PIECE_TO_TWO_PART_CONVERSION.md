@@ -194,3 +194,12 @@ The geometric seam clipper now has a separate `HeadBodySeamBoundaryMatcher` diag
 A synthetic clipping test verifies that a triangle split by the plane produces one matching boundary edge on each side. A negative test deliberately moves one Body-side seam endpoint and verifies that the mismatch is rejected.
 
 This is the first explicit automated check that the two clipped regions expose coincident seam boundaries. It is **not yet a complete watertightness or no-visible-gap guarantee**: it does not weld output vertex indices, generate seam caps, validate normals, test the full hm08 mesh, use a reviewed anatomical contour to define a non-planar cut, or validate morph extremes. The existing clipper still partitions by a plane; the ordered Candidate seam loop is not yet used to constrain the cut surface. The matcher must pass on real source assets before any no-gap claim is made.
+
+
+### Ordered profile contour versus clipped boundary verification (2026-12-03)
+
+The seam boundary matcher now has an additional diagnostic that compares the clipped Head and Body boundary edge sets against the profile's ordered, implicitly closed seam contour. It rejects contours with fewer than three points, non-finite or off-plane points, zero-length/duplicate edges, and reports contour edges missing from either clipped region. The check requires the complete Head and Body seam boundary edge sets to equal the profile contour edge set, not merely to overlap.
+
+A synthetic tetrahedron sliced by a plane provides a closed three-edge contour fixture. The exact contour must match on both sides; moving one contour point within the seam plane must fail the comparison.
+
+This closes an important verification gap: a pair of mutually matching Head/Body boundaries is not sufficient if they do not match the saved Candidate contour. The operation remains diagnostic only. The current clipper still creates a planar half-space cut; this check verifies that the resulting planar boundary equals the saved contour, but it does not yet create arbitrary non-planar cuts, weld shared indexed vertices, cap the open seam, validate normals, or prove a watertight assembled mesh.
