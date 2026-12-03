@@ -166,6 +166,7 @@ bool HeadBodySeamBoundaryMatcher::analyzeAgainstContour(
     };
     if (orderedContour.size() < 3)
         return fail("The ordered seam contour requires at least three points.");
+
     SeamBoundaryMatchReport paired;
     std::string localError;
     const bool pairedValid = analyze(clipped, axis, coordinate, tolerance, paired, &localError);
@@ -173,7 +174,9 @@ bool HeadBodySeamBoundaryMatcher::analyzeAgainstContour(
     if (!collect(clipped, SkinRegion::Head, axis, coordinate, tolerance, head, &localError) ||
         !collect(clipped, SkinRegion::Body, axis, coordinate, tolerance, body, &localError))
         return fail(localError);
-    EdgeMap contour;
+
+    std::vector<std::pair<SeamVec3, SeamVec3>> segments;
+    segments.reserve(orderedContour.size());
     for (std::size_t i = 0; i < orderedContour.size(); ++i) {
         const SeamVec3& a = orderedContour[i];
         const SeamVec3& b = orderedContour[(i + 1) % orderedContour.size()];
@@ -188,28 +191,93 @@ bool HeadBodySeamBoundaryMatcher::analyzeAgainstContour(
             return fail("Seam contour coordinate scale exceeds the supported quantization range.");
         if (ka == kb)
             return fail("The ordered seam contour contains a zero-length edge at the configured tolerance.");
-        if (!contour.emplace(edgeKey(ka, kb), EdgeUse{1, a, b}).second)
-            return fail("The ordered seam contour contains a duplicate edge.");
+        segments.emplace_back(a, b);
     }
+
+    // A profile segment may be represented by several shorter clipped edges
+    // (for example, after polygon triangulation). Compare geometric coverage,
+    // not quantized edge-key equality.
+    const auto coverage = [&](const EdgeMap& boundary, std::size_t& missing,
+                              bool& everyBoundaryEdgeOnContour) {
+        missing = 0;
+        everyBoundaryEdgeOnContour = true;
+        std::map<EdgeKey, bool> assigned;
+        for (const auto& edge : boundary) assigned.emplace(edge.first, false);
+
+        for (const auto& segment : segments) {
+            const SeamVec3& a = segment.first;
+            const SeamVec3& b = segment.second;
+            const double dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+            const double lengthSquared = dx*dx + dy*dy + dz*dz;
+            const double length = std::sqrt(lengthSquared);
+            if (!std::isfinite(length) || length <= tolerance) {
+                ++missing;
+                continue;
+            }
+            const auto parameter = [&](const SeamVec3& p) {
+                return ((p.x-a.x)*dx + (p.y-a.y)*dy + (p.z-a.z)*dz) / lengthSquared;
+            };
+            const auto distanceToSegment = [&](const SeamVec3& p) {
+                const double t = std::max(0.0, std::min(1.0, parameter(p)));
+                const SeamVec3 closest{a.x+t*dx, a.y+t*dy, a.z+t*dz};
+                return distance(p, closest);
+            };
+
+            std::vector<std::pair<double, double>> intervals;
+            for (const auto& edge : boundary) {
+                const SeamVec3& p = edge.second.first;
+                const SeamVec3& q = edge.second.second;
+                if (distanceToSegment(p) > tolerance || distanceToSegment(q) > tolerance)
+                    continue;
+                double t0 = parameter(p), t1 = parameter(q);
+                if (t1 < t0) std::swap(t0, t1);
+                const double lo = std::max(0.0, t0);
+                const double hi = std::min(1.0, t1);
+                if (hi <= lo) continue;
+                intervals.emplace_back(lo, hi);
+                assigned[edge.first] = true;
+            }
+            std::sort(intervals.begin(), intervals.end());
+            const double parameterTolerance = tolerance / length;
+            double coveredUntil = 0.0;
+            bool complete = !intervals.empty();
+            for (const auto& interval : intervals) {
+                if (interval.first > coveredUntil + parameterTolerance) {
+                    complete = false;
+                    break;
+                }
+                if (interval.first < coveredUntil - parameterTolerance) {
+                    complete = false;
+                    break; // overlapping boundary segments are not a clean seam
+                }
+                coveredUntil = std::max(coveredUntil, interval.second);
+            }
+            if (coveredUntil < 1.0 - parameterTolerance) complete = false;
+            if (!complete) ++missing;
+        }
+        for (const auto& item : assigned)
+            if (!item.second) everyBoundaryEdgeOnContour = false;
+    };
+
     SeamBoundaryMatchReport report = paired;
-    report.contourEdgeCount = contour.size();
+    report.contourEdgeCount = segments.size();
     report.unmatchedContourEdgeCount = 0;
     report.missingHeadContourEdgeCount = 0;
     report.missingBodyContourEdgeCount = 0;
-    for (const auto& item : contour) {
-        const bool inHead = head.find(item.first) != head.end();
-        const bool inBody = body.find(item.first) != body.end();
-        if (!inHead) ++report.missingHeadContourEdgeCount;
-        if (!inBody) ++report.missingBodyContourEdgeCount;
-        if (!inHead || !inBody) ++report.unmatchedContourEdgeCount;
-    }
+    bool headEdgesOnContour = true, bodyEdgesOnContour = true;
+    coverage(head, report.missingHeadContourEdgeCount, headEdgesOnContour);
+    coverage(body, report.missingBodyContourEdgeCount, bodyEdgesOnContour);
+    report.unmatchedContourEdgeCount =
+        std::max(report.missingHeadContourEdgeCount, report.missingBodyContourEdgeCount);
+
     if (!pairedValid) {
         report.valid = false;
         report.error = localError.empty() ? "Head and Body seam boundaries do not match." : localError;
-    } else if (head.size() != contour.size() || body.size() != contour.size() ||
-               report.unmatchedContourEdgeCount != 0) {
+    } else if (report.missingHeadContourEdgeCount != 0 ||
+               report.missingBodyContourEdgeCount != 0 ||
+               !headEdgesOnContour || !bodyEdgesOnContour) {
         report.valid = false;
-        report.error = "Clipped Head/Body boundary edges do not exactly match the ordered profile contour.";
+        report.error = "Clipped Head/Body boundary segments do not continuously cover the ordered profile contour.";
     } else {
         report.valid = true;
         report.error.clear();
