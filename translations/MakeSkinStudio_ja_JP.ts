@@ -195,7 +195,35 @@
    <source>Fusion settings changed; production fusion is not connected yet.</source>
    <translation>融合設定が変更されました。高度な融合処理はまだ接続されていません。</translation>
   </message>
- </context>
+   <message>
+   <source>Layers (check to show/hide)</source>
+   <translation>レイヤー（チェックで表示／非表示）</translation>
+  </message>
+  <message>
+   <source>UV Guide Layer</source>
+   <translation>UVガイドレイヤー</translation>
+  </message>
+  <message>
+   <source>Load Transparent UV PNG...</source>
+   <translation>透明UV PNGを読み込む…</translation>
+  </message>
+  <message>
+   <source>Load Transparent UV Guide</source>
+   <translation>透明UVガイドを読み込む</translation>
+  </message>
+  <message>
+   <source>Cannot load UV guide</source>
+   <translation>UVガイドを読み込めません</translation>
+  </message>
+  <message>
+   <source>The selected image could not be loaded.</source>
+   <translation>選択した画像を読み込めませんでした。</translation>
+  </message>
+  <message>
+   <source>UV guide loaded as a separate display-only layer.</source>
+   <translation>UVガイドを表示専用の独立レイヤーとして読み込みました。</translation>
+  </message>
+</context>
  <context>
   <name>FusionPanel</name>
   <message>
