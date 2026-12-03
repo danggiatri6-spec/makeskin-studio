@@ -10,6 +10,7 @@ A split workspace with a 2D UV editor on one side and a real-time 3D avatar prev
 
 - Qt 6 desktop application and CMake build.
 - Independent UV guide display layer: load a transparent PNG, toggle visibility with a checkbox, preserve alpha, align it to the active base atlas, and keep it out of the skin composite/export. Visibility is persisted with QSettings; automated composite-isolation test added. Windows CI and manual desktop verification are pending.
+- Per-feature UV mapping editor for left eye, right eye, nose and mouth: independent photo crop, UV destination, X/Y scale, X/Y offset and feather. Applying a mapping updates the active UV composite used by the 3D preview and skin export; feature patches accumulate until a photo-layer edit invalidates the result. JSON profiles are bound to the OBJ SHA-256, default OBJ UV set and active texture target. Coordinates are currently entered numerically; automatic eye mirroring and drag-to-draw are not implemented.
 - Side-by-side 2D UV workspace and OpenGL 3.3 3D OBJ mesh preview.
 - Base UV texture loading and non-destructive photo overlays with move, scale, rotate and opacity controls; a layer manager supports selection, visibility, locking and stack ordering; each photo layer can also use a None/Ellipse alpha mask with adjustable 0–128 px edge feathering. Transforms and visibility are included in the UV composite and live 3D preview.
 - Native C++ MHMAT text parser/writer baseline, preserving comments, entry order, repeated keys and unknown keys.
@@ -24,7 +25,7 @@ A split workspace with a 2D UV editor on one side and a real-time 3D avatar prev
 - PowerShell staging script for the official MakeHuman CC0 system assets, natural female skins and natural male skins.
 - CMake install rule copies staged assets beside the executable.
 
-**Build status:** Windows CI passed for the photo layer manager and the initial ellipse mask/feather implementation (run `46897718773`). The native morph-target parser, CPU deformation and bundled male/female muscularity slider are newly committed; their Windows build and CTest result are pending. Visual validation on a real desktop is still outstanding. The current reference OBJ is marked hm08 and is not yet certified compatible with the selected system proxy metadata. Advanced PBR material maps and production fusion are not implemented. Camera pan and standalone skin PNG export are implemented; automated resource categorization/loading and facial interpenetration diagnostics remain outstanding. MHMAT import currently inspects metadata; it does not yet bind all referenced maps to a live material. Fusion remains a masked alpha-blend baseline.
+**Build status:** Windows CI passed for earlier photo-layer and morph milestones. A newer Windows run (`47038648128`) has completed Qt installation, asset-script validation, MakeHuman asset download and CMake configuration; its build is still in progress and tests have not run. That run started before the final UV feature-composite persistence and test edits, so the latest feature-mapping commits are not yet CI-verified. Visual validation on a real desktop is still outstanding. The current reference OBJ is marked hm08 and is not yet certified compatible with the selected system proxy metadata. Advanced PBR material maps and production fusion are not implemented. Camera pan and standalone skin PNG export are implemented; automated resource categorization/loading and facial interpenetration diagnostics remain outstanding. MHMAT import currently inspects metadata; it does not yet bind all referenced maps to a live material. Fusion remains a masked alpha-blend baseline.
 
 ## Morph targets and body shape editing
 
@@ -62,7 +63,7 @@ Sources:
 
 ## UV guide layer
 
-An independent transparent UV reference overlay is specified in [UV Guide Layer Specification](docs/UV_GUIDE_LAYER_SPEC.md). The planned layer has its own visibility checkbox, stays separate from editable photo layers, and is excluded from both skin texture export paths and the live 3D skin material. The specification is committed; implementation and Windows validation are still pending.
+An independent transparent UV reference overlay is implemented. It has its own visibility checkbox, stays separate from editable photo layers, and is excluded from skin texture export and the live 3D skin material. Windows CI and manual desktop validation remain pending. See [UV Guide Layer Specification](docs/UV_GUIDE_LAYER_SPEC.md).
 
 ## V1 skin layout
 
@@ -127,3 +128,7 @@ See `docs/` for architecture, UV requirements, fusion design, material requireme
 
 
 - Morph slider calibration data uses a versioned JSON profile with minimum/neutral/maximum geometry measurements. The solver emits suggestions only for sliders with explicit validated calibration; no guessed defaults are included.
+
+## Per-feature UV mapping
+
+The initial feature editor covers the two eyes, nose and mouth. Each region has its own normalized source-photo rectangle, normalized UV destination rectangle, horizontal/vertical scale, offsets, feather fraction and symmetry policy. The profile format and current UI limitations are documented in [UV Feature Mapping Profile](docs/UV_FEATURE_MAPPING_PROFILE.md). The current symmetry field records a policy but does not automatically generate the mirrored eye patch; map the opposite eye separately.
