@@ -144,7 +144,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     featureGrid->addWidget(m_featureOffsetY, 4, 3);
     featureGrid->addWidget(new QLabel(tr("Feather fraction"), featurePanel), 5, 0);
     featureGrid->addWidget(m_featureFeather, 5, 1);
-    featureGrid->addWidget(new QLabel(tr("Eye symmetry"), featurePanel), 5, 2);
+    featureGrid->addWidget(new QLabel(tr("Symmetry policy"), featurePanel), 5, 2);
     featureGrid->addWidget(m_featureSymmetry, 5, 3);
     auto *applyFeature = new QPushButton(tr("Apply Feature to 3D Preview"), featurePanel);
     auto *saveFeatureProfile = new QPushButton(tr("Save Mapping..."), featurePanel);
