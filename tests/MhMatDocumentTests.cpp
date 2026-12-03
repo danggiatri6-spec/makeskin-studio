@@ -20,7 +20,8 @@ int main(){
  const auto maps=d.textureReferences("materials/skin.mhmat");
  require(maps.size()==3,"texture channels enumerated including shader texture");
  require(maps[0].resolvedPath=="materials/textures/skin.png","relative texture resolved");
- require(maps[1].key=="normalmapTexture","normal map key retained");\n require(maps[2].key=="shaderParam litsphereTexture"&&maps[2].authoredPath=="shaders/lit.png","shader texture reference parsed");
+ require(maps[1].key=="normalmapTexture","normal map key retained");
+ require(maps[2].key=="shaderParam litsphereTexture"&&maps[2].authoredPath=="shaders/lit.png","shader texture reference parsed");
  d.setValue("roughness","0.4"); require(d.value("roughness")=="0.4","set updates last occurrence");
  d.remove("normalmapTexture"); require(d.values("normalmapTexture").empty(),"remove works");
  require(!d.parse("missingValue\n",&error)&&!error.empty(),"malformed line rejected");
