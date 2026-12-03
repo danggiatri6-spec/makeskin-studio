@@ -35,6 +35,7 @@
 #include <QRegularExpression>
 #include <QSplitter>
 #include <QStackedWidget>
+#include <QSpinBox>
 #include <QStatusBar>
 #include <QTextStream>
 #include <QVBoxLayout>
@@ -60,7 +61,15 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     textureLayoutBarLayout->addWidget(m_textureLayoutMode);
     textureLayoutBarLayout->addWidget(new QLabel(tr("Texture Target"), textureLayoutBar));
     m_textureTarget = new QComboBox(textureLayoutBar);
-    textureLayoutBarLayout->addWidget(m_textureTarget, 1);
+    textureLayoutBarLayout->addWidget(m_textureTarget);
+    textureLayoutBarLayout->addWidget(new QLabel(tr("Export width"), textureLayoutBar));
+    m_targetExportWidth = new QSpinBox(textureLayoutBar);
+    m_targetExportWidth->setRange(16, 8192);
+    m_targetExportWidth->setSingleStep(256);
+    m_targetExportWidth->setValue(2048);
+    m_targetExportWidth->setSuffix(tr(" px"));
+    m_targetExportWidth->setToolTip(tr("Export width for the active texture. Height is calculated to preserve the UV image aspect ratio."));
+    textureLayoutBarLayout->addWidget(m_targetExportWidth);
     uvLayout->addWidget(textureLayoutBar);
     m_uvEditorStack = new QStackedWidget(uvPane);
     m_atlasEditor = new UVEditor(m_uvEditorStack);
@@ -89,6 +98,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             this, [this](int) {
         QSettings().setValue("textureLayout/target", m_textureTarget->currentData().toString());
         switchTextureTarget();
+    });
+    connect(m_targetExportWidth, qOverload<int>(&QSpinBox::valueChanged),
+            this, [this](int width) {
+        const QString target = m_textureTarget->currentData().toString();
+        QSettings().setValue("textureLayout/resolution/" + target + "/width", width);
     });
     auto *layerPanel = new QWidget(uvPane);
     auto *layerPanelLayout = new QVBoxLayout(layerPanel);
@@ -797,44 +811,38 @@ void MainWindow::exportSkinTexture()
 {
     const QImage composite = m_uvEditor->compositeImage();
     if (composite.isNull()) {
-        QMessageBox::warning(this, "Nothing to export",
-                             "Load a base skin texture before exporting.");
+        QMessageBox::warning(this, tr("Nothing to export"),
+                             tr("Load a base skin texture before exporting."));
         return;
     }
 
-    const QStringList sizes = {"Original size", "512 px wide", "1024 px wide",
-                               "2048 px wide", "4096 px wide"};
-    bool accepted = false;
-    const QString choice = QInputDialog::getItem(
-        this, "Export Skin Texture", "Output image size (height keeps the UV aspect ratio):",
-        sizes, 2, false, &accepted);
-    if (!accepted) return;
-
+    const int targetWidth = m_targetExportWidth
+        ? m_targetExportWidth->value() : composite.width();
+    const int targetHeight = qMax(1, qRound(
+        double(composite.height()) * targetWidth / qMax(1, composite.width())));
     QImage output = composite;
-    if (choice != "Original size") {
-        const int targetWidth = choice.section(' ', 0, 0).toInt();
-        const int targetHeight = qMax(1, qRound(
-            double(composite.height()) * targetWidth / qMax(1, composite.width())));
+    if (output.width() != targetWidth || output.height() != targetHeight) {
         output = composite.scaled(targetWidth, targetHeight,
                                   Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
     }
 
+    const QString targetId = m_textureTarget->currentData().toString();
+    const QString defaultName = targetId.isEmpty()
+        ? QStringLiteral("skin.png")
+        : QStringLiteral("skin-%1.png").arg(targetId);
     const QString path = QFileDialog::getSaveFileName(
-        this, "Export Skin Texture Only", "skin.png", "PNG Image (*.png)");
+        this, tr("Export Skin Texture"), defaultName, tr("PNG Image (*.png)"));
     if (path.isEmpty()) return;
     if (!output.save(path, "PNG")) {
-        QMessageBox::warning(this, "Texture export failed",
-                             "Could not write the skin texture: " + path);
+        QMessageBox::warning(this, tr("Texture export failed"),
+                             tr("Could not write the skin texture: %1").arg(path));
         return;
     }
-    QMessageBox::information(this, "Skin texture exported",
-        QString("Skin texture exported without a model or MHMAT sidecar.\
-\
-"
-                "Image: %1\
-Size: %2 x %3")
-            .arg(path).arg(output.width()).arg(output.height()));
-    statusBar()->showMessage("Standalone skin texture exported: " + path, 6000);
+    QMessageBox::information(this, tr("Skin texture exported"),
+        tr("Texture target: %1\\nImage: %2\\nSize: %3 x %4")
+            .arg(m_textureTarget->currentText(), path)
+            .arg(output.width()).arg(output.height()));
+    statusBar()->showMessage(tr("Standalone skin texture exported: %1").arg(path), 6000);
 }
 
 void MainWindow::exportMaterialFile()
@@ -1106,6 +1114,14 @@ void MainWindow::switchTextureTarget()
         m_uvGuideVisibleCheck->setChecked(m_uvEditor->uvGuideVisible());
     }
     QSettings().setValue("textureLayout/target", target);
+    const int savedWidth = QSettings().value(
+        "textureLayout/resolution/" + target + "/width",
+        m_uvEditor->baseTextureSize().isEmpty() ? 2048 : m_uvEditor->baseTextureSize().width()
+    ).toInt();
+    if (m_targetExportWidth) {
+        const QSignalBlocker resolutionBlocker(m_targetExportWidth);
+        m_targetExportWidth->setValue(qBound(16, savedWidth, 8192));
+    }
     refreshLayerList();
     updateLayerControls(m_uvEditor->hasSelectedPhotoLayer(),
                         m_uvEditor->selectedLayerScalePercent(),
