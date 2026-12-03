@@ -155,4 +155,68 @@ bool HeadBodySeamBoundaryMatcher::analyze(const SeamClipResult& clipped,
     return report.valid;
 }
 
+
+bool HeadBodySeamBoundaryMatcher::analyzeAgainstContour(
+    const SeamClipResult& clipped, SeamAxis axis, double coordinate, double tolerance,
+    const std::vector<SeamVec3>& orderedContour,
+    SeamBoundaryMatchReport& output, std::string* error) {
+    const auto fail = [error](const std::string& message) {
+        if (error) *error = message;
+        return false;
+    };
+    if (orderedContour.size() < 3)
+        return fail("The ordered seam contour requires at least three points.");
+    SeamBoundaryMatchReport paired;
+    std::string localError;
+    const bool pairedValid = analyze(clipped, axis, coordinate, tolerance, paired, &localError);
+    EdgeMap head, body;
+    if (!collect(clipped, SkinRegion::Head, axis, coordinate, tolerance, head, &localError) ||
+        !collect(clipped, SkinRegion::Body, axis, coordinate, tolerance, body, &localError))
+        return fail(localError);
+    EdgeMap contour;
+    for (std::size_t i = 0; i < orderedContour.size(); ++i) {
+        const SeamVec3& a = orderedContour[i];
+        const SeamVec3& b = orderedContour[(i + 1) % orderedContour.size()];
+        if (!std::isfinite(a.x) || !std::isfinite(a.y) || !std::isfinite(a.z) ||
+            !std::isfinite(b.x) || !std::isfinite(b.y) || !std::isfinite(b.z))
+            return fail("The ordered seam contour contains a non-finite point.");
+        if (std::abs(axisValue(a, axis) - coordinate) > tolerance ||
+            std::abs(axisValue(b, axis) - coordinate) > tolerance)
+            return fail("The ordered seam contour is not on the configured seam plane.");
+        PointKey ka, kb;
+        if (!pointKey(a, tolerance, ka) || !pointKey(b, tolerance, kb))
+            return fail("Seam contour coordinate scale exceeds the supported quantization range.");
+        if (ka == kb)
+            return fail("The ordered seam contour contains a zero-length edge at the configured tolerance.");
+        if (!contour.emplace(edgeKey(ka, kb), EdgeUse{1, a, b}).second)
+            return fail("The ordered seam contour contains a duplicate edge.");
+    }
+    SeamBoundaryMatchReport report = paired;
+    report.contourEdgeCount = contour.size();
+    report.unmatchedContourEdgeCount = 0;
+    report.missingHeadContourEdgeCount = 0;
+    report.missingBodyContourEdgeCount = 0;
+    for (const auto& item : contour) {
+        const bool inHead = head.find(item.first) != head.end();
+        const bool inBody = body.find(item.first) != body.end();
+        if (!inHead) ++report.missingHeadContourEdgeCount;
+        if (!inBody) ++report.missingBodyContourEdgeCount;
+        if (!inHead || !inBody) ++report.unmatchedContourEdgeCount;
+    }
+    if (!pairedValid) {
+        report.valid = false;
+        report.error = localError.empty() ? "Head and Body seam boundaries do not match." : localError;
+    } else if (head.size() != contour.size() || body.size() != contour.size() ||
+               report.unmatchedContourEdgeCount != 0) {
+        report.valid = false;
+        report.error = "Clipped Head/Body boundary edges do not exactly match the ordered profile contour.";
+    } else {
+        report.valid = true;
+        report.error.clear();
+    }
+    output = report;
+    if (error) *error = report.error;
+    return report.valid;
+}
+
 } // namespace makeskin::uv
