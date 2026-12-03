@@ -124,3 +124,12 @@ The current implementation is an in-memory typed contract and validator. JSON pe
 The profile contract now also exposes `SeamSourceIdentity` and a production application gate, `HeadBodySeamProfileApplier::clipApprovedProfile`. The gate refuses `Candidate` profiles, requires reviewer/audit fields for `Approved`, and compares the profile's SHA-256, vertex count, and face count against the identity supplied by the loaded-mesh layer before forwarding the plane parameters to the geometric clipper. Tests verify candidate rejection, successful approved-profile clipping, and rejection when either the source digest or face count differs.
 
 The caller remains responsible for computing the SHA-256 from the exact source bytes and supplying accurate counts; this change does not yet implement hashing, OBJ count extraction, JSON persistence, or connect the gate to the UI/export path. The profile's contour is structurally validated as ordered points on the configured plane, but anatomical correctness and morph robustness still require human validation.
+
+
+### Exact OBJ source identity extraction (2026-12-03)
+
+`ObjSourceIdentityReader` now computes SHA-256 over the exact supplied OBJ byte string and extracts source counts without requiring UV coordinates. The vertex count includes all valid OBJ `v` records; the face count is the number of raw polygon `f` records before fan triangulation, optionally restricted to an exact active group name such as `body`. The digest always covers the entire source byte string, even when counts are group-filtered, so a change anywhere in the file invalidates the identity.
+
+The implementation is dependency-free C++17 and includes a SHA-256 known-vector test (`abc`), group-filtered count tests, and a byte-change/digest invalidation test. This removes manual digest/count calculation from callers that pass the exact loaded OBJ bytes to this reader.
+
+Important limitation: this is a source-identity primitive, not yet wired into the file-loading/conversion entry point. Existing profiles still carry schema version 1; their `sourceFaceCount` must be populated using the documented raw-polygon count semantics for reliable matching. The reader validates vertex coordinate syntax and face corner count, but it does not yet resolve face indices or certify mesh topology. The seam remains Candidate until anatomical and morph review is completed.
