@@ -71,4 +71,4 @@ Each active target now has its own persisted export-width setting (16–8192 px)
 
 ## Current status
 
-This document records the product and architecture decision. The current editor still has one base texture/composite and does not yet implement split target editing, independent head/body export, or material-slot binding. OBJ UV guide generation currently reads UV coordinates but does not identify semantic head/body regions.
+The current application has three independent editing targets and can export the active target as a separate PNG at its own saved export width. A combined project manifest/export package and automatic material-slot binding are not implemented. OBJ UV guide generation reads UV coordinates but does not identify semantic head/body regions.
