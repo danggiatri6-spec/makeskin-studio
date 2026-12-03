@@ -80,4 +80,5 @@ The guide asset itself should have an alpha channel. A checkerboard is only the 
 - Added a dedicated visibility checkbox. Its state is stored under the QSettings key `uvGuide/visible`.
 - The guide item is not selectable or movable and is not included in `compositeImage()`; both existing skin export paths consume that composite, so the guide is excluded.
 - Added `UVGuideLayerTests` to verify that loading, hiding and showing the guide do not change the skin composite, and that replacing the base texture after loading a guide is safe.
-- Pending: confirm Windows CI, manual UI inspection at multiple zoom levels, and translation catalog updates. This implementation loads a user-supplied transparent UV PNG; it does not yet generate avatar-specific UV linework automatically.
+- Added Chinese, Japanese, Korean, German and French translations for the new controls and messages.
+- Pending: confirm Windows CI and manual UI inspection at multiple zoom levels. This implementation loads a user-supplied transparent UV PNG; it does not yet generate avatar-specific UV linework automatically.
