@@ -133,3 +133,12 @@ The caller remains responsible for computing the SHA-256 from the exact source b
 The implementation is dependency-free C++17 and includes a SHA-256 known-vector test (`abc`), group-filtered count tests, and a byte-change/digest invalidation test. This removes manual digest/count calculation from callers that pass the exact loaded OBJ bytes to this reader.
 
 Important limitation: this is a source-identity primitive, not yet wired into the file-loading/conversion entry point. Existing profiles still carry schema version 1; their `sourceFaceCount` must be populated using the documented raw-polygon count semantics for reliable matching. The reader validates vertex coordinate syntax and face corner count, but it does not yet resolve face indices or certify mesh topology. The seam remains Candidate until anatomical and morph review is completed.
+
+
+### OBJ-bound seam application entry point (2026-12-03)
+
+`HeadBodySeamProfileApplier::clipApprovedProfileFromObj` now provides a fail-closed integration boundary for callers that have the exact loaded OBJ bytes. It computes the source digest and vertex/raw-face counts internally (with an optional exact group filter), then delegates to the existing Approved-profile gate. Callers no longer need to construct or hand-copy a `SeamSourceIdentity` when applying a seam profile to a known OBJ byte buffer.
+
+A synthetic integration test parses a textured OBJ triangle, applies a matching Approved profile through this entry point, and verifies that changing even a trailing comment in the source bytes invalidates the profile. This proves exact-byte binding at the API boundary.
+
+This remains a reusable core API, not yet connected to the desktop model loader, persistent profile files, material ranges, or export UI. The test's Approved profile is synthetic test data only; it does not approve the hm08 neck seam or imply anatomical validation.

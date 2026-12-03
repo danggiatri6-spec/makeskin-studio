@@ -58,6 +58,14 @@ public:
 // loaded source mesh identity may drive the generic geometric clipper.
 class HeadBodySeamProfileApplier final {
 public:
+    static bool clipApprovedProfileFromObj(
+        const std::vector<GeometricUvTriangle>& sourceTriangles,
+        const HeadBodySeamProfile& profile,
+        const std::string& exactObjBytes,
+        const std::string& requiredGroup,
+        SeamClipResult& output,
+        std::string* error = nullptr);
+
     static bool clipApprovedProfile(
         const std::vector<GeometricUvTriangle>& sourceTriangles,
         const HeadBodySeamProfile& profile,
