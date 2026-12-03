@@ -20,6 +20,7 @@ private:
     void addPhotoLayer();
     void openMaterialFile();
     void exportMaterialFile();
+    void exportSkinTexture();
     void openMakeHumanSkin();
     void browseMakeHumanSkins();
     void inspectMakeHumanBaseMesh();
