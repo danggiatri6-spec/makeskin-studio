@@ -131,7 +131,7 @@ if(BUILD_TESTING)
         src/autofit/MorphParameterSolver.h
     )
     target_include_directories(OfflineAutoFitCoreTests PRIVATE src)
-    target_link_libraries(OfflineAutoFitCoreTests PRIVATE Qt6::Core)
+    target_link_libraries(OfflineAutoFitCoreTests PRIVATE Qt6::Core Qt6::Widgets)
     add_test(NAME OfflineAutoFitCoreTests COMMAND OfflineAutoFitCoreTests)
 
     add_executable(FacePatchComposerTests
