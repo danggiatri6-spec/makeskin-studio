@@ -159,7 +159,6 @@ void UVEditor::updateUvGuideItem()
 bool UVEditor::addPhotoLayer(const QString &path)
 {
     if (m_baseImage.isNull()) return false;
-    m_featureCompositeImage = QImage();
     QImage image(path);
     if (image.isNull()) return false;
     auto *item = m_scene->addPixmap(QPixmap::fromImage(image));
@@ -324,7 +323,6 @@ void UVEditor::setSelectedLayerMask(int shape, int featherPixels)
 
 void UVEditor::setSelectedLayerTransform(qreal scalePercent, qreal rotationDegrees, int opacityPercent)
 {
-    m_featureCompositeImage = QImage();
     auto *item = selectedPhotoLayer();
     if (!item) return;
     const qreal original = item->data(OriginalScaleData).toReal();
@@ -338,7 +336,6 @@ void UVEditor::setSelectedLayerTransform(qreal scalePercent, qreal rotationDegre
 
 void UVEditor::resetSelectedPhotoLayer()
 {
-    m_featureCompositeImage = QImage();
     auto *item = selectedPhotoLayer();
     if (!item) return;
     item->setScale(item->data(OriginalScaleData).toReal());
