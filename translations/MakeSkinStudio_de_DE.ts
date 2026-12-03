@@ -264,4 +264,63 @@
    <translation>Fotoebene — ziehen zum Verschieben.</translation>
   </message>
  </context>
+ <context>
+  <name>AssetLibraryDock</name>
+  <message>
+   <source>MakeHuman Resource Library</source>
+   <translation>MakeHuman-Ressourcenbibliothek</translation>
+  </message>
+  <message>
+   <source>Search resources...</source>
+   <translation>Ressourcen suchen…</translation>
+  </message>
+  <message>
+   <source>Rescan</source>
+   <translation>Erneut scannen</translation>
+  </message>
+  <message>
+   <source>Skin Materials</source>
+   <translation>Hautmaterialien</translation>
+  </message>
+  <message>
+   <source>Other Materials</source>
+   <translation>Andere Materialien</translation>
+  </message>
+  <message>
+   <source>Body and Head Models</source>
+   <translation>Körper- und Kopfmodelle</translation>
+  </message>
+  <message>
+   <source>Proxies, Clothes and Parts</source>
+   <translation>Proxys, Kleidung und Körperteile</translation>
+  </message>
+  <message>
+   <source>Muscle Targets</source>
+   <translation>Muskel-Morphziele</translation>
+  </message>
+  <message>
+   <source>Other Morph Targets</source>
+   <translation>Andere Morphziele</translation>
+  </message>
+  <message>
+   <source>Skin Textures</source>
+   <translation>Hauttexturen</translation>
+  </message>
+  <message>
+   <source>Other Textures</source>
+   <translation>Andere Texturen</translation>
+  </message>
+  <message>
+   <source>Poses and Catalogs</source>
+   <translation>Posen und Kataloge</translation>
+  </message>
+  <message>
+   <source>Resource folder not found. Expected: %1</source>
+   <translation>Ressourcenordner nicht gefunden. Erwarteter Pfad: %1</translation>
+  </message>
+  <message>
+   <source>%1 resources listed from %2 scanned files. Double-click an item to open supported assets.</source>
+   <translation>%1 Ressourcen aus %2 durchsuchten Dateien aufgelistet. Doppelklicken Sie auf ein Element, um unterstützte Assets zu öffnen.</translation>
+  </message>
+ </context>
 </TS>
