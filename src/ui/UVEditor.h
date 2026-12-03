@@ -3,7 +3,9 @@
 #include <QImage>
 #include <QList>
 #include <QSize>
+#include <QRectF>
 class QGraphicsPixmapItem;
+class QGraphicsRectItem;
 class QGraphicsScene;
 class QWheelEvent;
 class QResizeEvent;
@@ -18,6 +20,10 @@ public:
     void setUvGuideVisible(bool visible);
     bool uvGuideVisible() const;
     QSize baseTextureSize() const;
+    QImage baseTextureImage() const;
+    QImage selectedPhotoLayerImage() const;
+    void setFeatureOverlayRect(const QRectF &normalizedRect);
+    void clearFeatureOverlay();
     bool addPhotoLayer(const QString &path);
     QImage compositeImage() const;
     bool hasSelectedPhotoLayer() const;
@@ -55,6 +61,7 @@ private:
     QGraphicsScene *m_scene = nullptr;
     QGraphicsPixmapItem *m_baseItem = nullptr;
     QGraphicsPixmapItem *m_uvGuideItem = nullptr;
+    QGraphicsRectItem *m_featureOverlayItem = nullptr;
     QImage m_uvGuideImage;
     bool m_uvGuideVisible = true;
     QList<QGraphicsPixmapItem *> m_photoLayers;
