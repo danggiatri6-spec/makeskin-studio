@@ -558,5 +558,17 @@
    <source>Eyelid fold angle</source>
    <translation>眼睑褶皱角度</translation>
   </message>
+   <message>
+   <source>Reset All Face Controls</source>
+   <translation>重置全部脸型参数</translation>
+  </message>
+  <message>
+   <source>Return every face slider to its neutral value (50).</source>
+   <translation>将所有脸型滑轨恢复到中性值（50）。</translation>
+  </message>
+  <message>
+   <source>All face controls have been reset to neutral.</source>
+   <translation>全部脸型参数已恢复到中性值。</translation>
+  </message>
  </context>
 </TS>
