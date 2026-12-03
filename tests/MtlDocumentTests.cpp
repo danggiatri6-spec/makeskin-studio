@@ -50,6 +50,9 @@ int main()
     require(makeskin::MtlDocument::extractTextureReference(
                 "-s 1 1 1 -mm 0 1 body.png") == "body.png",
             "multiple map option groups parse");
+    require(makeskin::MtlDocument::extractTextureReference(
+                R"(textures\skin.png)") == R"(textures\skin.png)",
+            "Windows path separators are preserved");
     std::string mapError;
     require(makeskin::MtlDocument::extractTextureReference("-bm", &mapError).empty() &&
                 !mapError.empty(), "malformed map options return a diagnostic");
