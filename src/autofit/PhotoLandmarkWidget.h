@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QMap>
+#include <QList>
 #include <QPointF>
 #include <QStringList>
 #include <QWidget>
