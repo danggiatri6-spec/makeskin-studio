@@ -4,6 +4,8 @@
 #include <QDir>
 #include <QImage>
 #include <QMouseEvent>
+#include <QGraphicsScene>
+#include <QGraphicsPixmapItem>
 #include <QPointF>
 #include <QTemporaryDir>
 
@@ -79,6 +81,36 @@ int main(int argc, char *argv[])
 
     if (!editor.addPhotoLayer(photoPath) || !editor.beginPhotoCropSelection()) {
         std::cerr << "Could not begin photo crop selection\n";
+        return 1;
+    }
+    const auto selectedItems = editor.scene()->selectedItems();
+    auto *photoItem = selectedItems.isEmpty() ? nullptr
+        : qgraphicsitem_cast<QGraphicsPixmapItem *>(selectedItems.first());
+    if (!photoItem) {
+        std::cerr << "Selected photo layer item was not available\n";
+        return 1;
+    }
+    const QPoint photoStart = editor.mapFromScene(photoItem->mapToScene(
+        QPointF(photoItem->boundingRect().width() * 0.2, photoItem->boundingRect().height() * 0.2)));
+    const QPoint photoEnd = editor.mapFromScene(photoItem->mapToScene(
+        QPointF(photoItem->boundingRect().width() * 0.8, photoItem->boundingRect().height() * 0.8)));
+    QRectF pickedPhotoCrop;
+    QObject::connect(&editor, &UVEditor::photoCropSelected,
+                     [&pickedPhotoCrop](const QRectF &rect) { pickedPhotoCrop = rect; });
+    QMouseEvent photoPress(QEvent::MouseButtonPress, QPointF(photoStart), Qt::LeftButton,
+                           Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(editor.viewport(), &photoPress);
+    QMouseEvent photoMove(QEvent::MouseMove, QPointF(photoEnd), Qt::NoButton,
+                          Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(editor.viewport(), &photoMove);
+    QMouseEvent photoRelease(QEvent::MouseButtonRelease, QPointF(photoEnd), Qt::LeftButton,
+                             Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(editor.viewport(), &photoRelease);
+    if (std::abs(pickedPhotoCrop.x() - 0.2) > 0.05 ||
+        std::abs(pickedPhotoCrop.y() - 0.2) > 0.05 ||
+        std::abs(pickedPhotoCrop.width() - 0.6) > 0.06 ||
+        std::abs(pickedPhotoCrop.height() - 0.6) > 0.06) {
+        std::cerr << "Photo drag selection did not return normalized source coordinates\n";
         return 1;
     }
 
