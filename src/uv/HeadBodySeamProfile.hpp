@@ -1,0 +1,69 @@
+#pragma once
+
+#include "HeadBodySeamClipper.hpp"
+
+#include <cstddef>
+#include <string>
+#include <vector>
+
+namespace makeskin::uv {
+
+enum class SeamReviewStatus { Candidate, Approved };
+
+struct HeadBodySeamProfile {
+    unsigned int schemaVersion = 1;
+    // SHA-256 of the exact source OBJ bytes; never use a filename as identity.
+    std::string sourceMeshSha256;
+    std::size_t sourceVertexCount = 0;
+    std::size_t sourceFaceCount = 0;
+
+    SeamAxis axis = SeamAxis::Y;
+    double coordinate = 0.0;
+    double tolerance = 1e-6;
+    bool positiveSideIsHead = true;
+
+    // Ordered contour points in source-mesh space. The closing edge is
+    // implicit (last point -> first point); do not repeat the first point.
+    std::vector<SeamVec3> seamLoop;
+
+    SeamReviewStatus reviewStatus = SeamReviewStatus::Candidate;
+    std::string reviewedBy;
+    std::string reviewRecord;
+};
+
+struct SeamSourceIdentity {
+    std::string sha256;
+    std::size_t vertexCount = 0;
+    std::size_t faceCount = 0;
+};
+
+struct SeamProfileValidation {
+    bool valid = false;
+    std::string error;
+};
+
+class HeadBodySeamProfileValidator final {
+public:
+    // Structural validation does not certify anatomy, visual quality,
+    // watertightness, or morph stability.
+    static SeamProfileValidation validate(const HeadBodySeamProfile& profile);
+
+    // Exact source identity is required before a stored profile can be used.
+    static SeamProfileValidation validateForSource(
+        const HeadBodySeamProfile& profile,
+        const SeamSourceIdentity& source);
+};
+
+// Production application gate: only an Approved profile matching the exact
+// loaded source mesh identity may drive the generic geometric clipper.
+class HeadBodySeamProfileApplier final {
+public:
+    static bool clipApprovedProfile(
+        const std::vector<GeometricUvTriangle>& sourceTriangles,
+        const HeadBodySeamProfile& profile,
+        const SeamSourceIdentity& sourceIdentity,
+        SeamClipResult& output,
+        std::string* error = nullptr);
+};
+
+} // namespace makeskin::uv

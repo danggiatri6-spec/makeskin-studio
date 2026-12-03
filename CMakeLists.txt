@@ -34,6 +34,8 @@ add_library(makeskin_uv_core STATIC
     src/uv/HeadBodySeamAnalyzer.hpp
     src/uv/HeadBodySeamClipper.cpp
     src/uv/HeadBodySeamClipper.hpp
+    src/uv/HeadBodySeamProfile.cpp
+    src/uv/HeadBodySeamProfile.hpp
 )
 target_include_directories(makeskin_uv_core PUBLIC src)
 target_compile_features(makeskin_uv_core PUBLIC cxx_std_17)
@@ -123,6 +125,10 @@ if(BUILD_TESTING)
     add_executable(HeadBodySeamClipperTests tests/HeadBodySeamClipperTests.cpp)
     target_link_libraries(HeadBodySeamClipperTests PRIVATE makeskin_uv_core)
     add_test(NAME HeadBodySeamClipperTests COMMAND HeadBodySeamClipperTests)
+    add_executable(HeadBodySeamProfileTests tests/HeadBodySeamProfileTests.cpp)
+    target_link_libraries(HeadBodySeamProfileTests PRIVATE makeskin_uv_core)
+    add_test(NAME HeadBodySeamProfileTests COMMAND HeadBodySeamProfileTests)
+
     add_executable(Hm08SeamCandidateScanTests tests/Hm08SeamCandidateScanTests.cpp)
     target_link_libraries(Hm08SeamCandidateScanTests PRIVATE makeskin_uv_core)
     add_test(NAME Hm08SeamCandidateScanTests COMMAND Hm08SeamCandidateScanTests)

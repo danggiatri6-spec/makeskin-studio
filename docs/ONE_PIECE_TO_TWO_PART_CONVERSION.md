@@ -110,3 +110,17 @@ This is geometry-level clipping only. It is not yet wired to OBJ vertex/UV parsi
 The emitted `GeometricUvTriangle` records can be passed directly to `HeadBodySeamClipper::clip`; a new integration test covers group filtering, negative indices, quad triangulation, XYZ/UV preservation, and successful seam clipping, plus missing-UV and invalid-index failures.
 
 This adapter completes the OBJ XYZ+UV input connection to the clipping primitive for textured polygons. It does not yet parse normals into the clipping record, preserve original OBJ polygon IDs, establish the anatomically reviewed seam coordinate/direction, or connect clipped geometry to the atlas converter, material ranges, Preview3D, or export. The hm08 seam remains a diagnostic candidate pending visual and morph validation.
+
+
+### Versioned seam profile contract (2026-12-03)
+
+A new `HeadBodySeamProfile` data contract records schema version, SHA-256 of the exact source OBJ bytes, source vertex/face counts, seam axis and coordinate, tolerance, which side is Head, an ordered source-space contour loop, and review status (`Candidate` or `Approved`). The loop's closing edge is implicit; repeating the first point as the last point is rejected. The profile validator checks the source digest shape, non-zero source counts, finite plane/tolerance values, contour point finiteness and plane membership, adjacent-point duplication, and approval audit fields.
+
+An `Approved` profile must include both `reviewedBy` and a non-empty `reviewRecord`; structural validation alone does not make a profile approved. The validator intentionally does not certify anatomical correctness, visual acceptability, manifold topology, or stability under gender morphs. A caller must still compare the recorded SHA-256 and source counts against the exact loaded OBJ before applying a profile. Candidate profiles remain non-production metadata until a human review process explicitly approves them.
+
+The current implementation is an in-memory typed contract and validator. JSON persistence, source-file hashing/count extraction, contour extraction-to-profile construction, per-face ownership generation, and automatic rejection of profile/source mismatches at the conversion entry point remain future integration work. The hm08 diagnostic scan does not create or approve a profile.
+
+
+The profile contract now also exposes `SeamSourceIdentity` and a production application gate, `HeadBodySeamProfileApplier::clipApprovedProfile`. The gate refuses `Candidate` profiles, requires reviewer/audit fields for `Approved`, and compares the profile's SHA-256, vertex count, and face count against the identity supplied by the loaded-mesh layer before forwarding the plane parameters to the geometric clipper. Tests verify candidate rejection, successful approved-profile clipping, and rejection when either the source digest or face count differs.
+
+The caller remains responsible for computing the SHA-256 from the exact source bytes and supplying accurate counts; this change does not yet implement hashing, OBJ count extraction, JSON persistence, or connect the gate to the UI/export path. The profile's contour is structurally validated as ordered points on the configured plane, but anatomical correctness and morph robustness still require human validation.
