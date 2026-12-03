@@ -25,7 +25,7 @@ struct Edge {
 };
 uint qHash(const Edge &edge, uint seed = 0)
 {
-    return qHash((quint64(quint32(edge.a)) << 32) | quint32(edge.b), seed);
+    return ::qHash((quint64(quint32(edge.a)) << 32) | quint32(edge.b), size_t(seed));
 }
 
 bool resolveIndex(const QString &token, int count, int *index)
