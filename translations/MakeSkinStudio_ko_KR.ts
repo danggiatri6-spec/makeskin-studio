@@ -195,7 +195,51 @@
    <source>Fusion settings changed; production fusion is not connected yet.</source>
    <translation>블렌딩 설정이 변경되었습니다. 실제 블렌딩 기능은 아직 연결되지 않았습니다.</translation>
   </message>
- </context>
+   <message>
+   <source>&Edit</source>
+   <translation>편집(&E)</translation>
+  </message>
+  <message>
+   <source>&View</source>
+   <translation>보기(&V)</translation>
+  </message>
+  <message>
+   <source>&Avatar</source>
+   <translation>아바타(&A)</translation>
+  </message>
+  <message>
+   <source>&Skin</source>
+   <translation>피부(&S)</translation>
+  </message>
+  <message>
+   <source>&Resources</source>
+   <translation>리소스(&R)</translation>
+  </message>
+  <message>
+   <source>&Settings</source>
+   <translation>설정(&T)</translation>
+  </message>
+  <message>
+   <source>Show Status Bar</source>
+   <translation>상태 표시줄 표시</translation>
+  </message>
+  <message>
+   <source>Reset Selected Photo Layer</source>
+   <translation>선택한 사진 레이어 재설정</translation>
+  </message>
+  <message>
+   <source>Browse Face Morph Targets</source>
+   <translation>얼굴 모프 타깃 찾아보기</translation>
+  </message>
+  <message>
+   <source>Choose a face morph target in the resource library. A matching base mesh is required.</source>
+   <translation>리소스 라이브러리에서 얼굴 모프 타깃을 선택하세요. 일치하는 기본 메시가 필요합니다.</translation>
+  </message>
+  <message>
+   <source>Quick Access</source>
+   <translation>빠른 실행</translation>
+  </message>
+</context>
  <context>
   <name>FusionPanel</name>
   <message>
