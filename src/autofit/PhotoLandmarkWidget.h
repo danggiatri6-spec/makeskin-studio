@@ -8,6 +8,7 @@
 #include <QSize>
 #include <QStringList>
 #include <QWidget>
+#include <QGraphicsView>
 
 class QComboBox;
 class QGraphicsEllipseItem;
