@@ -114,7 +114,7 @@ void SkinAssetBrowserDialog::updateSelection(QListWidgetItem *item)
         tr("Skin: ") + item->text() +
         "\n\nMaterial (.mhmat):\n" + materialPath +
         "\n\nDiffuse texture:\n" + m_selectedTexture +
-        "\n\nCompatibility: UNVERIFIED\n"
+        "\n\nCompatibility: UNVERIFIED\n" +
         tr("This texture may use a different UV layout from the currently loaded avatar."));
 }
 
