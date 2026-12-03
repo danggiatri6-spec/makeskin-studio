@@ -166,6 +166,13 @@ The hm08 CI asset scan now uses the factory at the selected diagnostic coordinat
 
 ### 3D Candidate contour overlay
 
-The seam Candidate generation dialog now attempts to draw the generated ordered contour in the existing 3D preview. The overlay is accepted only when the currently loaded preview OBJ path matches the selected profile source path; it does not silently replace the user's current mesh. A red contour and explicit `UNAPPROVED SEAM CANDIDATE` label are shown.
+The seam Candidate generation dialog draws the generated ordered contour in the existing 3D preview only when the currently loaded preview OBJ path matches the selected profile source path; it does not silently replace the user's current mesh. The contour is rendered as an OpenGL line loop in model space with the avatar depth buffer enabled, so body surfaces occlude contour fragments behind them. A red contour and explicit `UNAPPROVED SEAM CANDIDATE` label are shown.
 
-This first pass is a projected painter overlay rather than a depth-tested GL line pass. Consequently, the far-side contour may be visible through the avatar. Treat it as a placement aid only; rotate the avatar and inspect the contour from multiple angles. Depth-aware rendering, point editing, review annotations, and morph-variant validation remain future work.
+The depth-tested line pass is a visual diagnostic, not a seam approval or a clipping operation. It uses the current preview mesh depth buffer and does not yet provide editable control points, review annotations, a formal reviewer audit record, or morph-variant validation. Inspect the candidate from multiple angles and treat the profile as Candidate until anatomical and morph-stability review is implemented and completed.
+
+
+### Depth-tested Candidate contour rendering (2026-12-03)
+
+The 3D preview now uploads the Candidate contour to a dedicated OpenGL vertex buffer and renders it with a minimal unlit shader. The line loop is drawn after the avatar while depth testing remains enabled and depth writes are disabled for the line pass. This replaces the earlier QPainter screen-space projection, eliminating the deliberate always-on-top behavior that allowed far-side contour segments to show through the body.
+
+If the dedicated overlay shader or its GL resources cannot initialize, the preview reports that the overlay is unavailable rather than claiming it was displayed. The seam remains an unapproved Candidate; this rendering change does not alter profile status or enable mesh clipping.
