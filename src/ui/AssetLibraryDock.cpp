@@ -186,6 +186,7 @@ void AssetLibraryDock::scanAssets()
         QDirIterator it(root, QDir::Files | QDir::NoSymLinks, QDirIterator::Subdirectories);
         while (it.hasNext()) {
             const QString path = it.next();
+            const QString lower = path.toLower();
             const QFileInfo info(path);
             const QString suffix = info.suffix().toLower();
             QString kind;
