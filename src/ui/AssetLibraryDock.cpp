@@ -31,7 +31,7 @@ QString providerIdFor(const QString &root)
     const QString name = QFileInfo(root).fileName().toLower();
     if (name == "makehuman" || name == "makehuman2" || name == "mpfb2" ||
         name == "mb-lab" || name == "mblab" || name == "makeskin" || name == "maketarget")
-        return name == "mblab" ? QStringLiteral("mb_lab") : name;
+        return (name == "mblab" || name == "mb-lab") ? QStringLiteral("mb_lab") : name;
     return QStringLiteral("user_import");
 }
 
