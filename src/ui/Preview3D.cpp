@@ -10,7 +10,6 @@
 #include <QPainter>
 #include <QOpenGLShader>
 #include <QMouseEvent>
-#include <QKeyEvent>
 #include <QOpenGLContext>
 #include <QVector2D>
 #include <QVector3D>
@@ -1065,19 +1064,6 @@ void Preview3D::mouseReleaseEvent(QMouseEvent *event)
     }
     m_panGesture = false;
     event->accept();
-}
-
-void Preview3D::keyPressEvent(QKeyEvent *event)
-{
-    if (event->matches(QKeySequence::Undo) && undoSeamCandidateEdit()) {
-        event->accept();
-        return;
-    }
-    if (event->matches(QKeySequence::Redo) && redoSeamCandidateEdit()) {
-        event->accept();
-        return;
-    }
-    QOpenGLWidget::keyPressEvent(event);
 }
 
 void Preview3D::wheelEvent(QWheelEvent *event)
