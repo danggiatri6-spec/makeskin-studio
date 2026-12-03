@@ -1,6 +1,7 @@
 #include "AssetLibraryDock.h"
 
 #include <QDir>
+#include <QCoreApplication>
 #include <QDirIterator>
 #include <QFileInfo>
 #include <QHBoxLayout>
@@ -22,39 +23,39 @@ QString categoryFor(const QString &path, const QString &suffix, QString *kind)
     if (suffix == "mhmat") {
         if (lower.contains("skin") || lower.contains("skins")) {
             *kind = "skin_material";
-            return QObject::tr("Skin Materials");
+            return QCoreApplication::translate("AssetLibraryDock", "Skin Materials");
         }
         *kind = "material";
-        return QObject::tr("Other Materials");
+        return QCoreApplication::translate("AssetLibraryDock", "Other Materials");
     }
     if (suffix == "obj") {
         *kind = "model";
-        return QObject::tr("Body and Head Models");
+        return QCoreApplication::translate("AssetLibraryDock", "Body and Head Models");
     }
     if (suffix == "proxy" || suffix == "mhclo") {
         *kind = "proxy";
-        return QObject::tr("Proxies, Clothes and Parts");
+        return QCoreApplication::translate("AssetLibraryDock", "Proxies, Clothes and Parts");
     }
     if (suffix == "target") {
         if (lower.contains("muscle") || lower.contains("chest") || lower.contains("back")) {
             *kind = "muscle_target";
-            return QObject::tr("Muscle Targets");
+            return QCoreApplication::translate("AssetLibraryDock", "Muscle Targets");
         }
         *kind = "morph_target";
-        return QObject::tr("Other Morph Targets");
+        return QCoreApplication::translate("AssetLibraryDock", "Other Morph Targets");
     }
     if (suffix == "png" || suffix == "jpg" || suffix == "jpeg" ||
         suffix == "bmp" || suffix == "tif" || suffix == "tiff") {
         if (lower.contains("skin")) {
             *kind = "skin_texture";
-            return QObject::tr("Skin Textures");
+            return QCoreApplication::translate("AssetLibraryDock", "Skin Textures");
         }
         *kind = "texture";
-        return QObject::tr("Other Textures");
+        return QCoreApplication::translate("AssetLibraryDock", "Other Textures");
     }
     if (suffix == "mhpose" || suffix == "json") {
         *kind = "metadata";
-        return QObject::tr("Poses and Catalogs");
+        return QCoreApplication::translate("AssetLibraryDock", "Poses and Catalogs");
     }
     return {};
 }
@@ -129,7 +130,7 @@ void AssetLibraryDock::scanAssets()
 
         QTreeWidgetItem *parent = categories.value(category, nullptr);
         if (!parent) {
-            parent = new QTreeWidgetItem(m_tree, QStringList(category));
+            parent = new QTreeWidgetItem(m_tree, QStringList{category});
             parent->setExpanded(true);
             categories.insert(category, parent);
         }
