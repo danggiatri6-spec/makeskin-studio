@@ -408,6 +408,27 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         m_textureTarget->setCurrentIndex(savedIndex >= 0 ? savedIndex : 0);
     }
     switchTextureTarget();
+
+    // Load the complete official hm08 reference avatar at startup so the 3D
+    // viewport is not left empty. This is a full head+body base mesh; it is
+    // explicitly a preview/reference mesh until topology is certified against
+    // every bundled proxy and morph family.
+    const QString defaultAvatar = QDir(QCoreApplication::applicationDirPath())
+        .filePath("assets/makehuman/models/makehuman_base_reference.obj");
+    if (QFileInfo::exists(defaultAvatar)) {
+        QString meshError;
+        if (m_preview3D->loadObjMesh(defaultAvatar, &meshError)) {
+            statusBar()->showMessage(
+                tr("Default full-body MakeHuman avatar loaded (head and body). "
+                   "Reference mesh: %1").arg(QFileInfo(defaultAvatar).fileName()), 8000);
+        } else {
+            statusBar()->showMessage(
+                tr("Default avatar could not be loaded: %1").arg(meshError), 10000);
+        }
+    } else {
+        statusBar()->showMessage(
+            tr("Default avatar mesh is missing. Expected: %1").arg(defaultAvatar), 10000);
+    }
 }
 
 void MainWindow::refreshLayerList()
