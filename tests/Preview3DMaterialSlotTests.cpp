@@ -93,7 +93,7 @@ int main(int argc, char **argv)
     Preview3D cleanPreview;
     if (!cleanPreview.loadObjMesh(helperObj.fileName(), &error) ||
         cleanPreview.renderedTriangleCount() != 1) {
-        std::cerr << "Default hm08 preview must render only the body group and hide all helper/joint geometry.\\n";
+        std::cerr << "Default hm08 preview must render only the body group and hide all helper/joint geometry.\n";
         return 1;
     }
 
