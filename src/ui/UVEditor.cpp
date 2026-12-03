@@ -44,6 +44,7 @@ bool UVEditor::setBaseTexture(const QString &path)
     m_photoLayers.clear();
     m_baseItem = m_scene->addPixmap(QPixmap::fromImage(m_baseImage));
     m_baseItem->setZValue(0);
+    updateUvGuideItem();
     m_scene->setSceneRect(m_baseItem->boundingRect());
     m_zoom = 1.0;
     fitInView(m_scene->sceneRect(), Qt::KeepAspectRatio);
@@ -52,6 +53,50 @@ bool UVEditor::setBaseTexture(const QString &path)
     emit layerSelectionChanged(-1);
     updateComposite();
     return true;
+}
+
+bool UVEditor::setUvGuideImage(const QString &path)
+{
+    QImage image(path);
+    if (image.isNull()) return false;
+    m_uvGuideImage = image.convertToFormat(QImage::Format_ARGB32);
+    updateUvGuideItem();
+    viewport()->update();
+    return true;
+}
+
+void UVEditor::setUvGuideVisible(bool visible)
+{
+    m_uvGuideVisible = visible;
+    if (m_uvGuideItem) m_uvGuideItem->setVisible(visible);
+    viewport()->update();
+}
+
+bool UVEditor::uvGuideVisible() const { return m_uvGuideVisible; }
+
+void UVEditor::updateUvGuideItem()
+{
+    if (m_uvGuideItem) {
+        m_scene->removeItem(m_uvGuideItem);
+        delete m_uvGuideItem;
+        m_uvGuideItem = nullptr;
+    }
+    if (m_uvGuideImage.isNull() || m_baseImage.isNull()) return;
+
+    // Scale the transparent guide to the active atlas dimensions. Alpha is
+    // preserved; this item belongs only to the display scene, never the export composite.
+    const QImage aligned = m_uvGuideImage.size() == m_baseImage.size()
+        ? m_uvGuideImage
+        : m_uvGuideImage.scaled(m_baseImage.size(), Qt::IgnoreAspectRatio,
+                                Qt::SmoothTransformation);
+    m_uvGuideItem = m_scene->addPixmap(QPixmap::fromImage(aligned));
+    m_uvGuideItem->setPos(0, 0);
+    m_uvGuideItem->setZValue(100000.0);
+    m_uvGuideItem->setOpacity(0.70);
+    m_uvGuideItem->setFlag(QGraphicsItem::ItemIsSelectable, false);
+    m_uvGuideItem->setFlag(QGraphicsItem::ItemIsMovable, false);
+    m_uvGuideItem->setAcceptedMouseButtons(Qt::NoButton);
+    m_uvGuideItem->setVisible(m_uvGuideVisible);
 }
 
 bool UVEditor::addPhotoLayer(const QString &path)
