@@ -39,6 +39,8 @@ jobs:
 
       - name: Download complete MakeHuman CC0 resource packs
         shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           .\\tools\\Download-MakeHumanAssets.ps1
 
@@ -63,7 +65,16 @@ jobs:
             throw "MakeHuman resource validation failed: OBJ=$objCount MHMAT=$mhmatCount images=$imageCount"
           }
 
-          Write-Host "Validated MakeHuman resources: files=$($files.Count), OBJ=$objCount, MHMAT=$mhmatCount, images=$imageCount"
+          $faceManifestPath = Join-Path $assetRoot "face-target-manifest.json"
+          if (!(Test-Path $faceManifestPath)) {
+            throw "Official MakeHuman face target manifest is missing: $faceManifestPath"
+          }
+          $faceManifest = Get-Content -LiteralPath $faceManifestPath -Raw | ConvertFrom-Json
+          $faceTargetCount = [int]$faceManifest.targetCount
+          if ($faceTargetCount -lt 250) {
+            throw "Face TARGET collection is incomplete: expected at least 250, found $faceTargetCount"
+          }
+          Write-Host "Validated MakeHuman resources: files=$($files.Count), OBJ=$objCount, MHMAT=$mhmatCount, images=$imageCount, faceTargets=$faceTargetCount"
 
       - name: Configure
         run: cmake -S . -B build -A x64 -DBUILD_TESTING=ON
@@ -116,7 +127,7 @@ jobs:
             ""
             "Run MakeSkinStudio.exe. Qt runtime libraries and platform plugins are bundled."
             "This package does not require Qt, CMake, or a separate MakeHuman asset download."
-            "The complete bundled MakeHuman CC0 system, female skin, male skin, morph and catalog resources are under assets/makehuman."
+            "The bundled MakeHuman CC0 system, female/male skins, body morphs and face/head TARGET collection are under assets/makehuman."
           ) | Set-Content "$stage/README.txt" -Encoding UTF8
 
           Compress-Archive -Path "$stage/*" -DestinationPath "package/MakeSkinStudio-Windows-x64.zip" -Force
