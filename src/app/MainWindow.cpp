@@ -585,7 +585,7 @@ void MainWindow::chooseAvatarGender()
     auto *standardGroup = new QGroupBox(tr("Standard components — always included"), &dialog);
     auto *standardLayout = new QVBoxLayout(standardGroup);
     const QStringList standardComponents = {
-        tr("Teeth"), tr("Tongue"), tr("Genital anatomy")
+        tr("Teeth"), tr("Tongue")
     };
     for (const QString &component : standardComponents) {
         auto *check = new QCheckBox(component, standardGroup);
@@ -602,14 +602,16 @@ void MainWindow::chooseAvatarGender()
         {tr("Hair"), QStringLiteral("hair")},
         {tr("Eyebrows"), QStringLiteral("eyebrows")},
         {tr("Eyelashes"), QStringLiteral("eyelashes")},
-        {tr("Clothing"), QStringLiteral("clothing")},
-        {tr("Accessories"), QStringLiteral("accessories")}
+        {tr("Clothing (skirt / tights)"), QStringLiteral("clothing")},
+        {tr("Accessories"), QStringLiteral("accessories")},
+        {tr("Genital anatomy — all types"), QStringLiteral("genital")}
     };
     QHash<QString, QCheckBox *> optionalChecks;
     const QSettings settings;
+    const bool legacyProfile = settings.value(QStringLiteral("avatar/components/profileVersion"), 0).toInt() < 2;
     for (const auto &component : optionalComponents) {
         auto *check = new QCheckBox(component.first, optionalGroup);
-        check->setChecked(settings.value(
+        check->setChecked(!legacyProfile && settings.value(
             QStringLiteral("avatar/components/") + component.second, false).toBool());
         optionalLayout->addWidget(check);
         optionalChecks.insert(component.second, check);
@@ -648,6 +650,7 @@ void MainWindow::chooseAvatarGender()
     for (auto it = optionalChecks.cbegin(); it != optionalChecks.cend(); ++it)
         profileSettings.setValue(QStringLiteral("avatar/components/") + it.key(),
                                  it.value()->isChecked());
+    profileSettings.setValue(QStringLiteral("avatar/components/profileVersion"), 2);
 
     QString error;
     if (!loadGenderAvatar(selectedGender, &error)) {
@@ -674,6 +677,15 @@ bool MainWindow::loadGenderAvatar(const QString &gender, QString *error, bool lo
             .arg(normalized, target);
         return false;
     }
+    // Apply the saved component profile before parsing hm08's embedded helper groups.
+    const QSettings componentSettings;
+    m_preview3D->setHm08ComponentVisible(QStringLiteral("eyes"), componentSettings.value(QStringLiteral("avatar/components/eyes"), false).toBool());
+    m_preview3D->setHm08ComponentVisible(QStringLiteral("hair"), componentSettings.value(QStringLiteral("avatar/components/hair"), false).toBool());
+    m_preview3D->setHm08ComponentVisible(QStringLiteral("eyelashes"), componentSettings.value(QStringLiteral("avatar/components/eyelashes"), false).toBool());
+    m_preview3D->setHm08ComponentVisible(QStringLiteral("clothing"), componentSettings.value(QStringLiteral("avatar/components/clothing"), false).toBool());
+    m_preview3D->setHm08ComponentVisible(QStringLiteral("genital"), componentSettings.value(QStringLiteral("avatar/components/genital"), false).toBool());
+    m_preview3D->setHm08ComponentVisible(QStringLiteral("teeth"), true);
+    m_preview3D->setHm08ComponentVisible(QStringLiteral("tongue"), true);
     if (!m_preview3D->loadObjMesh(mesh, error)) return false;
     if (!m_preview3D->loadMorphTarget(target, error)) return false;
     m_activeModelAssetPath = mesh;
