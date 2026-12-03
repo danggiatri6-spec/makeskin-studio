@@ -200,6 +200,27 @@ foreach ($category in $bodyTargetCategories) {
     }).Count
 }
 $bodyTargetManifest | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $InstallRoot "body-target-manifest.json") -Encoding UTF8
+
+# Validate every morph file referenced by the checked-in body mapping catalog.
+$bodyMorphMapPath = Join-Path $PSScriptRoot "..\assets\makehuman\body-morph-mappings.json"
+if (-not (Test-Path -LiteralPath $bodyMorphMapPath)) {
+    $bodyMorphMapPath = Join-Path $InstallRoot "body-morph-mappings.json"
+}
+if (-not (Test-Path -LiteralPath $bodyMorphMapPath)) {
+    throw "Body morph mapping catalog was not found: $bodyMorphMapPath"
+}
+$bodyMorphMap = Get-Content -LiteralPath $bodyMorphMapPath -Raw | ConvertFrom-Json
+$bodyMappingReferences = @($bodyMorphMap.mappings | ForEach-Object { $_.targets } | ForEach-Object {
+    @($_.decrease, $_.increase) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+})
+$missingBodyMappings = @($bodyMappingReferences | Where-Object {
+    -not (Test-Path -LiteralPath (Join-Path $bodyTargetsRoot $_))
+})
+if ($missingBodyMappings.Count -gt 0) {
+    throw ("Body morph mapping references missing TARGET files: " + ($missingBodyMappings -join ", "))
+}
+Write-Host ("Validated body morph mapping references: {0}." -f $bodyMappingReferences.Count)
+
 Write-Host ("Installed official CC0 body TARGET assets: {0} total ({1} downloaded this run)." -f $installedBodyTargets.Count, $downloadedBodyTargets)
 
 Write-Host ("Installed official CC0 face TARGET assets: {0} total ({1} downloaded this run)." -f $installedFaceTargets.Count, $downloadedFaceTargets)
