@@ -3,6 +3,7 @@
 #include <QMap>
 #include <QList>
 #include <QPointF>
+#include <QPair>
 #include <QSize>
 #include <QStringList>
 #include <QWidget>
@@ -36,6 +37,11 @@ private:
     QGraphicsItem *m_fitItem = nullptr;
 };
 
+struct LandmarkDefinition {
+    QString id;
+    QString label;
+};
+
 class PhotoLandmarkWidget final : public QWidget
 {
     Q_OBJECT
@@ -43,6 +49,7 @@ public:
     explicit PhotoLandmarkWidget(QWidget *parent = nullptr);
 
     void setLandmarkNames(const QStringList &names);
+    void setLandmarkDefinitions(const QList<LandmarkDefinition> &definitions);
     bool setImagePath(const QString &path);
     QString imagePath() const { return m_imagePath; }
     QSize imagePixelSize() const;
@@ -73,6 +80,7 @@ private:
     QPushButton *m_clearButton = nullptr;
     QString m_imagePath;
     QStringList m_landmarkNames;
+    QMap<QString, QString> m_landmarkLabels;
     QMap<QString, QPointF> m_landmarks;
     QList<QGraphicsItem *> m_markerItems;
 };
