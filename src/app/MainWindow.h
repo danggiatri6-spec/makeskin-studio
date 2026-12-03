@@ -4,6 +4,7 @@ class UVEditor;
 class Preview3D;
 class FusionPanel;
 class AssetLibraryDock;
+class FaceMorphDock;
 class QDoubleSpinBox;
 class QSlider;
 class QPushButton;
