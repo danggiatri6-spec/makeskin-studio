@@ -11,6 +11,7 @@
 
 #include <QAction>
 #include <QActionGroup>
+#include <QDialog>
 #include <QCheckBox>
 #include <QSettings>
 #include <QCoreApplication>
@@ -424,27 +425,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     }
     switchTextureTarget();
 
-    // Load the complete official hm08 reference avatar at startup so the 3D
-    // viewport is not left empty. This is a full head+body base mesh; it is
-    // explicitly a preview/reference mesh until topology is certified against
-    // every bundled proxy and morph family.
-    const QString defaultAvatar = QDir(QCoreApplication::applicationDirPath())
-        .filePath("assets/makehuman/models/makehuman_base_reference.obj");
-    if (QFileInfo::exists(defaultAvatar)) {
-        QString meshError;
-        if (m_preview3D->loadObjMesh(defaultAvatar, &meshError)) {
-            statusBar()->showMessage(
-                tr("Default full-body MakeHuman avatar loaded (head and body). "
-                   "Reference mesh: %1").arg(QFileInfo(defaultAvatar).fileName()), 8000);
-        } else {
-            statusBar()->showMessage(
-                tr("Default avatar could not be loaded: %1").arg(meshError), 10000);
-        }
-    } else {
-        statusBar()->showMessage(
-            tr("Default avatar mesh is missing. Expected: %1").arg(defaultAvatar), 10000);
-    }
-
     // Generate the built-in transparent UV overlay from the bundled hm08 mesh.
     // It is a display-only layer and is never included in exported texture pixels.
     if (QFileInfo::exists(defaultAvatar)) {
@@ -460,10 +440,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
                 tr("Built-in UV guide could not be generated: %1").arg(guideError), 8000);
         }
     }
-    loadBundledDefaultSkin();
+    chooseAvatarGender();
 }
 
-QString MainWindow::bundledDefaultSkinTexture() const
+QString MainWindow::bundledDefaultSkinTexture(const QString &gender) const
 {
     const QString root = QDir(QCoreApplication::applicationDirPath())
         .filePath("assets/makehuman");
@@ -476,7 +456,10 @@ QString MainWindow::bundledDefaultSkinTexture() const
     // Select a deterministic official CC0 female skin for the initial atlas.
     for (const QJsonValue &value : entries) {
         const QJsonObject entry = value.toObject();
-        if (entry.value("packId").toString() != "makehuman-skins-female" ||
+        const QString packId = gender.compare("male", Qt::CaseInsensitive) == 0
+            ? QStringLiteral("makehuman-skins-male")
+            : QStringLiteral("makehuman-skins-female");
+        if (entry.value("packId").toString() != packId ||
             !entry.value("textureExists").toBool()) continue;
         const QString relative = entry.value("texturePath").toString();
         if (relative.isEmpty()) continue;
@@ -486,9 +469,9 @@ QString MainWindow::bundledDefaultSkinTexture() const
     return {};
 }
 
-void MainWindow::loadBundledDefaultSkin()
+void MainWindow::loadBundledDefaultSkin(const QString &gender)
 {
-    const QString texture = bundledDefaultSkinTexture();
+    const QString texture = bundledDefaultSkinTexture(gender);
     if (texture.isEmpty()) {
         statusBar()->showMessage(
             tr("No bundled default skin texture found. Choose a skin from the resource library."),
@@ -708,6 +691,10 @@ void MainWindow::createMenus()
     auto *exportMaterial = fileMenu->addAction(tr("Export Combined Skin + MHMAT..."));
     connect(exportMaterial, &QAction::triggered, this, &MainWindow::exportMaterialFile);
     fileMenu->addSeparator();
+
+    auto *avatarMenu = menuBar()->addMenu(tr("&Avatar"));
+    auto *chooseGender = avatarMenu->addAction(tr("Choose Male / Female Base..."));
+    connect(chooseGender, &QAction::triggered, this, &MainWindow::chooseAvatarGender);
 
     auto *makeHumanMenu = menuBar()->addMenu(tr("&MakeHuman Assets"));
     auto *loadSkin = makeHumanMenu->addAction(tr("Load MakeHuman Skin..."));
