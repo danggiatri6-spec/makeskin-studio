@@ -44,6 +44,7 @@ bool UVEditor::setBaseTexture(const QString &path)
     QImage image(path);
     if (image.isNull()) return false;
     m_baseImage = image.convertToFormat(QImage::Format_ARGB32);
+    m_featureCompositeImage = QImage();
     m_uvGuideItem = nullptr; // QGraphicsScene::clear() owns and deletes scene items.
     m_featureOverlayItem = nullptr;
     m_scene->clear();
@@ -86,6 +87,22 @@ bool UVEditor::uvGuideVisible() const { return m_uvGuideVisible; }
 
 QSize UVEditor::baseTextureSize() const { return m_baseImage.size(); }
 QImage UVEditor::baseTextureImage() const { return m_baseImage.copy(); }
+QImage UVEditor::featureMappingBaseImage() const
+{
+    return m_featureCompositeImage.isNull() ? m_baseImage.copy() : m_featureCompositeImage.copy();
+}
+void UVEditor::setFeatureCompositeImage(const QImage &image)
+{
+    if (image.isNull() || image.size() != m_baseImage.size()) return;
+    m_featureCompositeImage = image.convertToFormat(QImage::Format_ARGB32);
+    updateComposite();
+}
+void UVEditor::clearFeatureComposite()
+{
+    if (m_featureCompositeImage.isNull()) return;
+    m_featureCompositeImage = QImage();
+    updateComposite();
+}
 QImage UVEditor::selectedPhotoLayerImage() const
 {
     const auto *item = selectedPhotoLayer();
@@ -142,6 +159,7 @@ void UVEditor::updateUvGuideItem()
 bool UVEditor::addPhotoLayer(const QString &path)
 {
     if (m_baseImage.isNull()) return false;
+    m_featureCompositeImage = QImage();
     QImage image(path);
     if (image.isNull()) return false;
     auto *item = m_scene->addPixmap(QPixmap::fromImage(image));
@@ -226,6 +244,7 @@ void UVEditor::selectPhotoLayer(int index)
 void UVEditor::setPhotoLayerVisible(int index, bool visible)
 {
     if (index < 0 || index >= m_photoLayers.size()) return;
+    m_featureCompositeImage = QImage();
     auto *item = m_photoLayers.at(index);
     item->setVisible(visible);
     if (!visible && item->isSelected()) item->setSelected(false);
@@ -247,6 +266,7 @@ void UVEditor::setPhotoLayerLocked(int index, bool locked)
 
 void UVEditor::movePhotoLayer(int index, int direction)
 {
+    m_featureCompositeImage = QImage();
     const int target = index + (direction > 0 ? 1 : -1);
     if (index < 0 || index >= m_photoLayers.size()
         || target < 0 || target >= m_photoLayers.size()) return;
@@ -297,6 +317,7 @@ int UVEditor::selectedLayerFeather() const
 
 void UVEditor::setSelectedLayerMask(int shape, int featherPixels)
 {
+    m_featureCompositeImage = QImage();
     auto *item = selectedPhotoLayer();
     if (!item) return;
     item->setData(LayerMaskShapeData, qBound(0, shape, 1));
@@ -306,6 +327,7 @@ void UVEditor::setSelectedLayerMask(int shape, int featherPixels)
 
 void UVEditor::setSelectedLayerTransform(qreal scalePercent, qreal rotationDegrees, int opacityPercent)
 {
+    m_featureCompositeImage = QImage();
     auto *item = selectedPhotoLayer();
     if (!item) return;
     const qreal original = item->data(OriginalScaleData).toReal();
@@ -319,6 +341,7 @@ void UVEditor::setSelectedLayerTransform(qreal scalePercent, qreal rotationDegre
 
 void UVEditor::resetSelectedPhotoLayer()
 {
+    m_featureCompositeImage = QImage();
     auto *item = selectedPhotoLayer();
     if (!item) return;
     item->setScale(item->data(OriginalScaleData).toReal());
@@ -331,6 +354,7 @@ void UVEditor::resetSelectedPhotoLayer()
 
 QImage UVEditor::compositeImage() const
 {
+    if (!m_featureCompositeImage.isNull()) return m_featureCompositeImage.copy();
     if (m_baseImage.isNull()) return {};
     QImage result(m_baseImage.size(), QImage::Format_ARGB32_Premultiplied);
     result.fill(Qt::transparent);
