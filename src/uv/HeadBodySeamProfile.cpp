@@ -1,5 +1,5 @@
 #include "HeadBodySeamProfile.hpp"
-#include "ObjSourceIdentityReader.hpp"
+#include "ObjSourceIdentityReader.hpp"\n#include "HeadBodySeamAnalyzer.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -79,6 +79,57 @@ SeamProfileValidation HeadBodySeamProfileValidator::validateForSource(
         profile.sourceGroup != source.group)
         return invalid("Seam profile does not match the exact loaded source mesh identity.");
     return {true, {}};
+}
+
+bool HeadBodySeamProfileFactory::createCandidateFromObj(
+    const std::string& exactObjBytes,
+    const std::string& requiredGroup,
+    SeamAxis axis,
+    double coordinate,
+    double tolerance,
+    bool positiveSideIsHead,
+    HeadBodySeamProfile& output,
+    std::string* error) {
+    const auto fail = [error](const std::string& message) {
+        if (error) *error = message;
+        return false;
+    };
+    if (requiredGroup.empty())
+        return fail("A non-empty OBJ group is required for a seam profile candidate.");
+
+    SeamSourceIdentity identity;
+    ObjSourceIdentityOptions identityOptions;
+    identityOptions.requiredGroup = requiredGroup;
+    if (!ObjSourceIdentityReader::inspect(exactObjBytes, identityOptions, identity, error))
+        return false;
+
+    SeamDiagnostic diagnostic;
+    if (!HeadBodySeamAnalyzer::analyze(exactObjBytes, requiredGroup, axis,
+                                       coordinate, tolerance, diagnostic, error))
+        return false;
+    if (!diagnostic.isSingleClosedLoop || diagnostic.seamLoop.size() < 3)
+        return fail("The selected plane does not produce one unambiguous closed seam contour.");
+
+    HeadBodySeamProfile candidate;
+    candidate.schemaVersion = 2;
+    candidate.sourceMeshSha256 = identity.sha256;
+    candidate.sourceVertexCount = identity.vertexCount;
+    candidate.sourceFaceCount = identity.faceCount;
+    candidate.sourceGroup = identity.group;
+    candidate.axis = axis;
+    candidate.coordinate = coordinate;
+    candidate.tolerance = tolerance;
+    candidate.positiveSideIsHead = positiveSideIsHead;
+    candidate.seamLoop = diagnostic.seamLoop;
+    candidate.reviewStatus = SeamReviewStatus::Candidate;
+    candidate.reviewedBy.clear();
+    candidate.reviewRecord.clear();
+
+    const auto validation = HeadBodySeamProfileValidator::validate(candidate);
+    if (!validation.valid) return fail(validation.error);
+    output = std::move(candidate);
+    if (error) error->clear();
+    return true;
 }
 
 bool HeadBodySeamProfileApplier::clipApprovedProfile(
