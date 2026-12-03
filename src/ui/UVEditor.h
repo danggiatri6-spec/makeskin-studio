@@ -21,6 +21,9 @@ public:
     bool uvGuideVisible() const;
     QSize baseTextureSize() const;
     QImage baseTextureImage() const;
+    QImage featureMappingBaseImage() const;
+    void setFeatureCompositeImage(const QImage &image);
+    void clearFeatureComposite();
     QImage selectedPhotoLayerImage() const;
     void setFeatureOverlayRect(const QRectF &normalizedRect);
     void clearFeatureOverlay();
@@ -66,5 +69,6 @@ private:
     bool m_uvGuideVisible = true;
     QList<QGraphicsPixmapItem *> m_photoLayers;
     QImage m_baseImage;
+    QImage m_featureCompositeImage;
     qreal m_zoom = 1.0;
 };
