@@ -32,6 +32,12 @@ public:
                          MorphCalibrationProfile *profile,
                          QString *error = nullptr);
 
+    // Writes atomically so an interrupted save cannot leave a truncated file.
+    bool saveToFile(const QString &filePath, QString *error = nullptr) const;
+    static bool loadFromFile(const QString &filePath,
+                             MorphCalibrationProfile *profile,
+                             QString *error = nullptr);
+
     int size() const { return m_entries.size(); }
 
 private:
