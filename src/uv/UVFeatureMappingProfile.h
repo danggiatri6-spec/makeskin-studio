@@ -20,7 +20,11 @@ struct UVFeatureMapping {
 class UVFeatureMappingProfile {
 public:
     static constexpr int CurrentSchemaVersion = 1;
-    void setTargetBinding(const QString &modelId, const QString &uvSetId, const QString &textureTargetId);\n    QString modelId() const { return m_modelId; }\n    QString uvSetId() const { return m_uvSetId; }\n    QString textureTargetId() const { return m_textureTargetId; }\n    bool add(const UVFeatureMapping &mapping, QString *error = nullptr);
+    void setTargetBinding(const QString &modelId, const QString &uvSetId, const QString &textureTargetId);
+    QString modelId() const { return m_modelId; }
+    QString uvSetId() const { return m_uvSetId; }
+    QString textureTargetId() const { return m_textureTargetId; }
+    bool add(const UVFeatureMapping &mapping, QString *error = nullptr);
     bool update(const UVFeatureMapping &mapping, QString *error = nullptr);
     bool contains(const QString &featureId) const;
     UVFeatureMapping mapping(const QString &featureId) const;
@@ -30,6 +34,9 @@ public:
     int size() const { return m_mappings.size(); }
 private:
     static bool validate(const UVFeatureMapping &mapping, QString *error);
-    QString m_modelId;\n    QString m_uvSetId;\n    QString m_textureTargetId;\n    QMap<QString, UVFeatureMapping> m_mappings;
+    QString m_modelId;
+    QString m_uvSetId;
+    QString m_textureTargetId;
+    QMap<QString, UVFeatureMapping> m_mappings;
 };
 } // namespace makeskin::uv
