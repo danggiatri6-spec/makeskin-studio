@@ -329,11 +329,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     assetLibrary->setMinimumWidth(320);
     addDockWidget(Qt::RightDockWidgetArea, assetLibrary);
     resizeDocks({toolsDock, assetLibrary}, {340, 380}, Qt::Horizontal);
-    QSettings workspaceSettings;
-    if (workspaceSettings.contains("workspace/windowState"))
-        restoreState(workspaceSettings.value("workspace/windowState").toByteArray());
-    if (workspaceSettings.contains("workspace/windowGeometry"))
-        restoreGeometry(workspaceSettings.value("workspace/windowGeometry").toByteArray());
     auto *quickToolbar = addToolBar(tr("Quick Actions"));
     quickToolbar->setObjectName("QuickActionsToolbar");
     quickToolbar->setMovable(false);
@@ -346,6 +341,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     connect(quickAddPhoto, &QAction::triggered, this, &MainWindow::addPhotoLayer);
     connect(quickExport, &QAction::triggered, this, &MainWindow::exportSkinTexture);
     connect(quickAvatar, &QAction::triggered, this, &MainWindow::chooseAvatarGender);
+
+    QSettings workspaceSettings;
+    if (workspaceSettings.contains("workspace/windowState"))
+        restoreState(workspaceSettings.value("workspace/windowState").toByteArray());
+    if (workspaceSettings.contains("workspace/windowGeometry"))
+        restoreGeometry(workspaceSettings.value("workspace/windowGeometry").toByteArray());
 
     connect(assetLibrary, &AssetLibraryDock::assetActivated,
             this, &MainWindow::activateLibraryAsset);
