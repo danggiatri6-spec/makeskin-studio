@@ -21,6 +21,52 @@ std::string trim(const std::string& value)
 }
 }
 
+namespace {
+std::vector<std::string> tokenizeMapValue(const std::string& value, std::string* error)
+{
+    std::vector<std::string> tokens;
+    std::string token;
+    char quote = 0;
+    bool escaped = false;
+    for (char ch : value) {
+        if (escaped) { token.push_back(ch); escaped = false; continue; }
+        if (ch == '\\' && quote != '\'') { escaped = true; continue; }
+        if (quote) {
+            if (ch == quote) quote = 0;
+            else token.push_back(ch);
+            continue;
+        }
+        if (ch == '"' || ch == '\'') { quote = ch; continue; }
+        if (std::isspace(static_cast<unsigned char>(ch))) {
+            if (!token.empty()) { tokens.push_back(token); token.clear(); }
+            continue;
+        }
+        token.push_back(ch);
+    }
+    if (escaped) token.push_back('\\');
+    if (quote) { if (error) *error = "Unterminated quote in texture map value."; return {}; }
+    if (!token.empty()) tokens.push_back(token);
+    return tokens;
+}
+bool isNumberToken(const std::string& token)
+{
+    if (token.empty()) return false;
+    char* end = nullptr;
+    std::strtod(token.c_str(), &end);
+    return end != token.c_str() && *end == '\0';
+}
+int mapOptionArgumentCount(const std::string& option)
+{
+    if (option == "-blendu" || option == "-blendv" || option == "-boost" ||
+        option == "-texres" || option == "-clamp" || option == "-bm" ||
+        option == "-imfchan" || option == "-type" || option == "-cc" ||
+        option == "-colorspace") return 1;
+    if (option == "-mm") return 2;
+    if (option == "-o" || option == "-s" || option == "-t") return -3;
+    return -1;
+}
+} // namespace
+
 std::string MtlDocument::normalizeKey(const std::string& key)
 {
     std::string result = trim(key);
@@ -119,6 +165,49 @@ const MtlMaterial* MtlDocument::material(const std::string& name) const
     const auto found = std::find_if(m_materials.begin(), m_materials.end(),
         [&](const MtlMaterial& item) { return normalizeKey(item.name) == wanted; });
     return found == m_materials.end() ? nullptr : &*found;
+}
+
+std::string MtlDocument::extractTextureReference(const std::string& mapValue,
+                                                   std::string* error)
+{
+    const auto tokens = tokenizeMapValue(mapValue, error);
+    if (tokens.empty()) {
+        if (error && error->empty()) *error = "Texture map value is empty.";
+        return {};
+    }
+    std::size_t index = 0;
+    while (index < tokens.size() && !tokens[index].empty() && tokens[index][0] == '-') {
+        const std::string option = normalizeKey(tokens[index++]);
+        const int count = mapOptionArgumentCount(option);
+        if (count == -1) {
+            if (error) *error = "Unsupported or malformed texture map option: " + option;
+            return {};
+        }
+        if (count == -3) {
+            int consumed = 0;
+            while (index < tokens.size() && consumed < 3 && isNumberToken(tokens[index])) {
+                ++index; ++consumed;
+            }
+            if (consumed == 0) {
+                if (error) *error = "Texture map option " + option + " requires numeric arguments.";
+                return {};
+            }
+        } else {
+            if (index + static_cast<std::size_t>(count) > tokens.size()) {
+                if (error) *error = "Texture map option " + option + " has too few arguments.";
+                return {};
+            }
+            index += static_cast<std::size_t>(count);
+        }
+    }
+    if (index >= tokens.size()) {
+        if (error) *error = "Texture map value does not contain a filename.";
+        return {};
+    }
+    std::string filename = tokens[index++];
+    while (index < tokens.size()) filename += " " + tokens[index++];
+    if (error) error->clear();
+    return filename;
 }
 
 std::string MtlDocument::resolveTexturePath(const std::string& materialFile,
