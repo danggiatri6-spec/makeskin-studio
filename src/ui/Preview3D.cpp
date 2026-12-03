@@ -3,6 +3,8 @@
 
 #include <QFile>
 #include <QFileInfo>
+#include <QFile>
+#include <QCryptographicHash>
 #include <QHash>
 #include <QPainter>
 #include <QOpenGLShader>
@@ -218,6 +220,14 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
     m_morphTargetName.clear();
     m_morphWeight = 0.0f;
     m_meshName = QFileInfo(path).fileName();
+    QFile identityFile(path);
+    if (identityFile.open(QIODevice::ReadOnly)) {
+        QCryptographicHash hash(QCryptographicHash::Sha256);
+        hash.addData(&identityFile);
+        m_meshIdentity = QString::fromLatin1(hash.result().toHex());
+    } else {
+        m_meshIdentity.clear();
+    }
     m_meshBaseMesh = meshBaseMesh;
 
     if (m_glReady) {
