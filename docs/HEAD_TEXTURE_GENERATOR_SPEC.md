@@ -4,6 +4,24 @@
 
 The first implementation extracts a user-selected central face rectangle from a frontal photo, places it into a user-selected normalized rectangle on a MakeHuman head texture template, and blends only the patch boundary. The original template remains the base image; pixels outside the patch are not replaced.
 
+## Implemented editor workflow (current branch)
+
+The UV editor now exposes two interactive selection modes:
+
+- **Draw Photo Crop**: drag over the selected photo layer. The editor converts the selection from scene coordinates back into the selected layer's local image coordinates, then emits a normalized source rectangle. This remains correct when the layer has been moved, scaled, or rotated in the 2D editor.
+- **Draw UV Region**: drag over the active base texture to create a normalized destination rectangle.
+- The four normalized source and destination values are copied into the mapping controls and can be refined numerically.
+- The feature panel exposes independent X/Y scale, X/Y offset, feather fraction, symmetry policy, and boundary color-match strength.
+- **Apply Feature to 3D Preview** composes the selected source crop over the current feature-composite/base texture, displays the destination outline in the UV editor, and sends the updated composite through the existing preview update path.
+- **Clear Applied Patches** removes the composed patch result and outline without deleting the editable photo layers.
+- Mapping profiles are bound to the loaded mesh identity, obj-default UV set, and current texture target; profiles from a different binding are rejected.
+
+The editor currently offers a 2D UV view alongside the existing 3D preview. The crop and destination are user-selected rectangles, not a semantic MakeHuman face mask. The selected photo layer's rotation affects where the user can draw its crop in the editor, but the composer currently samples the original photo pixels without applying a separate corrective roll transform. A dedicated source rotation control is therefore still needed for correcting tilted frontal photographs.
+
+## Validation status
+
+The FacePatchComposer unit test covers hard placement, feather transition, Lab boundary adaptation, preservation of the patch interior, and rejection of invalid normalized rectangles. Windows CI for the latest branch head is running; do not treat earlier successful runs as proof that the current Lab/UI changes have passed. Record the exact workflow run and conclusion after completion.
+
 ## Coordinate model
 
 - Source crop: normalized rectangle in the source photograph, coordinates in [0,1].
@@ -29,8 +47,8 @@ The current composer also estimates a restrained sRGB-to-CIE-Lab mean color offs
 
 ## Next milestones
 
-1. Add a UI with source crop and destination placement handles, plus before/crop/composite previews.
-2. Add template-specific landmark presets for eye line, nose center, mouth line, and chin.
-3. Add robust local color matching near the patch boundary (Lab space), excluding facial features.
-4. Evaluate multiscale blending on representative MakeHuman textures.
-5. Connect the generated image to the existing 3D preview and export pipeline.
+1. Add a dedicated source-photo roll correction control and a non-destructive crop/transform preview.
+2. Add template-specific landmark presets for eye line, nose center, mouth line, and chin, using measured MakeHuman UV data rather than guessed coordinates.
+3. Add before/crop/composite comparison and explicit undo/restore-template history.
+4. Evaluate Gaussian/Laplacian multiscale blending on representative MakeHuman textures.
+5. Replace generic rectangular placement with optional verified template-specific face masks; keep the generic rectangle workflow as fallback.
