@@ -556,6 +556,12 @@ void Preview3D::mouseMoveEvent(QMouseEvent *event)
     event->accept();
 }
 
+void Preview3D::mouseReleaseEvent(QMouseEvent *event)
+{
+    m_panGesture = false;
+    event->accept();
+}
+
 void Preview3D::wheelEvent(QWheelEvent *event)
 {
     const float factor = event->angleDelta().y() > 0 ? 0.9f : 1.1f;
