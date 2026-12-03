@@ -41,6 +41,16 @@ QString categoryFor(const QString &path, const QString &suffix, QString *kind)
             *kind = "muscle_target";
             return QCoreApplication::translate("AssetLibraryDock", "Muscle Targets");
         }
+        const QStringList faceTerms = {
+            "face", "head", "eye", "eyelid", "brow", "forehead",
+            "nose", "mouth", "lip", "jaw", "chin", "cheek", "philtrum"
+        };
+        for (const QString &term : faceTerms) {
+            if (lower.contains(term)) {
+                *kind = "face_morph_target";
+                return QCoreApplication::translate("AssetLibraryDock", "Face Morph Targets");
+            }
+        }
         *kind = "morph_target";
         return QCoreApplication::translate("AssetLibraryDock", "Other Morph Targets");
     }
