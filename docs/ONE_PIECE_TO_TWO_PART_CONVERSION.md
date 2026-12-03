@@ -73,6 +73,21 @@ This is the first complete **algorithmic atlas-conversion path**, but it still r
 
 An integration test exercises OBJ parsing -> ownership partition -> two texture rasterizations and verifies that incomplete ownership fails rather than silently generating partial output.
 
+### Candidate seam topology diagnostics (2026-12-03)
+
+`HeadBodySeamAnalyzer` adds a diagnostic for testing a candidate axis-aligned plane against an OBJ group. It intersects original polygon boundary edges with the plane, welds intersection points within a caller-supplied tolerance, and reports segment count, connected components, degree-one/non-manifold vertices, ambiguous coplanar faces, and contour bounds. It reports `isSingleClosedLoop` only when the intersection is one connected, unambiguous degree-2 loop.
+
+This is a diagnostic tool, not a production seam definition. It does not choose the plane coordinate, label Head versus Body faces, clip crossing triangles, or generate a persistent ownership profile. A visually acceptable neck seam still requires inspection and testing against both gender morphs and the intended avatar deformation range. Candidate results must be tied to the exact source mesh hash and profile version before they can be used for conversion.
+
+The synthetic cube test verifies that a valid plane produces one closed contour, and that invalid tolerance or a missing group fails.
+
+
+### Official hm08 candidate sweep test (2026-12-03)
+
+`Hm08SeamCandidateScanTests` reads the exact bundled `assets/makehuman/models/makehuman_base_reference.obj` during CTest and scans a diagnostic Y-coordinate range from 5.50 to 6.50. It reports how many planes form a single closed contour and prints the last candidate's contour bounds. The test is tied to the checked hm08 header and uses the same seam analyzer as the synthetic test.
+
+This CI scan is deliberately diagnostic: finding a closed contour does not establish that it is anatomically correct, visually acceptable, stable under male/female morphs, or suitable as a final Head/Body seam. The result must be reviewed before creating a versioned ownership profile.
+
 ## Explicit non-goals for the first conversion milestone
 
 - Do not split by a guessed Y coordinate or by OBJ group labels alone.

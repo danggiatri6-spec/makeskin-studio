@@ -30,6 +30,8 @@ add_library(makeskin_uv_core STATIC
     src/uv/ObjUvTriangleReader.hpp
     src/uv/HeadBodyAtlasConverter.cpp
     src/uv/HeadBodyAtlasConverter.hpp
+    src/uv/HeadBodySeamAnalyzer.cpp
+    src/uv/HeadBodySeamAnalyzer.hpp
 )
 target_include_directories(makeskin_uv_core PUBLIC src)
 target_compile_features(makeskin_uv_core PUBLIC cxx_std_17)
@@ -107,6 +109,14 @@ if(BUILD_TESTING)
     add_executable(HeadBodyAtlasConverterTests tests/HeadBodyAtlasConverterTests.cpp)
     target_link_libraries(HeadBodyAtlasConverterTests PRIVATE makeskin_uv_core)
     add_test(NAME HeadBodyAtlasConverterTests COMMAND HeadBodyAtlasConverterTests)
+
+    add_executable(HeadBodySeamAnalyzerTests tests/HeadBodySeamAnalyzerTests.cpp)
+    target_link_libraries(HeadBodySeamAnalyzerTests PRIVATE makeskin_uv_core)
+    add_test(NAME HeadBodySeamAnalyzerTests COMMAND HeadBodySeamAnalyzerTests)
+    add_executable(Hm08SeamCandidateScanTests tests/Hm08SeamCandidateScanTests.cpp)
+    target_link_libraries(Hm08SeamCandidateScanTests PRIVATE makeskin_uv_core)
+    add_test(NAME Hm08SeamCandidateScanTests COMMAND Hm08SeamCandidateScanTests)
+    set_tests_properties(Hm08SeamCandidateScanTests PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 
     if(MAKESKIN_HAS_UVW)
         add_executable(UvwRigBackendTests tests/UvwRigBackendTests.cpp)
