@@ -490,7 +490,7 @@ void Preview3D::paintGL()
     heading.setBold(true); heading.setPointSize(11);
     painter.setFont(heading);
     painter.drawText(QRect(14, 8, width() - 28, 24), Qt::AlignLeft | Qt::AlignVCenter,
-                     "3D AVATAR PREVIEW");
+                     tr("3D AVATAR PREVIEW"));
     painter.end();
 
     if (!m_glReady || m_vertices.isEmpty() || m_indices.isEmpty()) {
@@ -498,8 +498,8 @@ void Preview3D::paintGL()
         overlay.setPen(QColor(185, 195, 205));
         overlay.drawText(rect().adjusted(24, 38, -24, -24),
                          Qt::AlignCenter | Qt::TextWordWrap,
-                         "Load a MakeHuman OBJ model to begin.\n\n"
-                         "The preview will display the current UV composite on the mesh.");
+                         tr("Load a MakeHuman OBJ model to begin.\n\n")
+                         tr("The preview will display the current UV composite on the mesh."));
         return;
     }
 
@@ -528,7 +528,7 @@ void Preview3D::paintGL()
     label.setPen(QColor(205, 215, 225));
     label.drawText(QRect(12, height() - 26, width() - 24, 18),
                    Qt::AlignLeft | Qt::AlignVCenter,
-                   QString("%1  |  Left-drag: rotate  |  Right-drag: pan  |  Wheel: zoom  |  %2 triangles")
+                   QString(tr("%1  |  Left-drag: rotate  |  Right-drag: pan  |  Wheel: zoom  |  %2 triangles"))
                        .arg(m_meshName).arg(m_indices.size() / 3));
 }
 
