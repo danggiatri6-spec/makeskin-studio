@@ -83,6 +83,17 @@ if(BUILD_TESTING)
     add_test(NAME MorphTargetDocumentTests COMMAND MorphTargetDocumentTests)
     set_tests_properties(MorphTargetDocumentTests PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 
+    add_executable(AssetFormatIntegrationTests
+        tests/AssetFormatIntegrationTests.cpp
+        src/material/MhMatDocument.cpp
+        src/material/MhProxyDocument.cpp
+        src/material/MorphTargetDocument.cpp
+    )
+    target_include_directories(AssetFormatIntegrationTests PRIVATE src)
+    target_link_libraries(AssetFormatIntegrationTests PRIVATE Qt6::Widgets ZLIB::ZLIB)
+    add_test(NAME AssetFormatIntegrationTests COMMAND AssetFormatIntegrationTests)
+    set_tests_properties(AssetFormatIntegrationTests PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
     add_executable(MorphTargetBlendTests
         tests/MorphTargetBlendTests.cpp
         src/material/MorphTargetBlend.cpp
