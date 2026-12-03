@@ -16,6 +16,7 @@ public:
     bool setUvGuideImage(const QImage &image);\n    bool setUvGuideImage(const QImage &image);
     void setUvGuideVisible(bool visible);
     bool uvGuideVisible() const;
+    QSize baseTextureSize() const;
     bool addPhotoLayer(const QString &path);
     QImage compositeImage() const;
     bool hasSelectedPhotoLayer() const;
