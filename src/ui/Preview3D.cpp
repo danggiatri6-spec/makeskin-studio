@@ -3,7 +3,6 @@
 
 #include <QFile>
 #include <QFileInfo>
-#include <QFile>
 #include <QCryptographicHash>
 #include <QHash>
 #include <QPainter>
