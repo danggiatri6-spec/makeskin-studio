@@ -12,6 +12,7 @@
 #include <QAction>
 #include <QActionGroup>
 #include <QDialog>
+#include <QFont>
 #include <QCheckBox>
 #include <QSettings>
 #include <QCoreApplication>
@@ -425,6 +426,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     }
     switchTextureTarget();
 
+    const QString defaultAvatar = QDir(QCoreApplication::applicationDirPath())
+        .filePath("assets/makehuman/models/makehuman_base_reference.obj");
     // Generate the built-in transparent UV overlay from the bundled hm08 mesh.
     // It is a display-only layer and is never included in exported texture pixels.
     if (QFileInfo::exists(defaultAvatar)) {
@@ -540,7 +543,7 @@ void MainWindow::chooseAvatarGender()
     QString error;
     if (!loadGenderAvatar(selectedGender, &error)) {
         QMessageBox::critical(this, tr("Avatar Loading Failed"), error);
-        chooseAvatarGender();
+        close();
     }
 }
 
