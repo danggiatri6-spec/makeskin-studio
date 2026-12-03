@@ -195,7 +195,35 @@
    <source>Fusion settings changed; production fusion is not connected yet.</source>
    <translation>Fusionseinstellungen geändert; die produktive Fusion ist noch nicht verbunden.</translation>
   </message>
- </context>
+   <message>
+   <source>Layers (check to show/hide)</source>
+   <translation>Ebenen (zum Ein-/Ausblenden markieren)</translation>
+  </message>
+  <message>
+   <source>UV Guide Layer</source>
+   <translation>UV-Führungsebene</translation>
+  </message>
+  <message>
+   <source>Load Transparent UV PNG...</source>
+   <translation>Transparentes UV-PNG laden…</translation>
+  </message>
+  <message>
+   <source>Load Transparent UV Guide</source>
+   <translation>Transparente UV-Führung laden</translation>
+  </message>
+  <message>
+   <source>Cannot load UV guide</source>
+   <translation>UV-Führung kann nicht geladen werden</translation>
+  </message>
+  <message>
+   <source>The selected image could not be loaded.</source>
+   <translation>Das ausgewählte Bild konnte nicht geladen werden.</translation>
+  </message>
+  <message>
+   <source>UV guide loaded as a separate display-only layer.</source>
+   <translation>UV-Führung als separate reine Anzeigeebene geladen.</translation>
+  </message>
+</context>
  <context>
   <name>FusionPanel</name>
   <message>
