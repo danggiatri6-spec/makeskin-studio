@@ -63,12 +63,26 @@ int main(int argc, char *argv[])
         return 1;
     }
 
+    QImage featureComposite(32, 32, QImage::Format_ARGB32);
+    featureComposite.fill(QColor(220, 40, 30));
+    editor.setFeatureCompositeImage(featureComposite);
+    if (editor.compositeImage() != featureComposite ||
+        editor.featureMappingBaseImage() != featureComposite) {
+        std::cerr << "Applied feature patch was not retained in the export composite\n";
+        return 1;
+    }
+    editor.clearFeatureComposite();
+    if (editor.compositeImage() != baseline) {
+        std::cerr << "Clearing feature patch did not restore the editable composite\n";
+        return 1;
+    }
+
     if (!editor.setBaseTexture(replacementBasePath) ||
         editor.compositeImage() == baseline) {
         std::cerr << "Replacing the base texture failed after loading a UV guide\n";
         return 1;
     }
 
-    std::cout << "UV guide display/composite isolation tests passed\n";
+    std::cout << "UV guide and feature composite isolation tests passed\n";
     return 0;
 }
