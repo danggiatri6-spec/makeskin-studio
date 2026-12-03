@@ -15,7 +15,7 @@
 SkinAssetBrowserDialog::SkinAssetBrowserDialog(const QString& assetRoot, QWidget *parent)
     : QDialog(parent)
 {
-    setWindowTitle("MakeHuman Skin Library");
+    setWindowTitle(tr("MakeHuman Skin Library"));
     resize(760, 520);
 
     auto *layout = new QVBoxLayout(this);
@@ -29,7 +29,7 @@ SkinAssetBrowserDialog::SkinAssetBrowserDialog(const QString& assetRoot, QWidget
     auto *body = new QHBoxLayout();
     m_list = new QListWidget(this);
     m_list->setMinimumWidth(300);
-    m_details = new QLabel("Select a skin to inspect its material and texture paths.", this);
+    m_details = new QLabel(tr("Select a skin to inspect its material and texture paths."), this);
     m_details->setWordWrap(true);
     m_details->setAlignment(Qt::AlignTop | Qt::AlignLeft);
     body->addWidget(m_list, 1);
@@ -38,8 +38,8 @@ SkinAssetBrowserDialog::SkinAssetBrowserDialog(const QString& assetRoot, QWidget
 
     auto *footer = new QHBoxLayout();
     auto *status = new QLabel(this);
-    auto *apply = new QPushButton("Apply Skin", this);
-    auto *close = new QPushButton("Close", this);
+    auto *apply = new QPushButton(tr("Apply Skin"), this);
+    auto *close = new QPushButton(tr("Close"), this);
     apply->setDefault(true);
     apply->setEnabled(false);
     footer->addWidget(status, 1);
@@ -81,7 +81,7 @@ SkinAssetBrowserDialog::SkinAssetBrowserDialog(const QString& assetRoot, QWidget
         }
     }
 
-    status->setText(QString("%1 usable skins · %2 missing/invalid references · %3 materials scanned")
+    status->setText(QString(tr("%1 usable skins · %2 missing/invalid references · %3 materials scanned"))
                         .arg(m_list->count()).arg(m_missingReferences).arg(scanned));
     if (m_list->count() == 0) {
         m_details->setText(
@@ -111,11 +111,11 @@ void SkinAssetBrowserDialog::updateSelection(QListWidgetItem *item)
     const QString materialPath = item->data(Qt::UserRole + 1).toString();
     m_selectedTexture = item->data(Qt::UserRole).toString();
     m_details->setText(
-        "Skin: " + item->text() +
+        tr("Skin: ") + item->text() +
         "\n\nMaterial (.mhmat):\n" + materialPath +
         "\n\nDiffuse texture:\n" + m_selectedTexture +
         "\n\nCompatibility: UNVERIFIED\n"
-        "This texture may use a different UV layout from the currently loaded avatar.");
+        tr("This texture may use a different UV layout from the currently loaded avatar."));
 }
 
 QString SkinAssetBrowserDialog::selectedTexturePath() const
