@@ -264,4 +264,63 @@
    <translation>Calque photo — faites glisser pour déplacer.</translation>
   </message>
  </context>
+ <context>
+  <name>AssetLibraryDock</name>
+  <message>
+   <source>MakeHuman Resource Library</source>
+   <translation>Bibliothèque de ressources MakeHuman</translation>
+  </message>
+  <message>
+   <source>Search resources...</source>
+   <translation>Rechercher des ressources…</translation>
+  </message>
+  <message>
+   <source>Rescan</source>
+   <translation>Analyser à nouveau</translation>
+  </message>
+  <message>
+   <source>Skin Materials</source>
+   <translation>Matériaux de peau</translation>
+  </message>
+  <message>
+   <source>Other Materials</source>
+   <translation>Autres matériaux</translation>
+  </message>
+  <message>
+   <source>Body and Head Models</source>
+   <translation>Modèles de corps et de tête</translation>
+  </message>
+  <message>
+   <source>Proxies, Clothes and Parts</source>
+   <translation>Proxys, vêtements et parties du corps</translation>
+  </message>
+  <message>
+   <source>Muscle Targets</source>
+   <translation>Cibles de morphologie musculaire</translation>
+  </message>
+  <message>
+   <source>Other Morph Targets</source>
+   <translation>Autres cibles de morphologie</translation>
+  </message>
+  <message>
+   <source>Skin Textures</source>
+   <translation>Textures de peau</translation>
+  </message>
+  <message>
+   <source>Other Textures</source>
+   <translation>Autres textures</translation>
+  </message>
+  <message>
+   <source>Poses and Catalogs</source>
+   <translation>Poses et catalogues</translation>
+  </message>
+  <message>
+   <source>Resource folder not found. Expected: %1</source>
+   <translation>Dossier de ressources introuvable. Emplacement attendu : %1</translation>
+  </message>
+  <message>
+   <source>%1 resources listed from %2 scanned files. Double-click an item to open supported assets.</source>
+   <translation>%1 ressources répertoriées parmi %2 fichiers analysés. Double-cliquez sur un élément pour ouvrir les ressources prises en charge.</translation>
+  </message>
+ </context>
 </TS>
