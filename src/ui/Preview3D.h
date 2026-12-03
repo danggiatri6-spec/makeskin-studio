@@ -12,6 +12,7 @@
 #include <QVector>
 #include <QVector3D>
 #include <QHash>
+#include <QStringList>
 #include <memory>
 
 class QMouseEvent;
@@ -27,6 +28,10 @@ public:
     bool loadObjMesh(const QString &path, QString *error = nullptr);
     bool loadMorphTarget(const QString &path, QString *error = nullptr);
     bool loadMorphTargetPair(const QString &channelId, const QString &lowPath, const QString &highPath, const QString &label, QString *error = nullptr);
+    bool loadMorphTargetGroup(const QString &channelId, const QStringList &negativePaths,
+                              const QStringList &positivePaths, const QString &label,
+                              QString *error = nullptr, bool applyImmediately = true);
+    void refreshMorphs();
     bool loadMuscleTargetPair(const QString &lowPath, const QString &highPath, const QString &label, QString *error = nullptr);
     void setMorphWeight(float weight);
     void setMorphChannelWeight(const QString &channelId, float weight);
