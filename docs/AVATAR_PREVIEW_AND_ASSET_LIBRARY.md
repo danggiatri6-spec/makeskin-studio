@@ -93,8 +93,9 @@ The startup profile separates standard mouth components from optional appearance
 The asset staging/catalog path now indexes both MakeHuman `.proxy` and legacy `.mhclo` definitions. Previously the generated proxy catalog only enumerated `.proxy`, which could omit legacy component definitions.
 
 The resource library now gives filename/path-matched component definitions dedicated categories:
-- Standard anatomy: teeth and tongue components. All genital components are optional.
-- Optional: eyes, hair, eyebrows, eyelashes, and all genital components.
+- Standard anatomy: teeth and tongue components.
+- Optional anatomy: all genital components and their meshes, materials, and textures.
+- Other optional components: eyes, hair, eyebrows, and eyelashes.
 - Clothing remains a separate optional category.
 
 This is a discovery/classification improvement, not a claim of automatic assembly. Category assignment is a heuristic based on asset path/name, and each definition still requires parsing and verification of its referenced OBJ, material, basemesh, and fitting data. The current Preview3D remains a single-mesh renderer; it cannot yet render the body plus several fitted proxy meshes as one assembled avatar.
@@ -107,7 +108,7 @@ This is a discovery/classification improvement, not a claim of automatic assembl
 5. Add a multi-part preview renderer that shares one avatar transform/scale and supports per-part materials.
 6. Require the standard anatomy component set before marking an avatar complete or allowing final avatar export.
 
-The startup dialog's locked teeth/tongue checkboxes express the product requirement. Genital anatomy is always optional and is unchecked by default. Until steps 1–5 are implemented and validated, they must not be interpreted as proof that those parts are already present in the rendered mesh.
+The startup dialog's locked teeth/tongue checkboxes express the product requirement. Every genital component is optional and starts unchecked. Until steps 1–5 are implemented and validated, the profile must not be interpreted as proof that separate proxy assets are already fitted or rendered.
 
 
 ## MakeHuman proxy fitting core (2026-12-03)
