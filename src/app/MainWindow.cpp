@@ -3,6 +3,7 @@
 #include "material/MhProxyDocument.h"
 #include "ui/FusionPanel.h"
 #include "ui/AssetLibraryDock.h"
+#include "ui/FaceMorphDock.h"
 #include "ui/Preview3D.h"
 #include "ui/SkinAssetBrowserDialog.h"
 #include "ui/UVEditor.h"\n#include "uv/UVGuideGenerator.h"
@@ -217,9 +218,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
                             .filePath("assets/makehuman");
     if (!QDir(assetRoot).exists())
         assetRoot = QDir::current().filePath("assets/makehuman");
-    auto *assetLibrary = new AssetLibraryDock(assetRoot, this);
-    addDockWidget(Qt::RightDockWidgetArea, assetLibrary);
-    connect(assetLibrary, &AssetLibraryDock::assetActivated,
+    m_assetLibrary = new AssetLibraryDock(assetRoot, this);
+    addDockWidget(Qt::LeftDockWidgetArea, m_assetLibrary);
+    m_faceMorphDock = new FaceMorphDock(m_preview3D, assetRoot, this);
+    addDockWidget(Qt::RightDockWidgetArea, m_faceMorphDock);
+    connect(m_assetLibrary, &AssetLibraryDock::assetActivated,
             this, &MainWindow::activateLibraryAsset);
 
     createMenus();
@@ -409,6 +412,7 @@ void MainWindow::activateLibraryAsset(const QString &path, const QString &kind)
             QMessageBox::warning(this, tr("Cannot load 3D mesh"), error);
             return;
         }
+        m_faceMorphDock->setMeshLoaded(true);
         m_morphWeight->setEnabled(false);
         m_chestWeight->setEnabled(false);
         m_backWeight->setEnabled(false);
@@ -458,11 +462,13 @@ void MainWindow::activateLibraryAsset(const QString &path, const QString &kind)
 
 void MainWindow::createMenus()
 {
+    // File operations stay together; editing and workspace navigation are separate.
     auto *fileMenu = menuBar()->addMenu(tr("&File"));
     auto *openBase = fileMenu->addAction(tr("Open Base Texture..."));
     connect(openBase, &QAction::triggered, this, &MainWindow::openBaseTexture);
     auto *addPhoto = fileMenu->addAction(tr("Add Photo Layer..."));
     connect(addPhoto, &QAction::triggered, this, &MainWindow::addPhotoLayer);
+    fileMenu->addSeparator();
     auto *openMaterial = fileMenu->addAction(tr("Open MHMAT Material..."));
     connect(openMaterial, &QAction::triggered, this, &MainWindow::openMaterialFile);
     auto *exportSkin = fileMenu->addAction(tr("Export Skin Texture Only..."));
@@ -470,39 +476,68 @@ void MainWindow::createMenus()
     auto *exportMaterial = fileMenu->addAction(tr("Export Combined Skin + MHMAT..."));
     connect(exportMaterial, &QAction::triggered, this, &MainWindow::exportMaterialFile);
     fileMenu->addSeparator();
+    auto *quit = fileMenu->addAction(tr("Exit"));
+    connect(quit, &QAction::triggered, this, &QWidget::close);
 
-    auto *makeHumanMenu = menuBar()->addMenu(tr("&MakeHuman Assets"));
-    auto *loadSkin = makeHumanMenu->addAction(tr("Load MakeHuman Skin..."));
-    connect(loadSkin, &QAction::triggered, this, &MainWindow::openMakeHumanSkin);
-    auto *browseSkins = makeHumanMenu->addAction(tr("Browse Installed Skin Library..."));
-    connect(browseSkins, &QAction::triggered, this, &MainWindow::browseMakeHumanSkins);
-    auto *loadProxy = makeHumanMenu->addAction(tr("Load MakeHuman Proxy Model + Skin..."));
-    connect(loadProxy, &QAction::triggered, this, &MainWindow::loadMakeHumanProxy);
-    auto *loadMesh = makeHumanMenu->addAction(tr("Load MakeHuman OBJ into 3D Preview..."));
+    auto *editMenu = menuBar()->addMenu(tr("&Edit"));
+    auto *resetLayer = editMenu->addAction(tr("Reset Selected Photo Layer"));
+    resetLayer->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_R));
+    connect(resetLayer, &QAction::triggered, m_uvEditor, &UVEditor::resetSelectedPhotoLayer);
+
+    auto *viewMenu = menuBar()->addMenu(tr("&View"));
+    if (m_assetLibrary)
+        viewMenu->addAction(m_assetLibrary->toggleViewAction());
+    if (m_faceMorphDock)
+        viewMenu->addAction(m_faceMorphDock->toggleViewAction());
+    auto *statusAction = viewMenu->addAction(tr("Show Status Bar"));
+    statusAction->setCheckable(true);
+    statusAction->setChecked(true);
+    connect(statusAction, &QAction::toggled, statusBar(), &QStatusBar::setVisible);
+
+    auto *avatarMenu = menuBar()->addMenu(tr("&Avatar"));
+    auto *loadMesh = avatarMenu->addAction(tr("Load MakeHuman OBJ into 3D Preview..."));
     connect(loadMesh, &QAction::triggered, this, &MainWindow::loadAvatarMesh);
-    auto *loadTarget = makeHumanMenu->addAction(tr("Load MakeHuman Morph Target (.target)..."));
+    auto *loadProxy = avatarMenu->addAction(tr("Load MakeHuman Proxy Model + Skin..."));
+    connect(loadProxy, &QAction::triggered, this, &MainWindow::loadMakeHumanProxy);
+    auto *loadTarget = avatarMenu->addAction(tr("Load MakeHuman Morph Target (.target)..."));
     connect(loadTarget, &QAction::triggered, this, &MainWindow::loadMorphTarget);
-    auto *inspectMesh = makeHumanMenu->addAction(tr("Inspect MakeHuman Base Mesh..."));
+    auto *inspectMesh = avatarMenu->addAction(tr("Inspect MakeHuman Base Mesh..."));
     connect(inspectMesh, &QAction::triggered, this, &MainWindow::inspectMakeHumanBaseMesh);
-    makeHumanMenu->addSeparator();
-    auto *assetFolder = makeHumanMenu->addAction(tr("Open MakeHuman Asset Folder..."));
+    avatarMenu->addSeparator();
+    auto *loadMuscles = avatarMenu->addAction(tr("Load Muscle Preset..."));
+    connect(loadMuscles, &QAction::triggered, this, &MainWindow::loadMusclePreset);
+    auto *browseFaceTargets = avatarMenu->addAction(tr("Browse Face Morph Targets"));
+    connect(browseFaceTargets, &QAction::triggered, this, [this] {
+        if (m_assetLibrary) {
+            m_assetLibrary->show();
+            m_assetLibrary->raise();
+        }
+        statusBar()->showMessage(
+            tr("Choose a face morph target in the resource library. A matching base mesh is required."), 6000);
+    });
+
+    auto *skinMenu = menuBar()->addMenu(tr("&Skin"));
+    auto *loadSkin = skinMenu->addAction(tr("Load MakeHuman Skin..."));
+    connect(loadSkin, &QAction::triggered, this, &MainWindow::openMakeHumanSkin);
+    auto *browseSkins = skinMenu->addAction(tr("Browse Installed Skin Library..."));
+    connect(browseSkins, &QAction::triggered, this, &MainWindow::browseMakeHumanSkins);
+
+    auto *resourcesMenu = menuBar()->addMenu(tr("&Resources"));
+    auto *assetFolder = resourcesMenu->addAction(tr("Open MakeHuman Asset Folder..."));
     connect(assetFolder, &QAction::triggered, this, [this] {
-        const QString root = QDir(QCoreApplication::applicationDirPath())
-                                 .filePath("assets/makehuman");
+        QString root = QDir(QCoreApplication::applicationDirPath()).filePath("assets/makehuman");
+        if (!QDir(root).exists())
+            root = QDir::current().filePath("assets/makehuman");
         if (!QDir(root).exists()) {
             QMessageBox::information(this, tr("MakeHuman Assets Not Installed"),
-                "Run tools/Download-MakeHumanAssets.ps1 from the source repository "
-                "before packaging to populate this folder.");
+                tr("Run tools/Download-MakeHumanAssets.ps1 from the source repository before packaging to populate this folder."));
             return;
         }
         QDesktopServices::openUrl(QUrl::fromLocalFile(root));
     });
 
-    fileMenu->addSeparator();
-    auto *quit = fileMenu->addAction(tr("Exit"));
-    connect(quit, &QAction::triggered, this, &QWidget::close);
-
-    auto *languageMenu = menuBar()->addMenu(tr("&Language"));
+    auto *settingsMenu = menuBar()->addMenu(tr("&Settings"));
+    auto *languageMenu = settingsMenu->addMenu(tr("&Language"));
     auto *languageGroup = new QActionGroup(this);
     languageGroup->setExclusive(true);
     const QList<QPair<QString, QString>> languages = {
@@ -533,9 +568,17 @@ void MainWindow::createMenus()
     connect(about, &QAction::triggered, this, [this] {
         QMessageBox::about(this, "MakeSkin Studio",
             "MakeSkin Studio 0.1.0\nStandalone UV skin texture editor prototype.\n"
-            "Load OBJ avatar meshes, map the current UV composite as a live skin texture, "
-            "drag to orbit and use the wheel to zoom. The renderer is an initial OBJ preview.");
+            "Load OBJ avatar meshes, preview morph targets, and edit UV skin layers. "
+            "Face morph target discovery is available; multi-target face blending is still in development.");
     });
+
+    auto *quickAccess = addToolBar(tr("Quick Access"));
+    quickAccess->setMovable(false);
+    quickAccess->addAction(openBase);
+    quickAccess->addAction(addPhoto);
+    quickAccess->addSeparator();
+    quickAccess->addAction(resetLayer);
+    quickAccess->addAction(exportSkin);
 }
 
 void MainWindow::openBaseTexture()
@@ -795,6 +838,7 @@ void MainWindow::loadAvatarMesh()
         QMessageBox::warning(this, "Cannot load 3D mesh", error);
         return;
     }
+    m_faceMorphDock->setMeshLoaded(true);
     m_morphWeight->setEnabled(false);
     m_chestWeight->setEnabled(false);
     m_backWeight->setEnabled(false);
