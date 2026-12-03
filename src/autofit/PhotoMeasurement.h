@@ -41,6 +41,15 @@ public:
     static std::optional<double> normalizedRatio(
         double numeratorPixels, double referencePixels);
 
+    // Convert normalized image coordinates to a pixel-space distance.
+    static std::optional<double> normalizedDistancePixels(
+        Point2D a, Point2D b, double imageWidth, double imageHeight);
+
+    // Compare two distances in the same image, e.g. shoulder width / body height.
+    static std::optional<double> distanceRatio(
+        Point2D a, Point2D b, Point2D referenceA, Point2D referenceB,
+        double imageWidth, double imageHeight);
+
     // Direct tape measurements outrank photo estimates for the same dimension.
     static std::optional<Observation> preferredObservation(
         const std::optional<Observation> &photo,
