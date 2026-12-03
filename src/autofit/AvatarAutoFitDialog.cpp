@@ -81,39 +81,44 @@ AvatarAutoFitDialog::AvatarAutoFitDialog(QWidget *parent)
 
     m_tabs = new QTabWidget(this);
     m_frontBody = new makeskin::autofit::PhotoLandmarkWidget(m_tabs);
-    m_frontBody->setLandmarkNames({
-        tr("Top of head"), tr("Chin"), tr("Neck base"),
-        tr("Left shoulder"), tr("Right shoulder"),
-        tr("Left armpit"), tr("Right armpit"),
-        tr("Left waist"), tr("Right waist"),
-        tr("Left hip"), tr("Right hip"),
-        tr("Left knee"), tr("Right knee"),
-        tr("Left ankle"), tr("Right ankle"), tr("Floor")
+    m_frontBody->setLandmarkDefinitions({
+        {"crown", tr("Top of head")}, {"chin", tr("Chin")}, {"neck_base", tr("Neck base")},
+        {"shoulder_left", tr("Left shoulder")}, {"shoulder_right", tr("Right shoulder")},
+        {"armpit_left", tr("Left armpit")}, {"armpit_right", tr("Right armpit")},
+        {"waist_left", tr("Left waist")}, {"waist_right", tr("Right waist")},
+        {"hip_left", tr("Left hip")}, {"hip_right", tr("Right hip")},
+        {"knee_left", tr("Left knee")}, {"knee_right", tr("Right knee")},
+        {"ankle_left", tr("Left ankle")}, {"ankle_right", tr("Right ankle")},
+        {"floor", tr("Floor")}
     });
     m_sideBody = new makeskin::autofit::PhotoLandmarkWidget(m_tabs);
-    m_sideBody->setLandmarkNames({
-        tr("Top of head"), tr("Chin"), tr("Neck base"),
-        tr("Shoulder front"), tr("Shoulder back"),
-        tr("Chest front"), tr("Chest back"),
-        tr("Abdomen front"), tr("Abdomen back"),
-        tr("Hip front"), tr("Hip back"),
-        tr("Glute back"), tr("Knee"), tr("Ankle"), tr("Floor")
+    m_sideBody->setLandmarkDefinitions({
+        {"crown", tr("Top of head")}, {"chin", tr("Chin")}, {"neck_base", tr("Neck base")},
+        {"shoulder_front", tr("Shoulder front")}, {"shoulder_back", tr("Shoulder back")},
+        {"chest_front", tr("Chest front")}, {"chest_back", tr("Chest back")},
+        {"abdomen_front", tr("Abdomen front")}, {"abdomen_back", tr("Abdomen back")},
+        {"hip_front", tr("Hip front")}, {"hip_back", tr("Hip back")},
+        {"glute_back", tr("Glute back")}, {"knee", tr("Knee")},
+        {"ankle", tr("Ankle")}, {"floor", tr("Floor")}
     });
     m_frontFace = new makeskin::autofit::PhotoLandmarkWidget(m_tabs);
-    m_frontFace->setLandmarkNames({
-        tr("Forehead top"), tr("Chin"),
-        tr("Left cheek edge"), tr("Right cheek edge"),
-        tr("Left inner eye corner"), tr("Left outer eye corner"),
-        tr("Right inner eye corner"), tr("Right outer eye corner"),
-        tr("Left nose wing"), tr("Right nose wing"), tr("Nose tip"),
-        tr("Left mouth corner"), tr("Right mouth corner"),
-        tr("Upper lip"), tr("Lower lip"),
-        tr("Left jaw corner"), tr("Right jaw corner")
+    m_frontFace->setLandmarkDefinitions({
+        {"forehead_top", tr("Forehead top")}, {"chin", tr("Chin")},
+        {"cheek_left", tr("Left cheek edge")}, {"cheek_right", tr("Right cheek edge")},
+        {"eye_left_inner", tr("Left inner eye corner")}, {"eye_left_outer", tr("Left outer eye corner")},
+        {"eye_right_inner", tr("Right inner eye corner")}, {"eye_right_outer", tr("Right outer eye corner")},
+        {"nose_wing_left", tr("Left nose wing")}, {"nose_wing_right", tr("Right nose wing")},
+        {"nose_tip", tr("Nose tip")},
+        {"mouth_left", tr("Left mouth corner")}, {"mouth_right", tr("Right mouth corner")},
+        {"upper_lip", tr("Upper lip")}, {"lower_lip", tr("Lower lip")},
+        {"jaw_left", tr("Left jaw corner")}, {"jaw_right", tr("Right jaw corner")}
     });
     m_sideFace = new makeskin::autofit::PhotoLandmarkWidget(m_tabs);
-    m_sideFace->setLandmarkNames({
-        tr("Forehead"), tr("Nose bridge"), tr("Nose tip"),
-        tr("Upper lip"), tr("Lower lip"), tr("Chin"), tr("Ear reference")
+    m_sideFace->setLandmarkDefinitions({
+        {"forehead", tr("Forehead")}, {"nose_bridge", tr("Nose bridge")},
+        {"nose_tip", tr("Nose tip")}, {"upper_lip", tr("Upper lip")},
+        {"lower_lip", tr("Lower lip")}, {"chin", tr("Chin")},
+        {"ear_reference", tr("Ear reference")}
     });
 
     m_tabs->addTab(m_frontBody, tr("Front body"));
