@@ -322,5 +322,9 @@
    <source>%1 resources listed from %2 scanned files. Double-click an item to open supported assets.</source>
    <translation>从 %2 个扫描文件中列出 %1 项资源。双击项目可打开支持的资源。</translation>
   </message>
+   <message>
+   <source>Face Morph Targets</source>
+   <translation>脸部形态目标</translation>
+  </message>
  </context>
 </TS>
