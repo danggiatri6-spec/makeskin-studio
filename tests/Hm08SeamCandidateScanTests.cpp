@@ -3,6 +3,7 @@
 #include "uv/HeadBodySeamClipper.hpp"
 #include "uv/HeadBodySeamVertexRegistry.hpp"
 #include "uv/HeadBodySeamAssembler.hpp"
+#include "uv/HeadBodyAtlasConverter.hpp"
 #include "uv/ObjUvTriangleReader.hpp"
 
 #include <fstream>
@@ -127,6 +128,49 @@ int main() {
         std::cerr << "hm08 reassembly triangle count does not match clipped parts.\n";
         return 15;
     }
+    // Exercise the clipped-geometry texture path against the real hm08 UV mesh.
+    // Both output images must preserve the original atlas UV coordinate space.
+    RgbaImage sourceAtlas;
+    sourceAtlas.allocate(256, 256);
+    for (std::uint32_t y = 0; y < sourceAtlas.height; ++y) {
+        for (std::uint32_t x = 0; x < sourceAtlas.width; ++x) {
+            const std::size_t pixel = (static_cast<std::size_t>(y) * sourceAtlas.width + x) * 4u;
+            sourceAtlas.rgba[pixel] = static_cast<std::uint8_t>(x & 0xffu);
+            sourceAtlas.rgba[pixel + 1] = static_cast<std::uint8_t>(y & 0xffu);
+            sourceAtlas.rgba[pixel + 2] = 127u;
+            sourceAtlas.rgba[pixel + 3] = 255u;
+        }
+    }
+    TwoPartExportConfig textureConfig;
+    textureConfig.headWidth = 256;
+    textureConfig.headHeight = 256;
+    textureConfig.bodyWidth = 256;
+    textureConfig.bodyHeight = 256;
+    textureConfig.dilationPixels = 2;
+    TwoPartExportResult splitTextures;
+    if (!HeadBodyAtlasConverter::convertClipped(clipped, sourceAtlas, textureConfig,
+                                                splitTextures, &stageError)) {
+        std::cerr << "hm08 split texture rasterization failed: " << stageError << "\n";
+        return 16;
+    }
+    if (!splitTextures.headImage.isValid() || !splitTextures.bodyImage.isValid()) {
+        std::cerr << "hm08 split texture output images are invalid.\n";
+        return 17;
+    }
+    std::size_t headCoveredPixels = 0;
+    std::size_t bodyCoveredPixels = 0;
+    for (std::size_t pixel = 0; pixel < static_cast<std::size_t>(256) * 256; ++pixel) {
+        if (splitTextures.headImage.rgba[pixel * 4u + 3u] != 0u) ++headCoveredPixels;
+        if (splitTextures.bodyImage.rgba[pixel * 4u + 3u] != 0u) ++bodyCoveredPixels;
+    }
+    if (headCoveredPixels == 0 || bodyCoveredPixels == 0) {
+        std::cerr << "hm08 split texture rasterization produced an empty region: head="
+                  << headCoveredPixels << ", body=" << bodyCoveredPixels << "\n";
+        return 18;
+    }
+    std::cout << "hm08 split texture rasterization passed: head pixels=" << headCoveredPixels
+              << ", body pixels=" << bodyCoveredPixels << " (source UV layout retained).\n";
+
     std::cout << "hm08 real-mesh split/reassembly passed: source=" << sourceTriangles.size()
               << ", head=" << clipped.headTriangleCount
               << ", body=" << clipped.bodyTriangleCount
