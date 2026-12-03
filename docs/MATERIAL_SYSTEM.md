@@ -57,3 +57,10 @@ MPFB2's Blender-bound material and node APIs cannot run unchanged in this standa
 A standalone MTL reader now parses `newmtl` blocks and retains material properties as key/value pairs. It provides case-insensitive material/property lookup and resolves relative texture references against the MTL file directory. Diffuse (`map_Kd`), normal/bump (`map_Bump`, `bump`, `norm`), specular and vendor-specific properties remain available as raw values; map options are intentionally not stripped or reinterpreted by the parser.
 
 This parser is a data-import foundation, not yet automatic renderer binding. OBJ `mtllib` references are not yet followed by Preview3D, and texture-map option parsing, multiple MTL libraries, and automatic semantic Head/Body identification remain pending. A raw map value may include options such as `-bm`; callers must not treat the entire value as a filesystem path.
+
+
+## Wavefront MTL parser status
+
+The standalone `MtlDocument` reader is part of the application build and is covered by `MtlDocumentTests`. It recognizes material blocks introduced by `newmtl`, preserves property keys and complete raw values (including unknown vendor properties and map options), performs case-insensitive lookups, and resolves relative texture references against the MTL file directory.
+
+Important boundary: values such as `map_Kd -clamp on -o 1 0 0 textures/skin.png` are currently retained as raw strings. The parser does not yet extract the filename from optional Wavefront map arguments. The OBJ preview also does not yet load `mtllib` files or automatically bind MTL maps. Do not treat this parser as completed automatic material import.
