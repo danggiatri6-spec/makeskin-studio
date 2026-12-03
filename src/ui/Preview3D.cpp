@@ -225,7 +225,6 @@ bool Preview3D::loadMorphTarget(const QString &path, QString *error)
     }
 
     m_morphDeltas.clear();
-    m_morphChannels.clear();
     for (const auto &delta : document.deltas())
         m_morphDeltas.insert(delta.vertexIndex, delta.offset);
     m_morphTargetName = QFileInfo(path).completeBaseName();
@@ -235,9 +234,24 @@ bool Preview3D::loadMorphTarget(const QString &path, QString *error)
 }
 
 bool Preview3D::loadMorphTargetPair(const QString &channelId, const QString &lowPath,
-                                         const QString &highPath, const QString &label,
-                                         QString *error)
+                                     const QString &highPath, const QString &label,
+                                     QString *error)
 {
+    return loadMorphTargetGroup(channelId, QStringList{lowPath}, QStringList{highPath},
+                                label, error, true);
+}
+
+bool Preview3D::loadMorphTargetGroup(const QString &channelId,
+                                     const QStringList &negativePaths,
+                                     const QStringList &positivePaths,
+                                     const QString &label,
+                                     QString *error,
+                                     bool applyImmediately)
+{
+    if (channelId.trimmed().isEmpty()) {
+        if (error) *error = "Morph channel ID cannot be empty.";
+        return false;
+    }
     if (m_sourcePositions.isEmpty() || m_baseVertices.isEmpty()) {
         if (error) *error = "Load the matching MakeHuman base OBJ mesh first.";
         return false;
@@ -245,41 +259,54 @@ bool Preview3D::loadMorphTargetPair(const QString &channelId, const QString &low
     if (m_meshBaseMesh.compare("hm08", Qt::CaseInsensitive) != 0 ||
         m_sourcePositions.size() != 19158) {
         if (error) *error = QString(
-            "This MakeHuman muscle channel requires hm08 with exactly 19,158 source position vertices. "
-            "Loaded OBJ declares '%1' and has %2 position vertices.")
+            "This MakeHuman face/muscle target collection requires the official hm08 base mesh "
+            "with exactly 19,158 source position vertices. Loaded OBJ declares '%1' and has %2 vertices.")
             .arg(m_meshBaseMesh).arg(m_sourcePositions.size());
         return false;
     }
+    if (negativePaths.isEmpty() || positivePaths.isEmpty()) {
+        if (error) *error = "Both negative and positive target sets must contain at least one TARGET file.";
+        return false;
+    }
 
-    makeskin::MorphTargetDocument low, high;
-    std::string lowError, highError;
-    if (!low.loadFromFile(lowPath.toStdString(), &lowError)) {
-        if (error) *error = "Cannot load low/decrease target: " + QString::fromStdString(lowError);
-        return false;
-    }
-    if (!high.loadFromFile(highPath.toStdString(), &highError)) {
-        if (error) *error = "Cannot load high/increase target: " + QString::fromStdString(highError);
-        return false;
-    }
-    if (low.baseMesh().empty() || high.baseMesh().empty() || low.baseMesh() != high.baseMesh() ||
-        QString::fromStdString(low.baseMesh()).compare("hm08", Qt::CaseInsensitive) != 0) {
-        if (error) *error = "Both regional targets must declare the same hm08 basemesh.";
-        return false;
-    }
-    if (low.maximumVertexIndex() >= m_sourcePositions.size() ||
-        high.maximumVertexIndex() >= m_sourcePositions.size()) {
-        if (error) *error = "Morph target vertex indices exceed the loaded OBJ position count.";
-        return false;
-    }
+    const auto loadTargetSet = [&](const QStringList &paths,
+                                   QHash<int, QVector3D> &combined,
+                                   const QString &setName) -> bool {
+        for (const QString &path : paths) {
+            makeskin::MorphTargetDocument document;
+            std::string parseError;
+            if (!document.loadFromFile(path.toStdString(), &parseError)) {
+                if (error) *error = QString("Cannot load %1 target '%2': %3")
+                    .arg(setName, path, QString::fromStdString(parseError));
+                return false;
+            }
+            if (document.baseMesh().empty() ||
+                QString::fromStdString(document.baseMesh()).compare("hm08", Qt::CaseInsensitive) != 0) {
+                if (error) *error = QString("Target '%1' does not declare the required hm08 basemesh.").arg(path);
+                return false;
+            }
+            if (document.maximumVertexIndex() >= m_sourcePositions.size()) {
+                if (error) *error = QString("Target '%1' references vertex %2, but the loaded mesh has %3 vertices.")
+                    .arg(path).arg(document.maximumVertexIndex()).arg(m_sourcePositions.size());
+                return false;
+            }
+            for (const auto &delta : document.deltas())
+                combined[delta.vertexIndex] += delta.offset;
+        }
+        return true;
+    };
 
     makeskin::MorphTargetChannel channel;
-    for (const auto &delta : low.deltas()) channel.decreaseDeltas.insert(delta.vertexIndex, delta.offset);
-    for (const auto &delta : high.deltas()) channel.increaseDeltas.insert(delta.vertexIndex, delta.offset);
+    if (!loadTargetSet(negativePaths, channel.decreaseDeltas, "negative") ||
+        !loadTargetSet(positivePaths, channel.increaseDeltas, "positive"))
+        return false;
+
     channel.weight = 0.5f;
     m_morphChannels.insert(channelId, channel);
     m_morphDeltas.clear();
-    m_morphTargetName = "MakeHuman muscle preset";
-    applyMorphWeight();
+    m_morphTargetName = label;
+    if (applyImmediately)
+        applyMorphWeight();
     return true;
 }
 
@@ -360,6 +387,11 @@ void Preview3D::applyMorphWeight()
         doneCurrent();
     }
     update();
+}
+
+void Preview3D::refreshMorphs()
+{
+    applyMorphWeight();
 }
 
 void Preview3D::setPreviewImage(const QImage &image)
