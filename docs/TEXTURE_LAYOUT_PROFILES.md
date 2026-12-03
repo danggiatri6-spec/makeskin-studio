@@ -67,7 +67,7 @@ The OBJ preview loader now retains each `usemtl` group as a named material draw 
 
 ## UI implementation status
 
-The desktop UI now exposes a layout selector (Single Atlas / Head + Body) and a target selector (Atlas / Head / Body). It maintains three independent UVEditor instances so each target retains its own loaded base image, photo layers, UV guide visibility and composite while switching. The active target selection is persisted in QSettings. This is an editing-target workflow only: model material-slot binding and simultaneous multi-map 3D preview are not implemented yet. Each editor still requires the user to load its own matching base texture and UV guide.
+The desktop UI now exposes a layout selector (Single Atlas / Head + Body) and a target selector (Atlas / Head / Body). It maintains three independent UVEditor instances so each target retains its own loaded base image, photo layers, UV guide visibility and composite while switching. The active target selection is persisted in QSettings. The 3D preview can now bind each target image to an explicitly selected OBJ `usemtl` group and renders each group with its own texture. It does not infer head/body semantics: the user must choose the matching material group for each target. Each editor still requires the user to load its own matching base texture and UV guide.
 
 ## Resolution and export UI status
 
@@ -75,4 +75,4 @@ Each active target now has its own persisted export-width setting (16–8192 px)
 
 ## Current status
 
-The current application has three independent editing targets and can export the active target as a separate PNG at its own saved export width. A combined project manifest/export package and automatic material-slot binding are not implemented. OBJ UV guide generation reads UV coordinates but does not identify semantic head/body regions.
+The current application has three independent editing targets, per-target PNG export widths, and explicit Head/Body-to-OBJ-material-group texture binding in the 3D preview. A combined project manifest/export package and automatic semantic head/body detection are not implemented. Material binding is explicit and based on the OBJ `usemtl` group names selected by the user. OBJ UV guide generation reads UV coordinates but does not identify semantic head/body regions.
