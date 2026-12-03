@@ -139,6 +139,69 @@ foreach ($category in $faceTargetCategories) {
     ).Count
 }
 $faceTargetManifest | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $InstallRoot "face-target-manifest.json") -Encoding UTF8
+
+# Download the deterministic body-shape TARGET subset used by Offline Avatar Auto-Fit.
+# Keep the original category directory structure so TARGET references remain traceable.
+$bodyTargetCategories = @("armslegs", "bodyshapes", "buttocks", "stomach", "torso", "breast")
+$bodyTargetFiles = @($upstreamTree.tree | Where-Object {
+    if ($_.type -ne "blob" -or $_.path -notmatch ("^" + [regex]::Escape($targetPrefix) + "([^/]+)/.+\.target$")) {
+        return $false
+    }
+    $category = $Matches[1]
+    if ($category -notin $bodyTargetCategories) { return $false }
+    # The breast directory contains a large combinatorial age/weight/cup/firmness
+    # matrix. Keep the generic sculpting controls, not every demographic preset.
+    if ($category -eq "breast" -and $_.path -match "/female-") { return $false }
+    return $true
+} | Sort-Object path)
+$bodyTargetsRoot = Join-Path $InstallRoot "targets"
+$downloadedBodyTargets = 0
+foreach ($target in $bodyTargetFiles) {
+    $relative = $target.path.Substring($targetPrefix.Length)
+    $destination = Join-Path $bodyTargetsRoot ($relative.Replace("/", [IO.Path]::DirectorySeparatorChar))
+    $destinationDirectory = Split-Path -Parent $destination
+    New-Item -ItemType Directory -Force -Path $destinationDirectory | Out-Null
+    if (Test-Path -LiteralPath $destination) {
+        if ((Get-Item -LiteralPath $destination).Length -eq [int64]$target.size) {
+            continue
+        }
+        Remove-Item -LiteralPath $destination -Force
+    }
+    $rawUrl = "https://raw.githubusercontent.com/makehumancommunity/makehuman/$makeHumanRevision/$($target.path)"
+    Invoke-WebRequest -Uri $rawUrl -OutFile $destination
+    if (!(Test-Path -LiteralPath $destination) -or
+        (Get-Item -LiteralPath $destination).Length -ne [int64]$target.size) {
+        throw "Downloaded body TARGET file size does not match the pinned Git tree: $($target.path)"
+    }
+    $downloadedBodyTargets++
+}
+$installedBodyTargets = @($bodyTargetFiles | ForEach-Object {
+    $relative = $_.path.Substring($targetPrefix.Length)
+    Join-Path $bodyTargetsRoot ($relative.Replace("/", [IO.Path]::DirectorySeparatorChar))
+} | Where-Object { Test-Path -LiteralPath $_ })
+if ($installedBodyTargets.Count -ne $bodyTargetFiles.Count) {
+    throw "Body TARGET installation incomplete: expected $($bodyTargetFiles.Count), found $($installedBodyTargets.Count)."
+}
+$bodyTargetManifest = [pscustomobject]@{
+    manifestVersion = 1
+    provider = "MakeHuman Community"
+    sourceRepository = "https://github.com/makehumancommunity/makehuman"
+    sourceRevision = $makeHumanRevision
+    sourcePath = "makehuman/data/targets"
+    installedPath = "targets"
+    license = "CC0-1.0"
+    licenseSource = "LICENSE.ASSETS.md"
+    categoryCounts = @{}
+    targetCount = $installedBodyTargets.Count
+}
+foreach ($category in $bodyTargetCategories) {
+    $bodyTargetManifest.categoryCounts[$category] = @($bodyTargetFiles | Where-Object {
+        $_.path -match ("^" + [regex]::Escape($targetPrefix + $category + "/"))
+    }).Count
+}
+$bodyTargetManifest | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $InstallRoot "body-target-manifest.json") -Encoding UTF8
+Write-Host ("Installed official CC0 body TARGET assets: {0} total ({1} downloaded this run)." -f $installedBodyTargets.Count, $downloadedBodyTargets)
+
 Write-Host ("Installed official CC0 face TARGET assets: {0} total ({1} downloaded this run)." -f $installedFaceTargets.Count, $downloadedFaceTargets)
 
 $manifest = [pscustomobject]@{
