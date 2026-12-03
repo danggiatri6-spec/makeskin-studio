@@ -1,11 +1,11 @@
 #pragma once
 
+#include "HeadBodyUvPartitioner.hpp"
+
 #include <cstddef>
 #include <string>
 
 namespace makeskin::uv {
-
-enum class SeamAxis { X, Y, Z };
 
 struct SeamDiagnostic {
     double coordinate = 0.0;

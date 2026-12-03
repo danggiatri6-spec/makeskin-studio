@@ -88,6 +88,15 @@ The synthetic cube test verifies that a valid plane produces one closed contour,
 
 This CI scan is deliberately diagnostic: finding a closed contour does not establish that it is anatomically correct, visually acceptable, stable under male/female morphs, or suitable as a final Head/Body seam. The result must be reviewed before creating a versioned ownership profile.
 
+
+### Seam-crossing triangle clipping core (2026-12-03)
+
+`HeadBodySeamClipper` accepts geometric triangles carrying XYZ positions and source-atlas UVs. It clips each triangle against the positive and negative half-spaces of a caller-specified axis-aligned plane, interpolating both position and UV at each crossing, then fan-triangulates each resulting polygon. Output triangles retain the original source-face ID and explicit Head/Body region.
+
+The core rejects non-finite inputs, invalid tolerances, and triangles lying entirely on the seam plane because their ownership is ambiguous. Degenerate output triangles are omitted. A synthetic test verifies a crossing triangle becomes a clipped quad plus a clipped triangle, that the seam UV is linearly interpolated, and that ambiguous/invalid inputs fail.
+
+This is geometry-level clipping only. It is not yet wired to OBJ vertex/UV parsing, a reviewed hm08 seam profile, the atlas converter, mesh material ranges, the 3D preview, or file export. The caller must supply positions and the anatomically reviewed seam plane; no automatic seam approval is implied.
+
 ## Explicit non-goals for the first conversion milestone
 
 - Do not split by a guessed Y coordinate or by OBJ group labels alone.

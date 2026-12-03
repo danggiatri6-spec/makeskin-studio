@@ -9,6 +9,7 @@
 namespace makeskin::uv {
 
 enum class SkinRegion { Head, Body };
+enum class SeamAxis { X, Y, Z };
 
 struct SourceUvTriangle {
     std::uint64_t sourceFaceId = 0;
