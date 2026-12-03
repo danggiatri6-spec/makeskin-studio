@@ -1,5 +1,6 @@
 #pragma once
 #include <QMainWindow>
+class QCloseEvent;
 class UVEditor;
 class Preview3D;
 class FusionPanel;
@@ -18,6 +19,8 @@ class MainWindow final : public QMainWindow
     Q_OBJECT
 public:
     explicit MainWindow(QWidget *parent = nullptr);
+protected:
+    void closeEvent(QCloseEvent *event) override;
 private:
     void createMenus();
     void activateLibraryAsset(const QString &path, const QString &kind);
