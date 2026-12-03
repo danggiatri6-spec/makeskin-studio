@@ -115,23 +115,24 @@ int main(int argc, char *argv[])
     }
 
 
+    const QImage baselineWithPhoto = editor.compositeImage();
     if (!editor.setUvGuideImage(guidePath)) {
         std::cerr << "Could not load transparent UV guide\n";
         return 1;
     }
-    if (editor.compositeImage() != baseline) {
+    if (editor.compositeImage() != baselineWithPhoto) {
         std::cerr << "UV guide pixels leaked into the skin composite\n";
         return 1;
     }
 
     editor.setUvGuideVisible(false);
-    if (editor.uvGuideVisible() || editor.compositeImage() != baseline) {
+    if (editor.uvGuideVisible() || editor.compositeImage() != baselineWithPhoto) {
         std::cerr << "Hiding the UV guide changed the skin composite\n";
         return 1;
     }
 
     editor.setUvGuideVisible(true);
-    if (!editor.uvGuideVisible() || editor.compositeImage() != baseline) {
+    if (!editor.uvGuideVisible() || editor.compositeImage() != baselineWithPhoto) {
         std::cerr << "Showing the UV guide changed the skin composite\n";
         return 1;
     }
@@ -145,7 +146,7 @@ int main(int argc, char *argv[])
         return 1;
     }
     editor.clearFeatureComposite();
-    if (editor.compositeImage() != baseline) {
+    if (editor.compositeImage() != baselineWithPhoto) {
         std::cerr << "Clearing feature patch did not restore the editable composite\n";
         return 1;
     }
