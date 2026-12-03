@@ -7,6 +7,8 @@
 #include "ui/Preview3D.h"
 #include "ui/SkinAssetBrowserDialog.h"
 #include "ui/UVEditor.h"
+#include "HeadBodySeamProfileJsonStore.h"
+#include "uv/HeadBodySeamProfile.hpp"
 #include "uv/UVGuideGenerator.h"
 
 #include <QAction>
@@ -40,6 +42,7 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QInputDialog>
+#include <QLineEdit>
 #include <QRegularExpression>
 #include <QSplitter>
 #include <QStackedWidget>
@@ -52,6 +55,7 @@
 #include <QVBoxLayout>
 #include <QUrl>
 #include <vector>
+#include <string>
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 {
@@ -918,6 +922,10 @@ void MainWindow::createMenus()
     connect(loadTarget, &QAction::triggered, this, &MainWindow::loadMorphTarget);
     auto *inspectMesh = makeHumanMenu->addAction(tr("Inspect MakeHuman Base Mesh..."));
     connect(inspectMesh, &QAction::triggered, this, &MainWindow::inspectMakeHumanBaseMesh);
+    auto *generateSeamCandidate = makeHumanMenu->addAction(
+        tr("Generate Head / Body Seam Candidate Profile..."));
+    connect(generateSeamCandidate, &QAction::triggered,
+            this, &MainWindow::generateSeamCandidateProfile);
     makeHumanMenu->addSeparator();
     auto *assetFolder = makeHumanMenu->addAction(tr("Open MakeHuman Asset Folder..."));
     connect(assetFolder, &QAction::triggered, this, [this] {
@@ -1096,6 +1104,111 @@ void MainWindow::browseMakeHumanSkins()
     }
     statusBar()->showMessage(
         "MakeHuman skin applied (UV compatibility unverified): " + texturePath, 6000);
+}
+
+void MainWindow::generateSeamCandidateProfile()
+{
+    const QString objPath = QFileDialog::getOpenFileName(
+        this, tr("Select Source Avatar OBJ"), QString(),
+        tr("Wavefront OBJ Mesh (*.obj)"));
+    if (objPath.isEmpty()) return;
+
+    QFile sourceFile(objPath);
+    if (!sourceFile.open(QIODevice::ReadOnly)) {
+        QMessageBox::warning(this, tr("Cannot Read OBJ"),
+                             tr("The selected OBJ file could not be opened: %1")
+                                 .arg(sourceFile.errorString()));
+        return;
+    }
+    const QByteArray sourceBytes = sourceFile.readAll();
+    sourceFile.close();
+    const std::string exactObjBytes(sourceBytes.constData(),
+                                    static_cast<std::size_t>(sourceBytes.size()));
+
+    bool ok = false;
+    const QString group = QInputDialog::getText(
+        this, tr("OBJ Source Group"), tr("Exact OBJ group name to analyze:"),
+        QLineEdit::Normal, QStringLiteral("body"), &ok).trimmed();
+    if (!ok) return;
+    if (group.isEmpty()) {
+        QMessageBox::warning(this, tr("Missing OBJ Group"),
+                             tr("Enter the exact group name. Empty-group scanning is not enabled."));
+        return;
+    }
+
+    const QStringList axes = {QStringLiteral("Y"), QStringLiteral("X"), QStringLiteral("Z")};
+    const QString axisText = QInputDialog::getItem(
+        this, tr("Seam Plane Axis"), tr("Choose the axis for the candidate plane:"),
+        axes, 0, false, &ok);
+    if (!ok) return;
+    const makeskin::uv::SeamAxis axis = axisText == QStringLiteral("X")
+        ? makeskin::uv::SeamAxis::X
+        : axisText == QStringLiteral("Z")
+            ? makeskin::uv::SeamAxis::Z : makeskin::uv::SeamAxis::Y;
+
+    const double coordinate = QInputDialog::getDouble(
+        this, tr("Seam Plane Coordinate"),
+        tr("%1-axis coordinate (source mesh units):").arg(axisText),
+        axis == makeskin::uv::SeamAxis::Y ? 6.0 : 0.0,
+        -1000000.0, 1000000.0, 6, &ok);
+    if (!ok) return;
+
+    const QStringList sideChoices = {
+        tr("Positive side = Head (candidate convention)"),
+        tr("Negative side = Head (candidate convention)")
+    };
+    const QString side = QInputDialog::getItem(
+        this, tr("Head Side Convention"),
+        tr("Choose which side should be labeled Head:"),
+        sideChoices, 0, false, &ok);
+    if (!ok) return;
+    const bool positiveSideIsHead = side == sideChoices.front();
+
+    makeskin::uv::HeadBodySeamProfile candidate;
+    std::string error;
+    if (!makeskin::uv::HeadBodySeamProfileFactory::createCandidateFromObj(
+            exactObjBytes, group.toStdString(), axis, coordinate, 1e-6,
+            positiveSideIsHead, candidate, &error)) {
+        QMessageBox::warning(this, tr("Seam Candidate Generation Failed"),
+                             QString::fromStdString(error));
+        return;
+    }
+
+    const QString suggestedPath = QFileInfo(objPath).absolutePath() + QDir::separator() +
+        QFileInfo(objPath).completeBaseName() +
+        QStringLiteral("_head_body_seam_candidate.json");
+    const QString savePath = QFileDialog::getSaveFileName(
+        this, tr("Save Candidate Seam Profile"), suggestedPath,
+        tr("Seam Profile JSON (*.json)"));
+    if (savePath.isEmpty()) return;
+
+    QString saveError;
+    if (!makeskin::app::HeadBodySeamProfileJsonStore::saveFile(
+            savePath, candidate, &saveError)) {
+        QMessageBox::warning(this, tr("Cannot Save Seam Profile"), saveError);
+        return;
+    }
+
+    const QString axisLabel = axisText;
+    const QString summary = tr(
+        "Candidate profile saved successfully.\n\n"
+        "Review status: CANDIDATE (not approved)\n"
+        "Source group: %1\n"
+        "Seam plane: %2 = %3\n"
+        "Ordered contour points: %4\n"
+        "Source vertices: %5\n"
+        "Source polygons in group: %6\n"
+        "Source SHA-256: %7\n\n"
+        "This profile is not certified as an anatomical neck seam. "
+        "Visually inspect it and test all required body/gender morphs before any approval.")
+        .arg(QString::fromStdString(candidate.sourceGroup), axisLabel)
+        .arg(coordinate, 0, 'f', 6)
+        .arg(static_cast<qulonglong>(candidate.seamLoop.size()))
+        .arg(static_cast<qulonglong>(candidate.sourceVertexCount))
+        .arg(static_cast<qulonglong>(candidate.sourceFaceCount))
+        .arg(QString::fromStdString(candidate.sourceMeshSha256));
+    QMessageBox::information(this, tr("Candidate Profile Saved"), summary);
+    statusBar()->showMessage(tr("Unapproved seam Candidate saved: %1").arg(savePath), 8000);
 }
 
 void MainWindow::inspectMakeHumanBaseMesh()
