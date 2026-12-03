@@ -414,6 +414,17 @@ void Preview3D::setPreviewImage(const QImage &image)
     update();
 }
 
+void Preview3D::setMaterialPreviewImages(const QHash<QString, QImage> &images)
+{
+    m_materialPreviewImages = images;
+    if (m_glReady) {
+        makeCurrent();
+        uploadMaterialTextures();
+        doneCurrent();
+    }
+    update();
+}
+
 void Preview3D::initializeGL()
 {
     initializeOpenGLFunctions();
@@ -468,6 +479,7 @@ void Preview3D::initializeGL()
     m_glReady = true;
     if (!m_vertices.isEmpty()) uploadMesh();
     uploadTexture();
+    uploadMaterialTextures();
 }
 
 bool Preview3D::uploadMesh()
@@ -517,6 +529,33 @@ void Preview3D::uploadTexture()
     glBindTexture(GL_TEXTURE_2D, 0);
 }
 
+void Preview3D::uploadMaterialTextures()
+{
+    if (!m_glReady) return;
+    for (auto it = m_materialTextures.begin(); it != m_materialTextures.end(); ++it) {
+        if (it.value()) glDeleteTextures(1, &it.value());
+    }
+    m_materialTextures.clear();
+
+    for (auto it = m_materialPreviewImages.cbegin(); it != m_materialPreviewImages.cend(); ++it) {
+        if (it.value().isNull()) continue;
+        QImage image = it.value().convertToFormat(QImage::Format_RGBA8888).mirrored();
+        GLuint texture = 0;
+        glGenTextures(1, &texture);
+        glBindTexture(GL_TEXTURE_2D, texture);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, image.width(), image.height(),
+                     0, GL_RGBA, GL_UNSIGNED_BYTE, image.constBits());
+        glGenerateMipmap(GL_TEXTURE_2D);
+        m_materialTextures.insert(it.key(), texture);
+    }
+    glBindTexture(GL_TEXTURE_2D, 0);
+}
+
 void Preview3D::resizeGL(int width, int height)
 {
     glViewport(0, 0, width, height);
@@ -556,11 +595,12 @@ void Preview3D::paintGL()
     m_vao.bind();
     m_program.setUniformValue("uMvp", projection * view * model);
     m_program.setUniformValue("uModel", model);
-    m_program.setUniformValue("uHasTexture", m_texture != 0);
     m_program.setUniformValue("uSkin", 0);
     glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, m_texture);
     for (const MaterialRange &range : m_materialRanges) {
+        const GLuint texture = m_materialTextures.value(range.name, m_texture);
+        m_program.setUniformValue("uHasTexture", texture != 0);
+        glBindTexture(GL_TEXTURE_2D, texture);
         const quintptr byteOffset = quintptr(range.firstIndex) * sizeof(quint32);
         glDrawElements(GL_TRIANGLES, range.indexCount, GL_UNSIGNED_INT,
                        reinterpret_cast<const void *>(byteOffset));
@@ -619,6 +659,10 @@ void Preview3D::releaseGLResources()
 {
     if (m_texture) glDeleteTextures(1, &m_texture);
     m_texture = 0;
+    for (auto it = m_materialTextures.begin(); it != m_materialTextures.end(); ++it) {
+        if (it.value()) glDeleteTextures(1, &it.value());
+    }
+    m_materialTextures.clear();
     m_indexBuffer.destroy();
     m_vertexBuffer.destroy();
     m_vao.destroy();
