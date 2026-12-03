@@ -59,6 +59,10 @@ Sources:
 - [Natural female skins](https://static.makehumancommunity.org/assets/assetpacks/skins01.html)
 - [Natural male skins](https://static.makehumancommunity.org/assets/assetpacks/skins02.html)
 
+## UV guide layer
+
+An independent transparent UV reference overlay is specified in [UV Guide Layer Specification](docs/UV_GUIDE_LAYER_SPEC.md). The planned layer has its own visibility checkbox, stays separate from editable photo layers, and is excluded from both skin texture export paths and the live 3D skin material. The specification is committed; implementation and Windows validation are still pending.
+
 ## V1 skin layout
 
 - One combined Head + Body atlas; separate Head and Body texture files are deferred.
