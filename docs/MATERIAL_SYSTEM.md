@@ -54,7 +54,7 @@ MPFB2's Blender-bound material and node APIs cannot run unchanged in this standa
 
 ## Wavefront OBJ/MTL import
 
-A standalone MTL reader now parses `newmtl` blocks and retains material properties as key/value pairs. It provides case-insensitive material/property lookup and resolves relative texture references against the MTL file directory. Diffuse (`map_Kd`), normal/bump (`map_Bump`, `bump`, `norm`), specular and vendor-specific properties remain available as raw values; map options are intentionally not stripped or reinterpreted by the parser.
+A standalone MTL reader now parses `newmtl` blocks and retains material properties as key/value pairs. It provides case-insensitive material/property lookup and resolves relative texture references against the MTL file directory. Diffuse (`map_Kd`), normal/bump (`map_Bump`, `bump`, `norm`), specular and vendor-specific properties remain available as raw values. A separate filename-extraction helper interprets common map options without altering the stored source value.
 
 Preview3D now follows one OBJ `mtllib` reference, parses its MTL materials, extracts the diffuse `map_Kd` filename (including common map options and quoted paths), resolves it relative to the MTL file, and loads the image for the matching `usemtl` group. Imported MTL textures provide the initial per-material preview; explicit Head/Body editor composites override them. Multiple MTL libraries, non-diffuse map rendering, and automatic semantic Head/Body identification remain pending.
 
