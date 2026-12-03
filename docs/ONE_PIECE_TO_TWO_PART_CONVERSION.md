@@ -57,6 +57,14 @@ This is a tested geometry-independent core primitive, not an end-to-end hm08 con
 
 Test coverage includes deterministic two-region output, normalized bounds, missing and duplicate ownership, and invalid padding.
 
+### OBJ UV source adapter (2026-12-03)
+
+`ObjUvTriangleReader` now parses OBJ vertex/UV declarations and textured polygon faces into stable emitted triangle records. It supports positive and negative relative OBJ position/UV indices, fan-triangulates polygons while preserving their UV corner values, and can restrict input to an explicitly named group (for hm08, the visible `body` group rather than helper/joint groups).
+
+The reader deliberately emits source triangle IDs in its output stream; these IDs are not original OBJ line numbers. A reviewed ownership profile must target this emitted ordering or a future adapter must preserve persistent source-face IDs. The reader does not infer head/body ownership or validate that the supplied OBJ is the expected hm08 version.
+
+Tests cover group filtering, quad triangulation, negative relative indices, UV preservation, and out-of-range references.
+
 ## Explicit non-goals for the first conversion milestone
 
 - Do not split by a guessed Y coordinate or by OBJ group labels alone.
