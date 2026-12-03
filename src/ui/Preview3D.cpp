@@ -74,6 +74,9 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
     QVector<QVector2D> texcoords;
     QVector<Vertex> vertices;
     QVector<quint32> indices;
+    QVector<QString> materialOrder;
+    QHash<QString, QVector<quint32>> materialIndices;
+    QString activeMaterial = QStringLiteral("default");
     QHash<QString, quint32> vertexMap;
     QVector3D minP(std::numeric_limits<float>::max(),
                    std::numeric_limits<float>::max(),
@@ -126,6 +129,12 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
             texcoords.append(QVector2D(values[1].toFloat(), values[2].toFloat()));
         } else if (values[0] == "vn" && values.size() >= 4) {
             normals.append(QVector3D(values[1].toFloat(), values[2].toFloat(), values[3].toFloat()).normalized());
+        } else if (values[0] == "usemtl" && values.size() >= 2) {
+            activeMaterial = QString::fromUtf8(values.mid(1).join(' '));
+            if (!materialIndices.contains(activeMaterial)) {
+                materialOrder.append(activeMaterial);
+                materialIndices.insert(activeMaterial, {});
+            }
         } else if (values[0] == "f" && values.size() >= 4) {
             QVector<quint32> polygon;
             for (int i = 1; i < values.size(); ++i) {
@@ -143,9 +152,9 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
                 polygon.append(quint32(vertex));
             }
             for (int i = 1; i + 1 < polygon.size(); ++i) {
-                indices.append(polygon[0]);
-                indices.append(polygon[i]);
-                indices.append(polygon[i + 1]);
+                materialIndices[activeMaterial].append(polygon[0]);
+                materialIndices[activeMaterial].append(polygon[i]);
+                materialIndices[activeMaterial].append(polygon[i + 1]);
             }
         }
     }
@@ -153,6 +162,28 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
     if (positions.isEmpty() || vertices.isEmpty() || indices.isEmpty()) {
         if (error) *error = "OBJ contains no renderable triangle mesh.";
         return false;
+    }
+
+    // Flatten material-grouped triangle indices into contiguous draw ranges.
+    QVector<MaterialRange> materialRanges;
+    indices.clear();
+    for (const QString &materialName : materialOrder) {
+        const QVector<quint32> &groupIndices = materialIndices[materialName];
+        if (groupIndices.isEmpty()) continue;
+        MaterialRange range;
+        range.name = materialName;
+        range.firstIndex = indices.size();
+        range.indexCount = groupIndices.size();
+        indices += groupIndices;
+        materialRanges.append(range);
+    }
+    if (materialRanges.isEmpty() && !materialIndices.value(QStringLiteral("default")).isEmpty()) {
+        MaterialRange range;
+        range.name = QStringLiteral("default");
+        range.firstIndex = 0;
+        range.indexCount = materialIndices.value(QStringLiteral("default")).size();
+        indices = materialIndices.value(QStringLiteral("default"));
+        materialRanges.append(range);
     }
 
     // Generate smooth vertex normals if the OBJ does not provide them.
@@ -180,6 +211,10 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
     m_vertices = std::move(vertices);
     m_baseVertices = m_vertices;
     m_indices = std::move(indices);
+    m_materialRanges = std::move(materialRanges);
+    m_materialSlotNames.clear();
+    for (const MaterialRange &range : m_materialRanges)
+        m_materialSlotNames.append(range.name);
     m_morphDeltas.clear();
     m_morphChannels.clear();
     m_morphTargetName.clear();
@@ -519,7 +554,11 @@ void Preview3D::paintGL()
     m_program.setUniformValue("uSkin", 0);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, m_texture);
-    glDrawElements(GL_TRIANGLES, m_indices.size(), GL_UNSIGNED_INT, nullptr);
+    for (const MaterialRange &range : m_materialRanges) {
+        const quintptr byteOffset = quintptr(range.firstIndex) * sizeof(quint32);
+        glDrawElements(GL_TRIANGLES, range.indexCount, GL_UNSIGNED_INT,
+                       reinterpret_cast<const void *>(byteOffset));
+    }
     glBindTexture(GL_TEXTURE_2D, 0);
     m_vao.release();
     m_program.release();
