@@ -39,6 +39,9 @@
 #include <QSpinBox>
 #include <QStatusBar>
 #include <QTextStream>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QVBoxLayout>
 #include <QUrl>
 #include <vector>
@@ -305,6 +308,18 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     addDockWidget(Qt::RightDockWidgetArea, assetLibrary);
     connect(assetLibrary, &AssetLibraryDock::assetActivated,
             this, &MainWindow::activateLibraryAsset);
+    connect(assetLibrary, &AssetLibraryDock::assetToggled, this,
+            [this](const QString &path, const QString &kind, bool active) {
+        if (active) {
+            activateLibraryAsset(path, kind);
+            return;
+        }
+        if (kind == "skin_material" || kind == "skin_texture")
+            loadBundledDefaultSkin();
+        else if (kind == "model")
+            loadBundledDefaultAvatar();
+        statusBar()->showMessage(tr("Resource deactivated: %1").arg(QFileInfo(path).fileName()), 4000);
+    });
 
     createMenus();
     connect(loadMorph, &QPushButton::clicked, this, &MainWindow::loadMusclePreset);
@@ -428,6 +443,81 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     } else {
         statusBar()->showMessage(
             tr("Default avatar mesh is missing. Expected: %1").arg(defaultAvatar), 10000);
+    }
+
+    // Generate the built-in transparent UV overlay from the bundled hm08 mesh.
+    // It is a display-only layer and is never included in exported texture pixels.
+    if (QFileInfo::exists(defaultAvatar)) {
+        QString guideError;
+        const QImage guide = UVGuideGenerator::fromObj(
+            defaultAvatar, QSize(1024, 1024), QColor(0, 220, 255, 230), 1.0, true,
+            &guideError);
+        if (!guide.isNull()) {
+            m_atlasEditor->setUvGuideImage(guide);
+            m_atlasEditor->setUvGuideVisible(m_uvGuideVisibleCheck->isChecked());
+        } else {
+            statusBar()->showMessage(
+                tr("Built-in UV guide could not be generated: %1").arg(guideError), 8000);
+        }
+    }
+    loadBundledDefaultSkin();
+}
+
+QString MainWindow::bundledDefaultSkinTexture() const
+{
+    const QString root = QDir(QCoreApplication::applicationDirPath())
+        .filePath("assets/makehuman");
+    QFile catalog(QDir(root).filePath("skin-catalog.json"));
+    if (!catalog.open(QIODevice::ReadOnly)) return {};
+    const QJsonDocument document = QJsonDocument::fromJson(catalog.readAll());
+    if (!document.isObject()) return {};
+    const QJsonArray entries = document.object().value("entries").toArray();
+
+    // Select a deterministic official CC0 female skin for the initial atlas.
+    for (const QJsonValue &value : entries) {
+        const QJsonObject entry = value.toObject();
+        if (entry.value("packId").toString() != "makehuman-skins-female" ||
+            !entry.value("textureExists").toBool()) continue;
+        const QString relative = entry.value("texturePath").toString();
+        if (relative.isEmpty()) continue;
+        const QString candidate = QDir(root).filePath(relative);
+        if (QFileInfo::exists(candidate)) return candidate;
+    }
+    return {};
+}
+
+void MainWindow::loadBundledDefaultSkin()
+{
+    const QString texture = bundledDefaultSkinTexture();
+    if (texture.isEmpty()) {
+        statusBar()->showMessage(
+            tr("No bundled default skin texture found. Choose a skin from the resource library."),
+            7000);
+        return;
+    }
+    if (m_atlasEditor->setBaseTexture(texture)) {
+        if (m_uvEditor == m_atlasEditor) updatePreviewMaterialTextures();
+        statusBar()->showMessage(
+            tr("Default one-piece skin texture loaded: %1").arg(QFileInfo(texture).fileName()),
+            6000);
+    }
+}
+
+void MainWindow::loadBundledDefaultAvatar()
+{
+    const QString mesh = QDir(QCoreApplication::applicationDirPath())
+        .filePath("assets/makehuman/models/makehuman_base_reference.obj");
+    if (!QFileInfo::exists(mesh)) {
+        statusBar()->showMessage(tr("Bundled default avatar mesh is missing."), 6000);
+        return;
+    }
+    QString error;
+    if (m_preview3D->loadObjMesh(mesh, &error)) {
+        refreshMaterialSlotSelectors();
+        updatePreviewMaterialTextures();
+        statusBar()->showMessage(tr("Default full-body avatar restored."), 5000);
+    } else {
+        statusBar()->showMessage(tr("Could not restore default avatar: %1").arg(error), 8000);
     }
 }
 
