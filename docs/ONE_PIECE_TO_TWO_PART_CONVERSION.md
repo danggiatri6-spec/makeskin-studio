@@ -81,6 +81,13 @@ This is a diagnostic tool, not a production seam definition. It does not choose 
 
 The synthetic cube test verifies that a valid plane produces one closed contour, and that invalid tolerance or a missing group fails.
 
+
+### Official hm08 candidate sweep test (2026-12-03)
+
+`Hm08SeamCandidateScanTests` reads the exact bundled `assets/makehuman/models/makehuman_base_reference.obj` during CTest and scans a diagnostic Y-coordinate range from 5.50 to 6.50. It reports how many planes form a single closed contour and prints the last candidate's contour bounds. The test is tied to the checked hm08 header and uses the same seam analyzer as the synthetic test.
+
+This CI scan is deliberately diagnostic: finding a closed contour does not establish that it is anatomically correct, visually acceptable, stable under male/female morphs, or suitable as a final Head/Body seam. The result must be reviewed before creating a versioned ownership profile.
+
 ## Explicit non-goals for the first conversion milestone
 
 - Do not split by a guessed Y coordinate or by OBJ group labels alone.
