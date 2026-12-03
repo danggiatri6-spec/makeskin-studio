@@ -13,7 +13,8 @@ The UV editor now exposes two interactive selection modes:
 - The four normalized source and destination values are copied into the mapping controls and can be refined numerically.
 - The feature panel exposes independent X/Y scale, X/Y offset, feather fraction, symmetry policy, and boundary color-match strength.
 - **Apply Feature to 3D Preview** composes the selected source crop over the current feature-composite/base texture, displays the destination outline in the UV editor, and sends the updated composite through the existing preview update path.
-- **Clear Applied Patches** removes the composed patch result and outline without deleting the editable photo layers.
+- **Restore Base Template** clears the composed patch and restores the original base texture without deleting editable photo layers.
+- **Undo Last Patch** restores the texture state immediately before the most recent Apply operation. This is intentionally a single-step undo, not a multi-level history.
 - Mapping profiles are bound to the loaded mesh identity, obj-default UV set, and current texture target; profiles from a different binding are rejected.
 - The feature-panel buttons occupy separate grid rows; the previous overlapping placement of the Apply/Clear and Save/Draw controls has been corrected.
 
@@ -48,7 +49,7 @@ The current composer also estimates a restrained sRGB-to-CIE-Lab mean color offs
 
 ## Next milestones
 
-1. Add a persistent before/crop/composite comparison view and explicit undo/restore-template history.
+1. Add a persistent before/crop/composite comparison view and expand single-step undo into a multi-level, testable history.
 2. Add template-specific landmark presets for eye line, nose center, mouth line, and chin, using measured MakeHuman UV data rather than guessed coordinates.
 3. Evaluate Gaussian/Laplacian multiscale blending on representative MakeHuman textures.
 4. Replace generic rectangular placement with optional verified template-specific face masks; keep the generic rectangle workflow as fallback.
