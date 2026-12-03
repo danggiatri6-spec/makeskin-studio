@@ -27,7 +27,9 @@ int main()
               << "verts 0\n"
               << "0\n"
               << "0 1 2 0.5 0.25 0.25 0.1 0.0 0.0\n"
-              << "2\n";
+              << "2\n\n"
+              << "delete_verts\n"
+              << "10 - 12 20\n";
     }
 
     makeskin::MhProxyDocument document;
@@ -40,6 +42,11 @@ int main()
     assert(document.materialFile() == "materials/body.mhmat");
     assert(document.hasFittingData());
     assert(document.vertexMappings().size() == 3);
+    assert(document.deletedBaseVertices().size() == 4);
+    assert(document.deletedBaseVertices()[0] == 10);
+    assert(document.deletedBaseVertices()[1] == 11);
+    assert(document.deletedBaseVertices()[2] == 12);
+    assert(document.deletedBaseVertices()[3] == 20);
 
     const auto mesh = makeskin::MhProxyDocument::resolveReferencePath(
         proxyPath.string(), document.objFile(), ".obj");
