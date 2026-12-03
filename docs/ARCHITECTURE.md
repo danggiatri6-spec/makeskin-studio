@@ -47,3 +47,17 @@ The current mapping exposes 30 controls in eight groups: head shape, forehead/br
 Face channels are enabled only when the loaded OBJ declares `hm08`, contains exactly 19,158 source position vertices, and every referenced TARGET declares the same base mesh with in-range vertex indices. This metadata and range validation is a compatibility gate, not proof of original vertex ordering. Use the official MakeHuman hm08 base mesh with its original vertex order.
 
 The controls and status text are translated into Simplified Chinese, Japanese, Korean, German, and French. Face preset persistence, undo/redo, custom target authoring, and independent left/right editing remain follow-up work.
+
+
+## Offline Avatar Auto-Fit: body TARGET asset coverage
+
+The pinned MakeHuman Community revision `a8bc2d54ff0ac92e78ff71431b1023eda42bf482` contains official CC0 body morph resources beyond the small muscle/chest/back subset previously staged. The asset installer now stages a focused body TARGET subset from `armslegs`, `bodyshapes`, `buttocks`, `stomach`, `torso`, and generic `breast` controls. The large combinatorial `female-*` breast demographic preset matrix is deliberately excluded from this focused subset.
+
+- `body-target-manifest.json` records the source revision, CC0 license, and per-category counts.
+- `assets/makehuman/body-morph-mappings.json` records candidate measurement-to-TARGET bindings, including bilateral left/right arm and leg pairs.
+- The installer verifies that every TARGET path referenced by the mapping catalog exists after download.
+- Body-shape silhouette presets are exposed as explicit user-selectable presets; they are not automatically selected from weight or BMI.
+- Height, weight, and BMI are not sufficient to infer body composition. Weight is never mapped directly to a single morph target.
+- All mappings remain candidates until each target pair is loaded against the official hm08 base mesh and visually calibrated. A matching vertex count alone does not prove identical vertex ordering.
+
+The first offline auto-fit release continues to use manual photo landmark placement. It calculates normalized measurements from calibrated front/side references, then proposes slider values for user review. It must not silently apply proposals or overwrite manual edits.
