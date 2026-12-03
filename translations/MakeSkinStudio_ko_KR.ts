@@ -554,5 +554,9 @@
    <source>%1 of %2 face controls ready. %3 unavailable. %4</source>
    <translation>얼굴 컨트롤 %2개 중 %1개가 준비되었습니다. %3개를 사용할 수 없습니다. %4</translation>
   </message>
+   <message>
+   <source>Eyelid fold angle</source>
+   <translation>눈꺼풀 주름 각도</translation>
+  </message>
  </context>
 </TS>
