@@ -16,6 +16,8 @@ qt_add_executable(MakeSkinStudio
     src/app/MainWindow.h
     src/ui/UVEditor.cpp
     src/ui/UVEditor.h
+    src/uv/UVGuideGenerator.cpp
+    src/uv/UVGuideGenerator.h
     src/ui/Preview3D.cpp
     src/ui/Preview3D.h
     src/ui/FusionPanel.cpp
