@@ -14,6 +14,7 @@
 #include <QTreeWidget>
 #include <QTreeWidgetItem>
 #include <QVBoxLayout>
+#include <utility>
 
 namespace {
 enum DataRole { PathRole = Qt::UserRole, KindRole = Qt::UserRole + 1 };
@@ -47,7 +48,7 @@ QString categoryFor(const QString &path, const QString &suffix, QString *kind)
         *kind = "proxy";
         return QObject::tr("Proxies, Clothing and Parts");
     }
-    if (suffix == "target" || suffix == "gz") {
+    if (suffix == "target" || (suffix == "gz" && lower.endsWith(".target.gz"))) {
         *kind = lower.contains("muscle") || lower.contains("chest") || lower.contains("back")
                     ? "muscle_target" : "morph_target";
         return *kind == "muscle_target" ? QObject::tr("Muscle Targets") : QObject::tr("Morph Targets");
@@ -58,7 +59,7 @@ QString categoryFor(const QString &path, const QString &suffix, QString *kind)
         *kind = lower.contains("skin") ? "skin_texture" : "texture";
         return *kind == "skin_texture" ? QObject::tr("Skin Textures") : QObject::tr("Other Textures");
     }
-    if (suffix == "mhpose" || suffix == "json" || suffix == "mh rig" ||
+    if (suffix == "mhpose" || suffix == "json" ||
         suffix == "mhw" || suffix == "bvh") {
         *kind = "metadata";
         return QObject::tr("Rigs, Poses and Metadata");
