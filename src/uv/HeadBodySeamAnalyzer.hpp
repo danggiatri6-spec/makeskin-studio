@@ -5,8 +5,6 @@
 
 namespace makeskin::uv {
 
-enum class SeamAxis { X, Y, Z };
-
 struct SeamDiagnostic {
     double coordinate = 0.0;
     std::size_t sourceFaceCount = 0;
