@@ -26,6 +26,10 @@ public:
     ~Preview3D() override;
 
     bool loadObjMesh(const QString &path, QString *error = nullptr);
+    bool setSeamCandidateOverlay(const QString &sourceObjPath,
+                                 const QVector<QVector3D> &points,
+                                 QString *error = nullptr);
+    void clearSeamCandidateOverlay();
     int renderedTriangleCount() const { return m_indices.size() / 3; }
     // Computes proxy component positions against the currently morphed basemesh.
     // This is CPU fitting only; it does not yet add the component to the GL scene.
@@ -88,6 +92,8 @@ private:
     bool m_importedMaterialTexturesEnabled = true;
     QHash<QString, GLuint> m_materialTextures;
     QString m_meshName;
+    QString m_meshPath;
+    QVector<QVector3D> m_seamCandidatePoints;
     QString m_meshBaseMesh;
     QOpenGLShaderProgram m_program;
     QOpenGLVertexArrayObject m_vao;
