@@ -73,6 +73,14 @@ This is the first complete **algorithmic atlas-conversion path**, but it still r
 
 An integration test exercises OBJ parsing -> ownership partition -> two texture rasterizations and verifies that incomplete ownership fails rather than silently generating partial output.
 
+### Candidate seam topology diagnostics (2026-12-03)
+
+`HeadBodySeamAnalyzer` adds a diagnostic for testing a candidate axis-aligned plane against an OBJ group. It intersects original polygon boundary edges with the plane, welds intersection points within a caller-supplied tolerance, and reports segment count, connected components, degree-one/non-manifold vertices, ambiguous coplanar faces, and contour bounds. It reports `isSingleClosedLoop` only when the intersection is one connected, unambiguous degree-2 loop.
+
+This is a diagnostic tool, not a production seam definition. It does not choose the plane coordinate, label Head versus Body faces, clip crossing triangles, or generate a persistent ownership profile. A visually acceptable neck seam still requires inspection and testing against both gender morphs and the intended avatar deformation range. Candidate results must be tied to the exact source mesh hash and profile version before they can be used for conversion.
+
+The synthetic cube test verifies that a valid plane produces one closed contour, and that invalid tolerance or a missing group fails.
+
 ## Explicit non-goals for the first conversion milestone
 
 - Do not split by a guessed Y coordinate or by OBJ group labels alone.
