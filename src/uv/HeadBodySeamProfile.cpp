@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cctype>
+#include <utility>
 
 namespace makeskin::uv {
 namespace {
@@ -61,8 +62,46 @@ SeamProfileValidation HeadBodySeamProfileValidator::validate(
     } else if (profile.reviewStatus != SeamReviewStatus::Candidate) {
         return invalid("Unknown seam review status.");
     }
-
     return {true, {}};
+}
+
+SeamProfileValidation HeadBodySeamProfileValidator::validateForSource(
+    const HeadBodySeamProfile& profile, const SeamSourceIdentity& source) {
+    const auto structural = validate(profile);
+    if (!structural.valid) return structural;
+    if (!isSha256(source.sha256) || source.vertexCount == 0 || source.faceCount == 0)
+        return invalid("Loaded source mesh identity is incomplete or invalid.");
+    if (profile.sourceMeshSha256 != source.sha256 ||
+        profile.sourceVertexCount != source.vertexCount ||
+        profile.sourceFaceCount != source.faceCount)
+        return invalid("Seam profile does not match the exact loaded source mesh identity.");
+    return {true, {}};
+}
+
+bool HeadBodySeamProfileApplier::clipApprovedProfile(
+    const std::vector<GeometricUvTriangle>& sourceTriangles,
+    const HeadBodySeamProfile& profile,
+    const SeamSourceIdentity& sourceIdentity,
+    SeamClipResult& output,
+    std::string* error) {
+    const auto fail = [error](const std::string& message) {
+        if (error) *error = message;
+        return false;
+    };
+    if (profile.reviewStatus != SeamReviewStatus::Approved)
+        return fail("Candidate seam profiles cannot be used for production clipping.");
+    const auto validation = HeadBodySeamProfileValidator::validateForSource(profile, sourceIdentity);
+    if (!validation.valid) return fail(validation.error);
+
+    SeamClipConfig config;
+    config.axis = profile.axis;
+    config.coordinate = profile.coordinate;
+    config.tolerance = profile.tolerance;
+    config.positiveSideIsHead = profile.positiveSideIsHead;
+    if (!HeadBodySeamClipper::clip(sourceTriangles, config, output, error))
+        return false;
+    if (error) error->clear();
+    return true;
 }
 
 } // namespace makeskin::uv
