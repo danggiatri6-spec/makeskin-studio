@@ -23,9 +23,9 @@ struct Edge {
     Edge(int first, int second) : a(qMin(first, second)), b(qMax(first, second)) {}
     bool operator==(const Edge &other) const { return a == other.a && b == other.b; }
 };
-size_t qHash(const Edge &edge, size_t seed = 0)
+uint qHash(const Edge &edge, uint seed = 0)
 {
-    return ::qHash((quint64(quint32(edge.a)) << 32) | quint32(edge.b), seed);
+    return qHash((quint64(quint32(edge.a)) << 32) | quint32(edge.b), seed);
 }
 
 bool resolveIndex(const QString &token, int count, int *index)

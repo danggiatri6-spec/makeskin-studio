@@ -10,9 +10,9 @@
 #include <QOpenGLWidget>
 #include <QPoint>
 #include <QVector>
-#include <QStringList>
 #include <QVector3D>
 #include <QHash>
+#include <QStringList>
 #include <memory>
 
 class QMouseEvent;
@@ -28,6 +28,10 @@ public:
     bool loadObjMesh(const QString &path, QString *error = nullptr);
     bool loadMorphTarget(const QString &path, QString *error = nullptr);
     bool loadMorphTargetPair(const QString &channelId, const QString &lowPath, const QString &highPath, const QString &label, QString *error = nullptr);
+    bool loadMorphTargetGroup(const QString &channelId, const QStringList &negativePaths,
+                              const QStringList &positivePaths, const QString &label,
+                              QString *error = nullptr, bool applyImmediately = true);
+    void refreshMorphs();
     bool loadMuscleTargetPair(const QString &lowPath, const QString &highPath, const QString &label, QString *error = nullptr);
     void setMorphWeight(float weight);
     void setMorphChannelWeight(const QString &channelId, float weight);
@@ -37,7 +41,6 @@ public:
 
 public slots:
     void setPreviewImage(const QImage &image);
-    void setMaterialPreviewImages(const QHash<QString, QImage> &images);
 
 protected:
     void initializeGL() override;
@@ -61,7 +64,6 @@ private:
     bool uploadMesh();
     void applyMorphWeight();
     void uploadTexture();
-    void uploadMaterialTextures();
     void releaseGLResources();
 
     QVector<Vertex> m_vertices;
@@ -75,8 +77,6 @@ private:
     QVector<MaterialRange> m_materialRanges;
     QStringList m_materialSlotNames;
     QImage m_previewImage;
-    QHash<QString, QImage> m_materialPreviewImages;
-    QHash<QString, GLuint> m_materialTextures;
     QString m_meshName;
     QString m_meshBaseMesh;
     QOpenGLShaderProgram m_program;
