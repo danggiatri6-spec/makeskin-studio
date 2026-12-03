@@ -41,6 +41,7 @@
 #include <QTextStream>
 #include <QVBoxLayout>
 #include <QUrl>
+#include <vector>
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 {
