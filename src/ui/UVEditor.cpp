@@ -34,7 +34,12 @@ UVEditor::UVEditor(QWidget *parent)
     setResizeAnchor(QGraphicsView::AnchorViewCenter);
     setFrameShape(QFrame::StyledPanel);
     connect(m_scene, &QGraphicsScene::changed, this,
-            [this](const QList<QRectF> &) { updateComposite(); });
+            [this](const QList<QRectF> &) {
+        // Any direct scene edit invalidates the previously applied feature composite.
+        // Feature-overlay changes block this signal, so they do not clear the result.
+        m_featureCompositeImage = QImage();
+        updateComposite();
+    });
     connect(m_scene, &QGraphicsScene::selectionChanged,
             this, &UVEditor::emitSelectedLayerChanged);
 }
