@@ -1,0 +1,68 @@
+#include "HeadBodySeamProfile.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cctype>
+
+namespace makeskin::uv {
+namespace {
+double axisValue(const SeamVec3& p, SeamAxis axis) {
+    switch (axis) {
+        case SeamAxis::X: return p.x;
+        case SeamAxis::Y: return p.y;
+        case SeamAxis::Z: return p.z;
+    }
+    return p.y;
+}
+bool isSha256(const std::string& value) {
+    return value.size() == 64 &&
+        std::all_of(value.begin(), value.end(), [](unsigned char c) {
+            return std::isxdigit(c) != 0;
+        });
+}
+double distanceSquared(const SeamVec3& a, const SeamVec3& b) {
+    const double x=a.x-b.x, y=a.y-b.y, z=a.z-b.z;
+    return x*x+y*y+z*z;
+}
+SeamProfileValidation invalid(const char* message) {
+    return {false, message};
+}
+}
+
+SeamProfileValidation HeadBodySeamProfileValidator::validate(
+    const HeadBodySeamProfile& profile) {
+    if (profile.schemaVersion != 1)
+        return invalid("Unsupported seam profile schema version.");
+    if (!isSha256(profile.sourceMeshSha256))
+        return invalid("Source mesh identity must be a 64-character SHA-256 hex digest.");
+    if (profile.sourceVertexCount == 0 || profile.sourceFaceCount == 0)
+        return invalid("Source mesh vertex and face counts must be non-zero.");
+    if (!std::isfinite(profile.coordinate) || !std::isfinite(profile.tolerance) ||
+        profile.tolerance <= 0.0)
+        return invalid("Seam coordinate must be finite and tolerance must be positive.");
+    if (profile.seamLoop.size() < 3)
+        return invalid("A seam contour requires at least three ordered points.");
+
+    const double toleranceSquared = profile.tolerance * profile.tolerance;
+    for (std::size_t i=0; i<profile.seamLoop.size(); ++i) {
+        const auto& p = profile.seamLoop[i];
+        if (!std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z))
+            return invalid("Seam contour contains a non-finite point.");
+        if (std::abs(axisValue(p, profile.axis)-profile.coordinate) > profile.tolerance)
+            return invalid("A seam contour point lies outside the configured seam plane tolerance.");
+        const auto& next = profile.seamLoop[(i+1)%profile.seamLoop.size()];
+        if (distanceSquared(p, next) <= toleranceSquared)
+            return invalid("Seam contour contains duplicate adjacent points or a repeated closing point.");
+    }
+
+    if (profile.reviewStatus == SeamReviewStatus::Approved) {
+        if (profile.reviewedBy.empty() || profile.reviewRecord.empty())
+            return invalid("An approved seam requires reviewer identity and a non-empty review record.");
+    } else if (profile.reviewStatus != SeamReviewStatus::Candidate) {
+        return invalid("Unknown seam review status.");
+    }
+
+    return {true, {}};
+}
+
+} // namespace makeskin::uv
