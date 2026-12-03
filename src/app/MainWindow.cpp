@@ -131,6 +131,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     m_featureFeather = new QDoubleSpinBox(featurePanel);
     m_featureFeather->setRange(0.0, 0.5); m_featureFeather->setDecimals(3);
     m_featureFeather->setSingleStep(0.01); m_featureFeather->setValue(0.08);
+    m_featureColorMatch = new QDoubleSpinBox(featurePanel);
+    m_featureColorMatch->setRange(0.0, 1.0);
+    m_featureColorMatch->setDecimals(2);
+    m_featureColorMatch->setSingleStep(0.05);
+    m_featureColorMatch->setValue(0.65);
+    m_featureColorMatch->setToolTip(tr("Adjust skin color only near the patch boundary; 0 disables matching."));
     m_featureSymmetry = new QComboBox(featurePanel);
     m_featureSymmetry->addItem(tr("Linked mirror"), "linked-mirror");
     m_featureSymmetry->addItem(tr("Independent"), "independent");
@@ -146,15 +152,17 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     featureGrid->addWidget(m_featureFeather, 5, 1);
     featureGrid->addWidget(new QLabel(tr("Symmetry policy"), featurePanel), 5, 2);
     featureGrid->addWidget(m_featureSymmetry, 5, 3);
+    featureGrid->addWidget(new QLabel(tr("Boundary color match"), featurePanel), 6, 0);
+    featureGrid->addWidget(m_featureColorMatch, 6, 1);
     auto *applyFeature = new QPushButton(tr("Apply Feature to 3D Preview"), featurePanel);
     auto *saveFeatureProfile = new QPushButton(tr("Save Mapping..."), featurePanel);
     auto *loadFeatureProfile = new QPushButton(tr("Load Mapping..."), featurePanel);
     auto *clearFeaturePatches = new QPushButton(tr("Clear Applied Patches"), featurePanel);
     auto *pickUVRegion = new QPushButton(tr("Draw UV Region"), featurePanel);
     auto *pickPhotoCrop = new QPushButton(tr("Draw Photo Crop"), featurePanel);
-    featureGrid->addWidget(applyFeature, 6, 0, 1, 2);
-    featureGrid->addWidget(saveFeatureProfile, 6, 2);
-    featureGrid->addWidget(loadFeatureProfile, 6, 3);
+    featureGrid->addWidget(applyFeature, 7, 0, 1, 2);
+    featureGrid->addWidget(saveFeatureProfile, 7, 2);
+    featureGrid->addWidget(loadFeatureProfile, 7, 3);
     m_featureStatus = new QLabel(tr("Load a base texture, a photo layer and a matching avatar mesh. Enter normalized photo and UV rectangles."), featurePanel);
     m_featureStatus->setWordWrap(true);
     featureGrid->addWidget(clearFeaturePatches, 7, 0, 1, 2);
@@ -1289,6 +1297,7 @@ void MainWindow::refreshUVFeatureMappingControls()
         m_featureOffsetX->setValue(0.0);
         m_featureOffsetY->setValue(0.0);
         m_featureFeather->setValue(0.08);
+        m_featureColorMatch->setValue(0.65);
         m_featureSymmetry->setCurrentIndex(0);
         m_featureStatus->setText(tr("No mapping saved for this feature. Enter photo crop and UV region coordinates in normalized 0–1 units."));
         return;
@@ -1370,6 +1379,7 @@ void MainWindow::applyUVFeatureMapping()
     }
     makeskin::headtexture::ComposeSettings settings;
     settings.featherFraction = mapping.featherFraction;
+    settings.colorMatchStrength = m_featureColorMatch->value();
     settings.preserveAspectRatio = false; // X/Y scales are intentionally independent.
     const auto composed = makeskin::headtexture::FacePatchComposer::compose(
         base, photo, mapping.photoSourceRect, destination, settings);
