@@ -98,7 +98,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     m_featureSelector->addItem(tr("Mouth"), "mouth");
     featureGrid->addWidget(new QLabel(tr("Feature"), featurePanel), 0, 0);
     featureGrid->addWidget(m_featureSelector, 0, 1, 1, 3);
-    const QStringList rectLabels = {tr("X"), tr("Y"), tr("Width"), tr("Height")};
     for (int i = 0; i < 4; ++i) {
         m_featureSourceRect[i] = new QDoubleSpinBox(featurePanel);
         m_featureSourceRect[i]->setRange(0.0, 1.0);
