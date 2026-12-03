@@ -16,6 +16,7 @@ public:
 
 signals:
     void assetActivated(const QString &path, const QString &kind);
+    void assetToggled(const QString &path, const QString &kind, bool active);
 
 private:
     void scanAssets();
