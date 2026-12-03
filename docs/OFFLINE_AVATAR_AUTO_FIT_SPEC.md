@@ -203,3 +203,8 @@ Landmark IDs are stable semantic keys independent of the translated labels shown
 - Side face: nose and chin profile distances relative to face height.
 
 Only ratios whose required landmarks are present are emitted. Missing or occluded points are omitted rather than guessed. Absolute body dimensions use the entered height as calibration only when crown and floor points are both marked.
+
+
+### Live body measurement summary
+
+The dialog now calculates and displays front-view shoulder, torso, waist and hip widths relative to body height, the shoulder-to-waist ratio, and side-view chest, abdomen and hip depth ratios as the user places landmarks. Height and weight also produce a BMI context value. BMI is explicitly informational and is never used as a direct morph input. The body mapping JSON now uses the exact derived-ratio keys emitted by the profile; dimensions without reliable landmarks remain manual-only. This remains measurement preview, not slider application.
