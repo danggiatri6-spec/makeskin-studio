@@ -105,3 +105,17 @@ This is a discovery/classification improvement, not a claim of automatic assembl
 6. Require the standard anatomy component set before marking an avatar complete or allowing final avatar export.
 
 The startup dialog's locked standard-component checkboxes express the product requirement. Until steps 1–5 are implemented and validated, they must not be interpreted as proof that those parts are already present in the rendered mesh.
+
+
+## MakeHuman proxy fitting core (2026-12-03)
+
+The native proxy document reader now parses MakeHuman exact/weighted vertex mappings,
+axis scale references, and `delete_verts` metadata. A CPU-side fitting function
+evaluates proxy positions against the current basemesh coordinates and validates
+source vertex counts and indices before returning results.
+
+This is a geometry-core milestone only. The fitted coordinates are not yet wired
+into Preview3D, multi-part rendering, proxy material binding, or body-face masking.
+Shear-based proxy transforms are explicitly rejected until implemented. See
+`docs/research/MAKEHUMAN_PROXY_FITTING_ENGINE.md` for the format contract,
+equations, tests, and integration gates.
