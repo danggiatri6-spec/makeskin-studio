@@ -10,7 +10,7 @@
 
 ## Texture layout profiles
 
-The texture pipeline is profile-driven. A profile declares either one SingleAtlas target or two SplitHeadBody targets (head and body). Each target owns its own source image, UV set, guide overlay, photo layers, composite and export resolution. The 3D renderer binds targets to explicit material slots from validated profile metadata; it must not guess from filenames or material ordering. Legacy one-image projects default to SingleAtlas. See docs/TEXTURE_LAYOUT_PROFILES.md.
+OBJ preview preserves named material groups (`usemtl`) as separate draw ranges so future profile bindings can target explicit slot names rather than relying on order. The current preview still applies one texture to all ranges. The texture pipeline is profile-driven. A profile declares either one SingleAtlas target or two SplitHeadBody targets (head and body). Each target owns its own source image, UV set, guide overlay, photo layers, composite and export resolution. The 3D renderer binds targets to explicit material slots from validated profile metadata; it must not guess from filenames or material ordering. Legacy one-image projects default to SingleAtlas. See docs/TEXTURE_LAYOUT_PROFILES.md.
 
 ## Data flow
 
@@ -28,7 +28,7 @@ The fusion engine accepts images and explicit masks, returns a new image and nev
 
 ## Current limitations
 
-- Preview3D is an integration scaffold, not yet a 3D mesh renderer.
+- Preview3D renders OBJ meshes and one active composite texture. OBJ `usemtl` groups are retained as named draw ranges, but texture-to-material binding and independent UV-set selection are not yet implemented.
 - Photo layers currently support drag positioning and opacity; transform handles and rotation are pending.
 - SkinFusion currently contains only a masked alpha-blend baseline. Lab color transfer, luminance adaptation and multiscale detail preservation are pending.
 
