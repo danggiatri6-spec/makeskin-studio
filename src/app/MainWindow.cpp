@@ -34,6 +34,7 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QTemporaryDir>
 #include <QDoubleSpinBox>
 #include <QSlider>
 #include <QPushButton>
@@ -1470,36 +1471,117 @@ void MainWindow::previewHeadBodySplitDiagnostic()
         return;
     }
 
+    QTemporaryDir previewFiles;
+    if (!previewFiles.isValid()) {
+        QMessageBox::warning(this, tr("Cannot Create Preview Files"),
+                             tr("A temporary folder for the split preview could not be created."));
+        return;
+    }
+
+    const auto writeIndexedObj = [](const QString& path,
+                                    const makeskin::uv::IndexedSeamMesh& mesh,
+                                    QString* writeError) {
+        QFile file(path);
+        if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+            if (writeError) *writeError = file.errorString();
+            return false;
+        }
+        QTextStream stream(&file);
+        stream.setRealNumberPrecision(17);
+        for (const auto& vertex : mesh.vertices)
+            stream << "v " << vertex.position.x << " " << vertex.position.y << " "
+                   << vertex.position.z << "\n";
+        for (const auto& vertex : mesh.vertices)
+            stream << "vt " << vertex.atlasUv.x << " " << vertex.atlasUv.y << "\n";
+        for (const auto& triangle : mesh.triangles) {
+            const auto a = static_cast<qulonglong>(triangle.indices[0]) + 1;
+            const auto b = static_cast<qulonglong>(triangle.indices[1]) + 1;
+            const auto c = static_cast<qulonglong>(triangle.indices[2]) + 1;
+            stream << "f " << a << "/" << a << " "
+                   << b << "/" << b << " " << c << "/" << c << "\n";
+        }
+        if (stream.status() != QTextStream::Ok) {
+            if (writeError) *writeError = tr("Failed while writing the temporary OBJ preview.");
+            return false;
+        }
+        return true;
+    };
+
+    const QString headObjPath = previewFiles.filePath(QStringLiteral("head-preview.obj"));
+    const QString bodyObjPath = previewFiles.filePath(QStringLiteral("body-preview.obj"));
+    QString previewError;
+    if (!writeIndexedObj(headObjPath, registry.head, &previewError) ||
+        !writeIndexedObj(bodyObjPath, registry.body, &previewError)) {
+        QMessageBox::warning(this, tr("Cannot Build Split Preview"), previewError);
+        return;
+    }
+
+    QDialog splitDialog(this);
+    splitDialog.setWindowTitle(tr("Head / Body Split — Candidate Diagnostic"));
+    splitDialog.resize(1180, 760);
+    auto* splitLayout = new QVBoxLayout(&splitDialog);
+    auto* previewsLayout = new QHBoxLayout();
+
+    auto* headColumn = new QVBoxLayout();
+    auto* headLabel = new QLabel(
+        tr("HEAD — %1 triangles").arg(static_cast<qulonglong>(registry.head.triangles.size())),
+        &splitDialog);
+    auto* headPreview = new Preview3D(&splitDialog);
+    headPreview->setMinimumSize(420, 420);
+    if (!headPreview->loadObjMesh(headObjPath, &previewError)) {
+        QMessageBox::warning(this, tr("Head Preview Failed"), previewError);
+        return;
+    }
+    headColumn->addWidget(headLabel);
+    headColumn->addWidget(headPreview, 1);
+
+    auto* bodyColumn = new QVBoxLayout();
+    auto* bodyLabel = new QLabel(
+        tr("BODY — %1 triangles").arg(static_cast<qulonglong>(registry.body.triangles.size())),
+        &splitDialog);
+    auto* bodyPreview = new Preview3D(&splitDialog);
+    bodyPreview->setMinimumSize(420, 420);
+    if (!bodyPreview->loadObjMesh(bodyObjPath, &previewError)) {
+        QMessageBox::warning(this, tr("Body Preview Failed"), previewError);
+        return;
+    }
+    bodyColumn->addWidget(bodyLabel);
+    bodyColumn->addWidget(bodyPreview, 1);
+
+    previewsLayout->addLayout(headColumn, 1);
+    previewsLayout->addLayout(bodyColumn, 1);
+    splitLayout->addLayout(previewsLayout, 1);
+
     const QString auditText = audit.valid
-        ? tr("Clean for this planar seam audit")
-        : tr("Audit warnings found — do not use as a production conversion");
-    const QString report = tr(
-        "CANDIDATE DIAGNOSTIC ONLY — NOT APPROVED FOR EXPORT\n\n"
-        "Source: %1\nGroup: %2\nSHA-256: %3\n\n"
-        "Input triangles: %4\nHead triangles: %5\nBody triangles: %6\n"
-        "Split source triangles: %7\nShared seam positions: %8\n"
-        "Reassembled triangles: %9\nOutput render vertices: %10\n\n"
-        "Seam boundary edges: %11\nNon-manifold seam edges: %12\n"
-        "Duplicate faces: %13\nDegenerate triangles: %14\n\n"
-        "Result: %15\n\n"
-        "Important: this is an axis-aligned planar diagnostic. It does not prove anatomical correctness, "
-        "whole-model watertightness, morph stability, or texture-export readiness.")
-        .arg(QFileInfo(objPath).fileName(), QString::fromStdString(profile.sourceGroup),
-             QString::fromStdString(identity.sha256))
-        .arg(static_cast<qulonglong>(clipped.inputTriangleCount))
-        .arg(static_cast<qulonglong>(clipped.headTriangleCount))
-        .arg(static_cast<qulonglong>(clipped.bodyTriangleCount))
-        .arg(static_cast<qulonglong>(clipped.splitSourceTriangleCount))
-        .arg(static_cast<qulonglong>(registry.sharedVertices.size()))
-        .arg(static_cast<qulonglong>(audit.outputTriangles))
-        .arg(static_cast<qulonglong>(audit.outputVertices))
-        .arg(static_cast<qulonglong>(audit.seamBoundaryEdgeCount))
-        .arg(static_cast<qulonglong>(audit.seamNonManifoldEdgeCount))
-        .arg(static_cast<qulonglong>(audit.duplicateFaceCount))
-        .arg(static_cast<qulonglong>(audit.degenerateTriangleCount))
-        .arg(auditText);
-    QMessageBox::information(this, tr("Head / Body Split Diagnostic"), report);
-    statusBar()->showMessage(tr("Candidate split diagnostic completed. No model or texture was exported."), 8000);
+        ? tr("Seam audit: clean for this planar split")
+        : tr("Seam audit: warnings found — do not use as a production conversion");
+    auto* reportLabel = new QLabel(
+        tr("CANDIDATE DIAGNOSTIC ONLY — NOT APPROVED FOR EXPORT\n"
+           "Input triangles: %1 | Split source triangles: %2 | Shared seam positions: %3\n"
+           "Reassembled triangles: %4 | Boundary edges: %5 | Non-manifold edges: %6\n"
+           "Duplicate faces: %7 | Degenerate triangles: %8\n"
+           "%9\n"
+           "The ordered contour is not yet used for arbitrary clipping. This planar preview does not prove "
+           "anatomical correctness, whole-model watertightness, morph stability, or texture-export readiness.")
+            .arg(static_cast<qulonglong>(clipped.inputTriangleCount))
+            .arg(static_cast<qulonglong>(clipped.splitSourceTriangleCount))
+            .arg(static_cast<qulonglong>(registry.sharedVertices.size()))
+            .arg(static_cast<qulonglong>(audit.outputTriangles))
+            .arg(static_cast<qulonglong>(audit.seamBoundaryEdgeCount))
+            .arg(static_cast<qulonglong>(audit.seamNonManifoldEdgeCount))
+            .arg(static_cast<qulonglong>(audit.duplicateFaceCount))
+            .arg(static_cast<qulonglong>(audit.degenerateTriangleCount))
+            .arg(auditText),
+        &splitDialog);
+    reportLabel->setWordWrap(true);
+    splitLayout->addWidget(reportLabel);
+
+    auto* closeButton = new QPushButton(tr("Close"), &splitDialog);
+    connect(closeButton, &QPushButton::clicked, &splitDialog, &QDialog::accept);
+    splitLayout->addWidget(closeButton, 0, Qt::AlignRight);
+
+    splitDialog.exec();
+    statusBar()->showMessage(tr("Candidate split preview closed. No model or texture was exported."), 8000);
 }
 
 void MainWindow::loadAvatarMesh()
