@@ -8,6 +8,7 @@
 #include <QPainter>
 #include <QResizeEvent>
 #include <QWheelEvent>
+#include <QMouseEvent>
 #include <QFrame>
 #include <QVariant>
 #include <QFileInfo>
@@ -47,6 +48,8 @@ bool UVEditor::setBaseTexture(const QString &path)
     m_featureCompositeImage = QImage();
     m_uvGuideItem = nullptr; // QGraphicsScene::clear() owns and deletes scene items.
     m_featureOverlayItem = nullptr;
+    m_selectionRectItem = nullptr;
+    m_selectionMode = SelectionMode::None;
     m_scene->clear();
     m_photoLayers.clear();
     m_baseItem = m_scene->addPixmap(QPixmap::fromImage(m_baseImage));
@@ -407,6 +410,122 @@ void UVEditor::emitSelectedLayerChanged()
     emit selectedLayerChanged(hasSelectedPhotoLayer(), selectedLayerScalePercent(),
                               selectedLayerRotation(), selectedLayerOpacityPercent());
     emit layerSelectionChanged(selectedLayerIndex());
+}
+
+
+bool UVEditor::beginFeatureRegionSelection()
+{
+    if (m_baseImage.isNull()) return false;
+    m_selectionMode = SelectionMode::UVRegion;
+    if (m_selectionRectItem) {
+        QSignalBlocker blocker(m_scene);
+        m_scene->removeItem(m_selectionRectItem);
+        delete m_selectionRectItem;
+        m_selectionRectItem = nullptr;
+    }
+    viewport()->setCursor(Qt::CrossCursor);
+    return true;
+}
+
+bool UVEditor::beginPhotoCropSelection()
+{
+    if (!selectedPhotoLayer()) return false;
+    m_selectionMode = SelectionMode::PhotoCrop;
+    if (m_selectionRectItem) {
+        QSignalBlocker blocker(m_scene);
+        m_scene->removeItem(m_selectionRectItem);
+        delete m_selectionRectItem;
+        m_selectionRectItem = nullptr;
+    }
+    viewport()->setCursor(Qt::CrossCursor);
+    return true;
+}
+
+void UVEditor::updateSelectionRect(const QPointF &scenePoint)
+{
+    const QRectF rect(m_selectionStartScene, scenePoint);
+    const QRectF normalized = rect.normalized();
+    QSignalBlocker blocker(m_scene);
+    if (!m_selectionRectItem) {
+        m_selectionRectItem = m_scene->addRect(
+            normalized, QPen(QColor(255, 230, 80), 2.0, Qt::DashLine), QBrush(Qt::NoBrush));
+        m_selectionRectItem->setZValue(300000.0);
+        m_selectionRectItem->setAcceptedMouseButtons(Qt::NoButton);
+    } else {
+        m_selectionRectItem->setRect(normalized);
+    }
+}
+
+void UVEditor::finishSelection()
+{
+    if (m_selectionMode == SelectionMode::None) return;
+    const auto mode = m_selectionMode;
+    m_selectionMode = SelectionMode::None;
+    viewport()->unsetCursor();
+    if (!m_selectionRectItem) return;
+    const QRectF sceneRect = m_selectionRectItem->rect().normalized();
+    {
+        QSignalBlocker blocker(m_scene);
+        m_scene->removeItem(m_selectionRectItem);
+        delete m_selectionRectItem;
+        m_selectionRectItem = nullptr;
+    }
+    if (sceneRect.width() < 2.0 || sceneRect.height() < 2.0) return;
+    if (mode == SelectionMode::UVRegion) {
+        if (m_baseImage.isNull()) return;
+        const QRectF normalized(sceneRect.x() / m_baseImage.width(),
+                                sceneRect.y() / m_baseImage.height(),
+                                sceneRect.width() / m_baseImage.width(),
+                                sceneRect.height() / m_baseImage.height());
+        const QRectF clipped = normalized.intersected(QRectF(0.0, 0.0, 1.0, 1.0));
+        if (clipped.width() > 0.001 && clipped.height() > 0.001)
+            emit featureRegionSelected(clipped);
+        return;
+    }
+    auto *item = selectedPhotoLayer();
+    if (!item) return;
+    const QPointF localA = item->mapFromScene(sceneRect.topLeft());
+    const QPointF localB = item->mapFromScene(sceneRect.bottomRight());
+    const QRectF localRect(localA, localB);
+    const QRectF normalized(localRect.normalized().x() / item->boundingRect().width(),
+                            localRect.normalized().y() / item->boundingRect().height(),
+                            localRect.normalized().width() / item->boundingRect().width(),
+                            localRect.normalized().height() / item->boundingRect().height());
+    const QRectF clipped = normalized.intersected(QRectF(0.0, 0.0, 1.0, 1.0));
+    if (clipped.width() > 0.001 && clipped.height() > 0.001)
+        emit photoCropSelected(clipped);
+}
+
+void UVEditor::mousePressEvent(QMouseEvent *event)
+{
+    if (m_selectionMode != SelectionMode::None && event->button() == Qt::LeftButton) {
+        m_selectionStartScene = mapToScene(event->pos());
+        updateSelectionRect(m_selectionStartScene);
+        event->accept();
+        return;
+    }
+    QGraphicsView::mousePressEvent(event);
+}
+
+void UVEditor::mouseMoveEvent(QMouseEvent *event)
+{
+    if (m_selectionMode != SelectionMode::None && m_selectionRectItem) {
+        updateSelectionRect(mapToScene(event->pos()));
+        event->accept();
+        return;
+    }
+    QGraphicsView::mouseMoveEvent(event);
+}
+
+void UVEditor::mouseReleaseEvent(QMouseEvent *event)
+{
+    if (m_selectionMode != SelectionMode::None && event->button() == Qt::LeftButton) {
+        updateSelectionRect(mapToScene(event->pos()));
+        finishSelection();
+        event->accept();
+        return;
+    }
+    QGraphicsView::mouseReleaseEvent(event);
 }
 
 void UVEditor::wheelEvent(QWheelEvent *event)
