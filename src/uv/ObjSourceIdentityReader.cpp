@@ -103,6 +103,7 @@ bool ObjSourceIdentityReader::inspect(const std::string& objBytes,
     result.sha256=computeSha256(objBytes);
     result.vertexCount=vertices;
     result.faceCount=faces;
+    result.group=options.requiredGroup;
     output=std::move(result);
     if(error) error->clear();
     return true;
