@@ -18,3 +18,18 @@ The core validates normalized rectangles, finite values, transform bounds, uniqu
 
 ## Current scope and limitations
 This is the data and geometry foundation, not yet a complete interactive editor. Rotation is persisted but not yet applied by the patch compositor. Linked-mirror is a symmetry policy marker; automatically deriving the opposite eye's mirrored source crop and destination is a later UI/compositor task. The current rectangle transform supports independent X/Y scaling and offsets. It does not deform facial landmarks within a patch.
+
+
+## Desktop editor workflow
+
+The main window now includes a **Per-Feature UV Mapping** panel. Select left eye, right eye, nose, or mouth; enter the source-photo crop and destination UV rectangle in normalized 0–1 coordinates; then adjust Scale X/Y, Offset X/Y, and feather. Applying the mapping draws a dashed destination outline in the 2D UV editor and composes that photo crop into the base texture for the 3D preview. X/Y scaling is independent and aspect ratio is intentionally not preserved.
+
+Profiles are saved as JSON and are bound to the loaded OBJ name, its default OBJ UV coordinate set, and the active texture target. A profile is rejected when these bindings do not match the current session. Load the matching avatar OBJ before applying or loading a profile.
+
+## Important limitations
+
+- Rectangle coordinates are entered numerically; direct drag-to-draw and landmark snapping are not implemented yet.
+- The selected photo layer's original image is used as the source; its canvas transform is not baked into the source crop.
+- The symmetry option records whether an eye pair should be linked or independent. Automatic mirrored counterpart generation is not implemented yet; apply the opposite eye as a separate feature mapping.
+- The current 3D preview receives the composed texture when Apply is pressed. Subsequent edits to the photo layer may require pressing Apply again.
+- The feature overlay is a visual UV boundary aid, not part of the exported texture.
