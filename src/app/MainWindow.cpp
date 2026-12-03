@@ -9,6 +9,7 @@
 
 #include <QAction>
 #include <QActionGroup>
+#include <QKeySequence>
 #include <QSettings>
 #include <QCoreApplication>
 #include <QDir>
@@ -471,9 +472,6 @@ void MainWindow::createMenus()
     connect(loadSkin, &QAction::triggered, this, &MainWindow::openMakeHumanSkin);
     auto *browseSkins = skinMenu->addAction(tr("Browse Installed Skin Library..."));
     connect(browseSkins, &QAction::triggered, this, &MainWindow::browseMakeHumanSkins);
-    skinMenu->addSeparator();
-    auto *openSkinMaterial = skinMenu->addAction(tr("Open MHMAT Material..."));
-    connect(openSkinMaterial, &QAction::triggered, this, &MainWindow::openMaterialFile);
 
     auto *resourcesMenu = menuBar()->addMenu(tr("&Resources"));
     auto *assetFolder = resourcesMenu->addAction(tr("Open MakeHuman Asset Folder..."));
