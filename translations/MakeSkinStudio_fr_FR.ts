@@ -554,5 +554,9 @@
    <source>%1 of %2 face controls ready. %3 unavailable. %4</source>
    <translation>%1 contrôles du visage sur %2 prêts. %3 indisponibles. %4</translation>
   </message>
+   <message>
+   <source>Eyelid fold angle</source>
+   <translation>Angle du pli palpébral</translation>
+  </message>
  </context>
 </TS>
