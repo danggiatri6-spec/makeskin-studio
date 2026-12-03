@@ -554,5 +554,9 @@
    <source>%1 of %2 face controls ready. %3 unavailable. %4</source>
    <translation>顔型コントロール %2 個中 %1 個が使用可能です。%3 個は利用できません。%4</translation>
   </message>
+   <message>
+   <source>Eyelid fold angle</source>
+   <translation>まぶたの折り目の角度</translation>
+  </message>
  </context>
 </TS>
