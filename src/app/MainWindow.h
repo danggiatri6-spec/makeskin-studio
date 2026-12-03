@@ -11,6 +11,7 @@ class QListWidget;
 class QComboBox;
 class QLabel;
 class QCheckBox;
+class QSpinBox;
 class QStackedWidget;
 class MainWindow final : public QMainWindow
 {
@@ -58,6 +59,7 @@ private:
     QCheckBox *m_uvGuideVisibleCheck = nullptr;
     QComboBox *m_textureLayoutMode = nullptr;
     QComboBox *m_textureTarget = nullptr;
+    QSpinBox *m_targetExportWidth = nullptr;
     QStackedWidget *m_uvEditorStack = nullptr;
     UVEditor *m_atlasEditor = nullptr;
     UVEditor *m_headEditor = nullptr;
