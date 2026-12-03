@@ -81,6 +81,7 @@ private:
     QDoubleSpinBox *m_featureOffsetX = nullptr;
     QDoubleSpinBox *m_featureOffsetY = nullptr;
     QDoubleSpinBox *m_featureFeather = nullptr;
+    QDoubleSpinBox *m_featureColorMatch = nullptr;
     QComboBox *m_featureSymmetry = nullptr;
     QLabel *m_featureStatus = nullptr;
     makeskin::uv::UVFeatureMappingProfile m_uvFeatureProfile;
