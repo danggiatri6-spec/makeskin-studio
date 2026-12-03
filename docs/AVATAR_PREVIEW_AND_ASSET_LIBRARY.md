@@ -170,7 +170,7 @@ This synchronization does not add proxy assembly or make unsupported asset types
 9. Rescan the library while a non-default skin and model are active; confirm both active checks remain accurate.
 
 
-## Clean hm08 default preview and optional helper visibility (2026-12-03)
+## Clean hm08 body-only default preview and optional component profile (2026-12-03)
 
 The hm08 base OBJ is not a body-only file: it contains multiple OBJ groups. The 3D renderer filters the full hm08 mesh by its declared `g` groups rather than drawing every helper group as part of the body. The default preview displays only the visible body group. Every helper and joint group is hidden because those groups are fitting/rigging guides, not finished visible components. Teeth/tongue remain required product components but their separate meshes are not yet assembled. All genital anatomy remains optional and unchecked by default. Other non-hm08 OBJ imports are unchanged.
 
