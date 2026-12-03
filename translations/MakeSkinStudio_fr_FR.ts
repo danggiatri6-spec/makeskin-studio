@@ -195,7 +195,51 @@
    <source>Fusion settings changed; production fusion is not connected yet.</source>
    <translation>Paramètres de fusion modifiés ; la fusion finale n&apos;est pas encore connectée.</translation>
   </message>
- </context>
+   <message>
+   <source>&Edit</source>
+   <translation>&Édition</translation>
+  </message>
+  <message>
+   <source>&View</source>
+   <translation>&Affichage</translation>
+  </message>
+  <message>
+   <source>&Avatar</source>
+   <translation>&Avatar</translation>
+  </message>
+  <message>
+   <source>&Skin</source>
+   <translation>&Peau</translation>
+  </message>
+  <message>
+   <source>&Resources</source>
+   <translation>&Ressources</translation>
+  </message>
+  <message>
+   <source>&Settings</source>
+   <translation>&Paramètres</translation>
+  </message>
+  <message>
+   <source>Show Status Bar</source>
+   <translation>Afficher la barre d’état</translation>
+  </message>
+  <message>
+   <source>Reset Selected Photo Layer</source>
+   <translation>Réinitialiser le calque photo sélectionné</translation>
+  </message>
+  <message>
+   <source>Browse Face Morph Targets</source>
+   <translation>Parcourir les cibles morphologiques du visage</translation>
+  </message>
+  <message>
+   <source>Choose a face morph target in the resource library. A matching base mesh is required.</source>
+   <translation>Choisissez une cible morphologique du visage dans la bibliothèque. Un maillage de base compatible est requis.</translation>
+  </message>
+  <message>
+   <source>Quick Access</source>
+   <translation>Accès rapide</translation>
+  </message>
+</context>
  <context>
   <name>FusionPanel</name>
   <message>
