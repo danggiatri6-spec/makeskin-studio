@@ -285,6 +285,10 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
     if (m_meshPath.isEmpty()) m_meshPath = QFileInfo(path).absoluteFilePath();
     m_seamCandidatePoints.clear();
     m_seamVertexData.clear();
+    m_seamUndoStack.clear();
+    m_seamRedoStack.clear();
+    m_seamEditingEnabled = false;
+    setCursor(Qt::ArrowCursor);
     m_meshBaseMesh = meshBaseMesh;
 
     if (m_glReady) {
@@ -320,6 +324,10 @@ bool Preview3D::setSeamCandidateOverlay(const QString &sourceObjPath,
         return false;
     }
     m_seamCandidatePoints = points;
+    m_seamUndoStack.clear();
+    m_seamRedoStack.clear();
+    m_seamEditingEnabled = false;
+    setCursor(Qt::ArrowCursor);
     m_seamVertexData.clear();
     m_seamVertexData.reserve(points.size() * 3);
     for (const QVector3D &point : points) {
@@ -951,6 +959,26 @@ void Preview3D::paintGL()
         seamLabel.drawText(QRect(12, 34, width() - 24, 20),
                            Qt::AlignLeft | Qt::AlignVCenter,
                            tr("UNAPPROVED SEAM CANDIDATE"));
+    }
+
+    if (m_seamEditingEnabled && m_seamCandidatePoints.size() >= 3) {
+        QPainter handles(this);
+        handles.setRenderHint(QPainter::Antialiasing, true);
+        handles.setPen(QPen(QColor(255, 245, 220), 1.0));
+        handles.setBrush(QColor(255, 105, 80));
+        for (const QVector3D &point : m_seamCandidatePoints) {
+            const QVector4D clip = (projection * view * model) * QVector4D(point, 1.0f);
+            if (clip.w() <= 0.0f) continue;
+            const float z = clip.z() / clip.w();
+            if (z < -1.0f || z > 1.0f) continue;
+            const QPointF p((clip.x() / clip.w() + 1.0f) * 0.5f * width(),
+                            (1.0f - clip.y() / clip.w()) * 0.5f * height());
+            handles.drawEllipse(p, 4.0, 4.0);
+        }
+        handles.setPen(QColor(255, 245, 220));
+        handles.drawText(QRect(12, 54, width() - 24, 20),
+                         Qt::AlignLeft | Qt::AlignVCenter,
+                         tr("EDIT MODE: drag a red control point | Ctrl+Z undo | Ctrl+Y redo"));
     }
 
     QPainter label(this);
