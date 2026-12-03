@@ -2,6 +2,7 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QJsonValue>
+#include <QtGlobal>
 #include <cmath>
 namespace makeskin::uv {
 namespace {
