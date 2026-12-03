@@ -90,7 +90,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         if (path.isEmpty()) return;
         QString error;
         const QImage guide = UVGuideGenerator::fromObj(
-            path, QSize(1024, 1024), QColor(0, 220, 255, 230), 1.0, true, &error);
+            path, m_uvEditor->baseTextureSize().isEmpty() ? QSize(1024, 1024)
+                                                   : m_uvEditor->baseTextureSize(),
+            QColor(0, 220, 255, 230), 1.0, true, &error);
         if (guide.isNull()) {
             QMessageBox::warning(this, tr("UV Guide Generation Failed"), error);
             return;
