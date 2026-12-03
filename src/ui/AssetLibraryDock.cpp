@@ -59,7 +59,6 @@ QString categoryFor(const QString &relativePath, const QString &suffix, QString 
         if (has({"hair"})) { *kind = "hair_proxy"; return QObject::tr("Hair"); }
         if (has({"eyebrow"})) { *kind = "eyebrow_proxy"; return QObject::tr("Eyebrows"); }
         if (has({"eyelash"})) { *kind = "eyelash_proxy"; return QObject::tr("Eyelashes"); }
-        if (has({"eyebrow"})) { *kind = "eyebrow_proxy"; return QObject::tr("Eyebrows"); }
         if (has({"teeth", "tooth"})) { *kind = "teeth_proxy"; return QObject::tr("Standard Anatomy / Teeth"); }
         if (has({"tongue"})) { *kind = "tongue_proxy"; return QObject::tr("Standard Anatomy / Tongue"); }
         if (has({"genital", "genitals", "penis", "vagina", "vulva"})) {
