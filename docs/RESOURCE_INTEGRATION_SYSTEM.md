@@ -109,3 +109,15 @@ Before redistributing any asset, record the exact upstream license evidence. Unk
 - User-added resource roots persist across restarts.
 - Automated tests cover provider detection, stable IDs, category mapping and compatibility gates.
 - Windows CI builds and tests pass before the feature is called complete.
+
+
+## Implementation status — registry foundation
+
+The first registry model is implemented in `src/assets/AssetRecord.h/.cpp`:
+
+- JSON round-trip for source, asset type, format, license evidence, mesh/UV/rig profiles, dependencies, material channels and compatibility diagnostics.
+- Stable 24-character SHA-256 identity derived from normalized provider ID + relative path; path separator differences do not change identity.
+- Compatibility evaluator distinguishes candidate, compatible and incompatible. Morph targets require an exact topology hash; missing evidence is not treated as a successful match.
+- Redistribution gate blocks unknown licenses, missing permission, missing license evidence and missing required attribution.
+
+Automated coverage is added as `AssetRecordTests` in CTest. This is a foundation, not yet the live scanner integration: existing library rows still use their initial scan-time classification until the next milestone connects scanner output to persisted registry records. A compatible profile match is not equivalent to verified visual correctness; assets still require preview and validation before being marked verified.
