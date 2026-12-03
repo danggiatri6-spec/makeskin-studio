@@ -28,6 +28,8 @@ qt_add_executable(MakeSkinStudio
     src/ui/SkinAssetBrowserDialog.h
     src/ui/AssetLibraryDock.cpp
     src/ui/AssetLibraryDock.h
+    src/ui/FaceMorphDock.cpp
+    src/ui/FaceMorphDock.h
     src/fusion/SkinFusion.cpp
     src/fusion/SkinFusion.h
     src/material/MhMatDocument.cpp
