@@ -322,5 +322,9 @@
    <source>%1 resources listed from %2 scanned files. Double-click an item to open supported assets.</source>
    <translation>%1 ressources répertoriées parmi %2 fichiers analysés. Double-cliquez sur un élément pour ouvrir les ressources prises en charge.</translation>
   </message>
+   <message>
+   <source>Face Morph Targets</source>
+   <translation>Cibles morphologiques du visage</translation>
+  </message>
  </context>
 </TS>
