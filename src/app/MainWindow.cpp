@@ -5,7 +5,7 @@
 #include "ui/AssetLibraryDock.h"
 #include "ui/Preview3D.h"
 #include "ui/SkinAssetBrowserDialog.h"
-#include "ui/UVEditor.h"
+#include "ui/UVEditor.h"\n#include "uv/UVGuideGenerator.h"
 
 #include <QAction>
 #include <QActionGroup>
@@ -60,11 +60,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     layerPanelLayout->addWidget(m_layerList);
     auto *uvGuideControls = new QHBoxLayout();
     auto *uvGuideVisible = new QCheckBox(tr("UV Guide Layer"), layerPanel);
-    auto *loadUvGuide = new QPushButton(tr("Load Transparent UV PNG..."), layerPanel);
+    auto *loadUvGuide = new QPushButton(tr("Load Transparent UV PNG..."), layerPanel);\n    auto *generateUvGuide = new QPushButton(tr("Generate UV from OBJ..."), layerPanel);
     uvGuideVisible->setChecked(QSettings().value("uvGuide/visible", true).toBool());
     m_uvEditor->setUvGuideVisible(uvGuideVisible->isChecked());
     uvGuideControls->addWidget(uvGuideVisible);
-    uvGuideControls->addWidget(loadUvGuide);
+    uvGuideControls->addWidget(loadUvGuide);\n    uvGuideControls->addWidget(generateUvGuide);
     uvGuideControls->addStretch(1);
     layerPanelLayout->addLayout(uvGuideControls);
     connect(uvGuideVisible, &QCheckBox::toggled, this, [this](bool visible) {
@@ -82,6 +82,23 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             return;
         }
         statusBar()->showMessage(tr("UV guide loaded as a separate display-only layer."), 5000);
+    });
+    connect(generateUvGuide, &QPushButton::clicked, this, [this] {
+        const QString path = QFileDialog::getOpenFileName(
+            this, tr("Generate UV Guide from OBJ"), QString(),
+            tr("Wavefront OBJ Mesh (*.obj)"));
+        if (path.isEmpty()) return;
+        QString error;
+        const QImage guide = UVGuideGenerator::fromObj(
+            path, QSize(1024, 1024), QColor(0, 220, 255, 230), 1.0, true, &error);
+        if (guide.isNull()) {
+            QMessageBox::warning(this, tr("UV Guide Generation Failed"), error);
+            return;
+        }
+        m_uvEditor->setUvGuideImage(guide);
+        m_uvEditor->setUvGuideVisible(true);
+        uvGuideVisible->setChecked(true);
+        statusBar()->showMessage(tr("Transparent UV guide generated from OBJ texture coordinates."), 5000);
     });
     auto *layerButtons = new QHBoxLayout();
     m_lockLayer = new QPushButton(tr("Lock"), layerPanel);
