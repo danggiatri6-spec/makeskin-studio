@@ -196,28 +196,28 @@
    <translation>融合设置已更改；生产级融合功能尚未接入。</translation>
   </message>
    <message>
-   <source>&Edit</source>
-   <translation>编辑(&E)</translation>
+   <source>&amp;Edit</source>
+   <translation>编辑(&amp;E)</translation>
   </message>
   <message>
-   <source>&View</source>
-   <translation>视图(&V)</translation>
+   <source>&amp;View</source>
+   <translation>视图(&amp;V)</translation>
   </message>
   <message>
-   <source>&Avatar</source>
-   <translation>角色(&A)</translation>
+   <source>&amp;Avatar</source>
+   <translation>角色(&amp;A)</translation>
   </message>
   <message>
-   <source>&Skin</source>
-   <translation>皮肤(&S)</translation>
+   <source>&amp;Skin</source>
+   <translation>皮肤(&amp;S)</translation>
   </message>
   <message>
-   <source>&Resources</source>
-   <translation>资源(&R)</translation>
+   <source>&amp;Resources</source>
+   <translation>资源(&amp;R)</translation>
   </message>
   <message>
-   <source>&Settings</source>
-   <translation>设置(&T)</translation>
+   <source>&amp;Settings</source>
+   <translation>设置(&amp;T)</translation>
   </message>
   <message>
    <source>Show Status Bar</source>
