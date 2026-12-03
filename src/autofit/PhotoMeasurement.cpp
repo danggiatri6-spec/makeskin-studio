@@ -13,7 +13,7 @@ std::optional<double> PhotoMeasurement::centimetresPerPixel(
         !std::isfinite(floor.x) || !std::isfinite(floor.y))
         return std::nullopt;
 
-    const double heightPixels = std::abs(floor.y - crown.y);
+    const double heightPixels = floor.y - crown.y;
     if (heightPixels <= std::numeric_limits<double>::epsilon())
         return std::nullopt;
 
