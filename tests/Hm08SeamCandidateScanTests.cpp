@@ -1,5 +1,9 @@
 #include "uv/HeadBodySeamAnalyzer.hpp"
 #include "uv/HeadBodySeamProfile.hpp"
+#include "uv/HeadBodySeamClipper.hpp"
+#include "uv/HeadBodySeamVertexRegistry.hpp"
+#include "uv/HeadBodySeamAssembler.hpp"
+#include "uv/ObjUvTriangleReader.hpp"
 
 #include <fstream>
 #include <iostream>
@@ -67,6 +71,68 @@ int main() {
               << ", vertices=" << candidate.sourceVertexCount
               << ", body polygons=" << candidate.sourceFaceCount
               << ", ordered contour points=" << candidate.seamLoop.size() << "\n";
-    std::cout << "Candidate only: visual/anatomical review is still required.\n";
+    // Exercise the actual hm08 OBJ through the current planar split pipeline.
+    // This validates geometry/UV interpolation and reassembly, not anatomical
+    // approval of the candidate plane or production-quality watertightness.
+    std::vector<GeometricUvTriangle> sourceTriangles;
+    ObjUvReadOptions readOptions;
+    readOptions.requiredGroup = "body";
+    std::string stageError;
+    if (!ObjUvTriangleReader::parseGeometric(obj, readOptions, sourceTriangles, &stageError)) {
+        std::cerr << "Could not read hm08 geometric UV triangles: " << stageError << "\\n";
+        return 8;
+    }
+    if (sourceTriangles.empty()) {
+        std::cerr << "hm08 body group produced no geometric UV triangles.\\n";
+        return 9;
+    }
+
+    SeamClipConfig clipConfig;
+    clipConfig.axis = SeamAxis::Y;
+    clipConfig.coordinate = best.coordinate;
+    clipConfig.tolerance = 1e-6;
+    clipConfig.positiveSideIsHead = true;
+    SeamClipResult clipped;
+    if (!HeadBodySeamClipper::clip(sourceTriangles, clipConfig, clipped, &stageError)) {
+        std::cerr << "hm08 planar split failed: " << stageError << "\\n";
+        return 10;
+    }
+    if (clipped.headTriangleCount == 0 || clipped.bodyTriangleCount == 0 ||
+        clipped.splitSourceTriangleCount == 0) {
+        std::cerr << "hm08 split did not produce both parts and intersected triangles.\\n";
+        return 11;
+    }
+
+    SeamVertexRegistryResult registered;
+    if (!HeadBodySeamVertexRegistry::build(clipped, SeamAxis::Y, best.coordinate,
+                                            1e-6, registered, &stageError)) {
+        std::cerr << "hm08 seam vertex registration failed: " << stageError << "\\n";
+        return 12;
+    }
+    AssembledSeamMesh assembled;
+    SeamAssemblyReport audit;
+    if (!HeadBodySeamAssembler::assemble(registered, 1e-6, assembled, audit, &stageError)) {
+        std::cerr << "hm08 reassembly failed: " << stageError << "\\n";
+        return 13;
+    }
+    if (!audit.valid) {
+        std::cerr << "hm08 reassembly topology audit failed: " << stageError
+                  << " (open=" << audit.seamBoundaryEdgeCount
+                  << ", nonmanifold=" << audit.seamNonManifoldEdgeCount
+                  << ", duplicate=" << audit.duplicateFaceCount
+                  << ", degenerate=" << audit.degenerateTriangleCount << ")\\n";
+        return 14;
+    }
+    if (assembled.triangles.size() != clipped.outputTriangleCount) {
+        std::cerr << "hm08 reassembly triangle count does not match clipped parts.\\n";
+        return 15;
+    }
+    std::cout << "hm08 real-mesh split/reassembly passed: source=" << sourceTriangles.size()
+              << ", head=" << clipped.headTriangleCount
+              << ", body=" << clipped.bodyTriangleCount
+              << ", seam vertices=" << registered.sharedVertices.size()
+              << ", assembled=" << assembled.triangles.size()
+              << ", audit=clean.\\n";
+    std::cout << "Candidate remains unapproved; anatomical review and UI integration are still required.\\n";
     return 0;
 }
