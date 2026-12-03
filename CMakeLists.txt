@@ -89,6 +89,15 @@ if(BUILD_TESTING)
     target_link_libraries(UVGuideLayerTests PRIVATE Qt6::Widgets)
     add_test(NAME UVGuideLayerTests COMMAND UVGuideLayerTests)
     set_tests_properties(UVGuideLayerTests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+    add_executable(UVGuideGeneratorTests
+        tests/UVGuideGeneratorTests.cpp
+        src/uv/UVGuideGenerator.cpp
+        src/uv/UVGuideGenerator.h
+    )
+    target_include_directories(UVGuideGeneratorTests PRIVATE src)
+    target_link_libraries(UVGuideGeneratorTests PRIVATE Qt6::Widgets)
+    add_test(NAME UVGuideGeneratorTests COMMAND UVGuideGeneratorTests)
 endif()
 
 install(TARGETS MakeSkinStudio RUNTIME DESTINATION bin)
