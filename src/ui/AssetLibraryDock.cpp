@@ -49,7 +49,7 @@ QString categoryFor(const QString &relativePath, const QString &suffix, QString 
     }
 
     if (suffix == "obj") {
-        if (has({"proxy", "proxymesh", "clothes", "hair", "eyebrow", "eyelash"})) {
+        if (has({"proxy", "proxymesh", "clothes", "hair", "eyebrow", "eyelash", "teeth", "tongue", "genital", "penis", "vagina"})) {
             *kind = "proxy_mesh"; return QObject::tr("Proxy and Component Meshes");
         }
         *kind = "model"; return QObject::tr("Avatar Base Meshes");
@@ -59,8 +59,13 @@ QString categoryFor(const QString &relativePath, const QString &suffix, QString 
         if (has({"hair"})) { *kind = "hair_proxy"; return QObject::tr("Hair"); }
         if (has({"eyebrow"})) { *kind = "eyebrow_proxy"; return QObject::tr("Eyebrows"); }
         if (has({"eyelash"})) { *kind = "eyelash_proxy"; return QObject::tr("Eyelashes"); }
+        if (has({"eyebrow"})) { *kind = "eyebrow_proxy"; return QObject::tr("Eyebrows"); }
+        if (has({"teeth", "tooth"})) { *kind = "teeth_proxy"; return QObject::tr("Standard Anatomy / Teeth"); }
+        if (has({"tongue"})) { *kind = "tongue_proxy"; return QObject::tr("Standard Anatomy / Tongue"); }
+        if (has({"genital", "genitals", "penis", "vagina", "vulva"})) {
+            *kind = "genital_proxy"; return QObject::tr("Standard Anatomy / Genital Components");
+        }
         if (has({"eye"})) { *kind = "eye_proxy"; return QObject::tr("Eyes"); }
-        if (has({"teeth"})) { *kind = "teeth_proxy"; return QObject::tr("Teeth"); }
         if (has({"cloth", "dress", "shirt", "trouser", "shoe"})) {
             *kind = "clothing_proxy"; return QObject::tr("Clothing and Shoes");
         }
@@ -84,7 +89,11 @@ QString categoryFor(const QString &relativePath, const QString &suffix, QString 
         if (has({"eyelash"})) { *kind = "eyelash_texture"; return QObject::tr("Eyelash Textures"); }
         if (has({"eye"})) { *kind = "eye_texture"; return QObject::tr("Eye Textures"); }
         if (has({"hair"})) { *kind = "hair_texture"; return QObject::tr("Hair Textures"); }
-        if (has({"teeth"})) { *kind = "teeth_texture"; return QObject::tr("Teeth Textures"); }
+        if (has({"teeth", "tooth"})) { *kind = "teeth_texture"; return QObject::tr("Standard Anatomy / Teeth Textures"); }
+        if (has({"tongue"})) { *kind = "tongue_texture"; return QObject::tr("Standard Anatomy / Tongue Textures"); }
+        if (has({"genital", "genitals", "penis", "vagina", "vulva"})) {
+            *kind = "genital_texture"; return QObject::tr("Standard Anatomy / Genital Textures");
+        }
         if (has({"cloth", "dress", "shirt", "trouser", "shoe"})) {
             *kind = "clothing_texture"; return QObject::tr("Clothing Textures");
         }
