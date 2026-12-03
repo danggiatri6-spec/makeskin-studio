@@ -25,9 +25,12 @@ int main()
               << "material materials/body.mhmat\n"
               << "x_scale 0 1 2.0\n"
               << "verts 0\n"
+              << "\n"
               << "0\n"
               << "0 1 2 0.5 0.25 0.25 0.1 0.0 0.0\n"
-              << "2\n\n"
+              << "2\n"
+              << "0 1 2 0.5 0.25 0.25\n"
+              << "\n"
               << "delete_verts\n"
               << "10 - 12 20\n";
     }
@@ -41,7 +44,7 @@ int main()
     assert(document.objFile() == "body");
     assert(document.materialFile() == "materials/body.mhmat");
     assert(document.hasFittingData());
-    assert(document.vertexMappings().size() == 3);
+    assert(document.vertexMappings().size() == 4);
     assert(document.deletedBaseVertices().size() == 4);
     assert(document.deletedBaseVertices()[0] == 10);
     assert(document.deletedBaseVertices()[1] == 11);
@@ -61,14 +64,16 @@ int main()
         {{0.0, 4.0, 0.0}}
     };
     std::vector<makeskin::ProxyVector3> fitted;
-    assert(document.fitVertices(base, 3, &fitted, &error));
-    assert(fitted.size() == 3);
+    assert(document.fitVertices(base, 4, &fitted, &error));
+    assert(fitted.size() == 4);
     assert(std::abs(fitted[0][0] - 0.0) < 1e-9);
     assert(std::abs(fitted[1][0] - 1.2) < 1e-9);
     assert(std::abs(fitted[1][1] - 1.0) < 1e-9);
     assert(std::abs(fitted[2][1] - 4.0) < 1e-9);
+    assert(std::abs(fitted[3][0] - 1.0) < 1e-9);
+    assert(std::abs(fitted[3][1] - 1.0) < 1e-9);
 
-    assert(!document.fitVertices(base, 2, &fitted, &error));
+    assert(!document.fitVertices(base, 3, &fitted, &error));
     assert(error.find("mapping count") != std::string::npos);
 
     {
