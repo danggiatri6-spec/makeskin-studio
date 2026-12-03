@@ -55,15 +55,28 @@ foreach ($pack in $packs) {
     Write-Host ("  files={0}, proxies={1}, materials={2}, images={3}" -f $files.Count, $proxyFiles.Count, $materialFiles.Count, $imageFiles.Count)
 }
 
+$makeHumanRevision = "a8bc2d54ff0ac92e78ff71431b1023eda42bf482"
 $licensePath = Join-Path $InstallRoot "CC0-LICENSE.txt"
-$licenseUrl = "https://raw.githubusercontent.com/makehumancommunity/makehuman/master/LICENSE.ASSETS.md"
+$licenseUrl = "https://raw.githubusercontent.com/makehumancommunity/makehuman/$makeHumanRevision/LICENSE.ASSETS.md"
 Invoke-WebRequest -Uri $licenseUrl -OutFile $licensePath
 # Download the official MakeHuman face/head TARGET assets. The upstream repository
 # explicitly separates AGPL program code from CC0 graphical assets; TARGET files
 # are graphical assets and are covered by LICENSE.ASSETS.md.
-$makeHumanRevision = "a8bc2d54ff0ac92e78ff71431b1023eda42bf482"
 $faceTargetCategories = @("cheek", "chin", "ears", "eyebrows", "eyes", "forehead", "head", "mouth", "nose", "asym")
 $faceTargetsRoot = Join-Path $InstallRoot "targets"
+$existingFaceManifest = Join-Path $InstallRoot "face-target-manifest.json"
+if (Test-Path -LiteralPath $existingFaceManifest) {
+    try {
+        $previousRevision = (Get-Content -LiteralPath $existingFaceManifest -Raw | ConvertFrom-Json).sourceRevision
+        if ($previousRevision -ne $makeHumanRevision -and (Test-Path -LiteralPath $faceTargetsRoot)) {
+            Remove-Item -LiteralPath $faceTargetsRoot -Recurse -Force
+        }
+    } catch {
+        if (Test-Path -LiteralPath $faceTargetsRoot) {
+            Remove-Item -LiteralPath $faceTargetsRoot -Recurse -Force
+        }
+    }
+}
 New-Item -ItemType Directory -Force -Path $faceTargetsRoot | Out-Null
 $treeUrl = "https://api.github.com/repos/makehumancommunity/makehuman/git/trees/$($makeHumanRevision)?recursive=1"
 Write-Host "Discovering official MakeHuman face morph targets at $makeHumanRevision..."
