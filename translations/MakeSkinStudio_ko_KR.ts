@@ -264,4 +264,63 @@
    <translation>사진 레이어 — 드래그하여 이동하세요.</translation>
   </message>
  </context>
+ <context>
+  <name>AssetLibraryDock</name>
+  <message>
+   <source>MakeHuman Resource Library</source>
+   <translation>MakeHuman 리소스 라이브러리</translation>
+  </message>
+  <message>
+   <source>Search resources...</source>
+   <translation>리소스 검색…</translation>
+  </message>
+  <message>
+   <source>Rescan</source>
+   <translation>다시 검색</translation>
+  </message>
+  <message>
+   <source>Skin Materials</source>
+   <translation>스킨 재질</translation>
+  </message>
+  <message>
+   <source>Other Materials</source>
+   <translation>기타 재질</translation>
+  </message>
+  <message>
+   <source>Body and Head Models</source>
+   <translation>몸체 및 머리 모델</translation>
+  </message>
+  <message>
+   <source>Proxies, Clothes and Parts</source>
+   <translation>프록시, 의상 및 파츠</translation>
+  </message>
+  <message>
+   <source>Muscle Targets</source>
+   <translation>근육 모프 타깃</translation>
+  </message>
+  <message>
+   <source>Other Morph Targets</source>
+   <translation>기타 모프 타깃</translation>
+  </message>
+  <message>
+   <source>Skin Textures</source>
+   <translation>스킨 텍스처</translation>
+  </message>
+  <message>
+   <source>Other Textures</source>
+   <translation>기타 텍스처</translation>
+  </message>
+  <message>
+   <source>Poses and Catalogs</source>
+   <translation>포즈 및 카탈로그</translation>
+  </message>
+  <message>
+   <source>Resource folder not found. Expected: %1</source>
+   <translation>리소스 폴더를 찾을 수 없습니다. 예상 위치: %1</translation>
+  </message>
+  <message>
+   <source>%1 resources listed from %2 scanned files. Double-click an item to open supported assets.</source>
+   <translation>검색한 파일 %2개에서 리소스 %1개를 표시합니다. 항목을 두 번 클릭하면 지원되는 에셋을 엽니다.</translation>
+  </message>
+ </context>
 </TS>
