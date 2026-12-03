@@ -50,3 +50,25 @@ The current UI has independent Head and Body texture editors and can bind their 
 - Check a skin in the inventory, then uncheck it and confirm the bundled default skin returns.
 - Check a full model, then uncheck it and confirm the bundled full avatar returns.
 - Confirm Head and Body editors remain independent and material preview uses distinct slots. Automatic conversion still requires a real UV-region map and geometry split.
+
+
+## Mandatory gender selection at startup
+
+The application no longer opens directly into an uninitialized editor. A modal startup chooser requires Female or Male selection before continuing. The selection loads, in order:
+
+1. The bundled full hm08 base OBJ (shared topology source).
+2. The corresponding official MakeHuman CC0 macrodetails target, applied at full weight to establish the selected body shape.
+3. A matching one-piece skin from the female or male CC0 skin pack.
+4. Material-slot discovery and preview refresh, with the built-in transparent UV guide already generated from the same hm08 base mesh.
+
+The selected gender is also synchronized to the existing muscle preset gender selector. The Avatar menu can reopen the chooser to switch the active base. Unchecking an inventory skin restores the default skin for the active gender; unchecking an inventory model restores the active gender model.
+
+The bundled sex-shape targets currently use MakeHuman's official `caucasian-female-young` and `caucasian-male-young` CC0 macrodetails targets because those are the verified non-empty sparse targets currently wired to the hm08 preview. The common hm08 OBJ is not itself a separate male/female mesh; the target morph is what makes the preview gender-specific. Additional ethnicity/age combinations are future preset coverage, not implied by this first selector.
+
+## Gender startup acceptance
+
+- On launch, the editor must be gated by the Male/Female chooser; no blank editing workspace is exposed before a choice.
+- Female selection must load hm08 + female target + female CC0 skin; Male selection must load hm08 + male target + male CC0 skin.
+- Confirm both morph targets pass hm08 vertex-index validation and visibly deform the preview.
+- Switching gender from the Avatar menu must replace the body shape and skin without retaining the previous gender morph.
+- If a required model, target, or skin asset is absent, show an explicit error instead of displaying an empty or mismatched avatar.
