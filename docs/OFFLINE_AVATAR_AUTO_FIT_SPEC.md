@@ -170,6 +170,12 @@ The review screen must support:
 Manual landmark placement is required in the first version. Clothing can hide anatomy; body shape cannot be uniquely reconstructed from height and weight; weight does not specify fat/muscle distribution; and front/side photos do not fully determine the back or 3D anatomy. The first release should be described as proportion matching, not exact body scanning.
 
 
+## Front-face proportion extraction
+
+The offline fitting dialog now calculates a first set of dimensionless measurements from manually placed front-face landmarks: face width/height, forehead height/face height, inner-eye spacing/face width, average eye width/face height, average eye-corner tilt, nose width/face height, mouth width/face height, lip thickness/face height, philtrum length/face height, and jaw width/face width. The nose base is a separate landmark so philtrum length is not guessed from the nose tip.
+
+These are measurement readouts only. They are not automatically converted into slider values: each morph needs calibration against the active hm08 mesh at known slider values before a proposal can be considered reliable. Missing landmarks suppress only the metrics that depend on them.
+
 ## Implementation status
 
 Phase A currently includes:
