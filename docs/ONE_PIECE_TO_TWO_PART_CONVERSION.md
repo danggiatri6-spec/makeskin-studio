@@ -176,3 +176,12 @@ The depth-tested line pass is a visual diagnostic, not a seam approval or a clip
 The 3D preview now uploads the Candidate contour to a dedicated OpenGL vertex buffer and renders it with a minimal unlit shader. The line loop is drawn after the avatar while depth testing remains enabled and depth writes are disabled for the line pass. This replaces the earlier QPainter screen-space projection, eliminating the deliberate always-on-top behavior that allowed far-side contour segments to show through the body.
 
 If the dedicated overlay shader or its GL resources cannot initialize, the preview reports that the overlay is unavailable rather than claiming it was displayed. The seam remains an unapproved Candidate; this rendering change does not alter profile status or enable mesh clipping.
+
+
+### Interactive Candidate contour editing (2026-12-03)
+
+The 3D preview now has an explicit **Edit Seam Candidate Control Points** mode. In this mode, visible contour handles can be dragged in screen space; each moved point is mapped back to source-mesh coordinates at its original clip-space depth. The ordered loop is preserved, including its implicit closing edge. Right/middle drag still pans, left drag outside a handle still rotates, and the wheel still zooms.
+
+Each completed drag creates one undo checkpoint (up to 100 checkpoints); the MakeHuman Assets menu exposes Undo/Redo actions with the platform-standard shortcuts. Undo, redo, and completed point drags emit a committed-point signal. The active Candidate JSON profile is atomically rewritten through the existing profile JSON store after each committed edit, retaining the source OBJ hash/counts/group and Candidate review status. If persistence fails, the UI reports that the edit remains in memory but was not saved.
+
+This is a manual contour-adjustment aid, not anatomical validation. The user should rotate the mesh to bring the desired contour side into view before selecting overlapping front/back handles. No point is added or removed, the loop's point order is not changed, and edits never promote the profile to Approved or enable mesh clipping.
