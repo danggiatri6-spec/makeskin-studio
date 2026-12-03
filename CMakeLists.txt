@@ -44,6 +44,8 @@ qt_add_executable(MakeSkinStudio
     src/autofit/FaceLandmarkMeasurements.h
     src/autofit/PhotoMeasurement.cpp
     src/autofit/PhotoMeasurement.h
+    src/autofit/MorphCalibrationProfile.cpp
+    src/autofit/MorphCalibrationProfile.h
     src/autofit/MorphParameterSolver.cpp
     src/autofit/MorphParameterSolver.h
     src/autofit/PhotoLandmarkWidget.cpp
@@ -121,6 +123,8 @@ if(BUILD_TESTING)
         src/autofit/FaceLandmarkMeasurements.h
         src/autofit/PhotoMeasurement.cpp
         src/autofit/PhotoMeasurement.h
+        src/autofit/MorphCalibrationProfile.cpp
+        src/autofit/MorphCalibrationProfile.h
         src/autofit/MorphParameterSolver.cpp
         src/autofit/MorphParameterSolver.h
     )
