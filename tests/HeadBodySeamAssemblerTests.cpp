@@ -1,10 +1,14 @@
 #include "uv/HeadBodySeamAssembler.hpp"
 
-#include <cassert>
 #include <cmath>
 #include <iostream>
 
 using namespace makeskin::uv;
+
+#define REQUIRE(condition) do { if (!(condition)) { \
+    std::cerr << "Requirement failed at line " << __LINE__ << ": " #condition << '\\n'; \
+    return 1; \
+} } while (false)
 
 int main() {
     GeometricUvTriangle source;
@@ -20,23 +24,23 @@ int main() {
 
     SeamClipResult clipped;
     std::string error;
-    assert(HeadBodySeamClipper::clip({source},config,clipped,&error));
+    REQUIRE(HeadBodySeamClipper::clip({source},config,clipped,&error));
 
     SeamVertexRegistryResult registry;
-    assert(HeadBodySeamVertexRegistry::build(
+    REQUIRE(HeadBodySeamVertexRegistry::build(
         clipped,config.axis,config.coordinate,config.tolerance,registry,&error));
 
     AssembledSeamMesh assembled;
     SeamAssemblyReport report;
-    assert(HeadBodySeamAssembler::assemble(
+    REQUIRE(HeadBodySeamAssembler::assemble(
         registry,config.tolerance,assembled,report,&error));
-    assert(report.valid);
-    assert(report.outputTriangles==clipped.outputTriangleCount);
-    assert(report.outputVertices>0);
-    assert(report.seamBoundaryEdgeCount==0);
-    assert(report.seamNonManifoldEdgeCount==0);
-    assert(report.duplicateFaceCount==0);
-    assert(report.degenerateTriangleCount==0);
+    REQUIRE(report.valid);
+    REQUIRE(report.outputTriangles==clipped.outputTriangleCount);
+    REQUIRE(report.outputVertices>0);
+    REQUIRE(report.seamBoundaryEdgeCount==0);
+    REQUIRE(report.seamNonManifoldEdgeCount==0);
+    REQUIRE(report.duplicateFaceCount==0);
+    REQUIRE(report.degenerateTriangleCount==0);
 
     // The audit must detect invalid geometry rather than report a clean weld.
     auto broken=registry;
@@ -44,10 +48,10 @@ int main() {
     badTriangle.indices[1]=badTriangle.indices[0];
     AssembledSeamMesh rejectedOutput;
     SeamAssemblyReport rejectedReport;
-    assert(HeadBodySeamAssembler::assemble(
+    REQUIRE(HeadBodySeamAssembler::assemble(
         broken,config.tolerance,rejectedOutput,rejectedReport,&error));
-    assert(!rejectedReport.valid);
-    assert(rejectedReport.degenerateTriangleCount>0);
+    REQUIRE(!rejectedReport.valid);
+    REQUIRE(rejectedReport.degenerateTriangleCount>0);
 
     // Bad indices are a hard input error; no partial mesh is published.
     auto badIndex=registry;
@@ -55,7 +59,7 @@ int main() {
         static_cast<std::uint32_t>(badIndex.body.vertices.size()+10);
     AssembledSeamMesh invalidOutput;
     SeamAssemblyReport invalidReport;
-    assert(!HeadBodySeamAssembler::assemble(
+    REQUIRE(!HeadBodySeamAssembler::assemble(
         badIndex,config.tolerance,invalidOutput,invalidReport,&error));
 
     std::cout<<"HeadBodySeamAssemblerTests passed\n";
