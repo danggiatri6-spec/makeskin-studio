@@ -13,6 +13,7 @@
 #include <QOpenGLContext>
 #include <QVector2D>
 #include <QVector3D>
+#include <QVector4D>
 #include <QWheelEvent>
 #include <QMatrix4x4>
 #include <QSurfaceFormat>
@@ -683,6 +684,7 @@ void Preview3D::initializeGL()
 
     m_glReady = true;
     if (!m_vertices.isEmpty()) uploadMesh();
+    if (m_seamGlReady && m_seamVertexData.size() >= 9) uploadSeamCandidate();
     uploadTexture();
     uploadMaterialTextures();
 }
