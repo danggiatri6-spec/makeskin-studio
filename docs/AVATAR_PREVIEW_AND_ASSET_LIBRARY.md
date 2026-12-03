@@ -76,16 +76,16 @@ The bundled sex-shape targets currently use MakeHuman's official `caucasian-fema
 
 ## Startup avatar component policy (2026-12-03, revised)
 
-The startup profile separates standard mouth components from optional appearance/anatomy helpers:
+The startup profile separates required final-avatar components from optional appearance/anatomy add-ons:
 
-- **Standard:** teeth and tongue remain enabled as the existing base-avatar defaults.
+- **Required for a complete avatar:** teeth and tongue. They remain part of the product's required component set, but their separate proxy meshes are not yet assembled into the 3D preview.
 - **Optional:** eyes, hair, eyebrows, eyelashes, clothing (including skirt and tights), accessories, and **all genital anatomy**. Genital components are never mandatory and default to off.
-- The first launch after this policy revision ignores legacy saved optional selections and starts with optional helpers disabled. The new profile version is then saved; later user selections persist normally.
-- The same profile is applied before loading the shared hm08 OBJ so the renderer filters its built-in helper groups correctly.
+- The first launch after this policy revision ignores legacy saved optional selections and starts with optional components disabled. The profile version is then saved; later user selections persist normally.
+- Optional selections, including all genital types, are stored in the avatar profile. They do not falsely expose helper geometry as if it were a finished component.
 
-**hm08 preview behavior:** the official OBJ declares groups such as `body`, `helper-hair`, `helper-skirt`, `helper-tights`, `helper-genital`, `helper-upper-teeth`, `helper-lower-teeth`, and `helper-tongue`. Preview3D reads these group declarations and includes only the body and enabled helper families. Unknown helper/joint groups are hidden by default. Non-hm08 OBJ imports retain their normal all-groups-visible behavior.
+**hm08 preview behavior:** the official hm08 OBJ contains the visible `body` group plus `helper-*` and `joint-*` groups. The helper groups (including hair, skirt/tights, eyes, teeth, tongue, and genital helpers) are fitting/deformation guides, not the finished visible accessory/anatomy meshes. Preview3D therefore renders **only the `body` group** for the hm08 base mesh. All helper and joint groups are hidden unconditionally. Other non-hm08 OBJ imports retain their normal all-groups-visible behavior.
 
-**Implementation boundary:** separate MakeHuman proxy assets still require proxy fitting, material binding, and multi-part rendering. Profile toggles for external proxy-only accessories are stored, but this milestone only shows/hides helper geometry already embedded in the hm08 OBJ. It does not claim that independent clothing/genital proxy meshes are assembled or fitted yet.
+**Implementation boundary:** separate MakeHuman proxy assets still require proxy fitting, material binding, and multi-part rendering. This milestone cleans the base avatar preview and records optional component selections; it does not claim that independent clothing, eye, hair, teeth, tongue, or genital proxy meshes are already fitted or assembled.
 
 
 ## Anatomy asset discovery milestone (2026-12-03)
@@ -172,11 +172,11 @@ This synchronization does not add proxy assembly or make unsupported asset types
 
 ## Clean hm08 default preview and optional helper visibility (2026-12-03)
 
-The hm08 base OBJ is not a body-only file: it contains multiple OBJ groups. The 3D renderer filters the full hm08 mesh by its declared `g` groups rather than drawing every helper group as part of the body. The default preview displays the body plus standard teeth/tongue; hair, skirt/tights, eyes, eyelashes, and genital helpers are opt-in. Unknown helper and joint groups are hidden. Other non-hm08 OBJ imports are unchanged.
+The hm08 base OBJ is not a body-only file: it contains multiple OBJ groups. The 3D renderer filters the full hm08 mesh by its declared `g` groups rather than drawing every helper group as part of the body. The default preview displays only the visible body group. Every helper and joint group is hidden because those groups are fitting/rigging guides, not finished visible components. Teeth/tongue remain required product components but their separate meshes are not yet assembled. All genital anatomy remains optional and unchecked by default. Other non-hm08 OBJ imports are unchanged.
 
 Acceptance checks:
 1. On a fresh profile, launch either gender and confirm the default preview has no hair, skirt/tights, or genital helpers.
-2. Confirm teeth and tongue remain visible as standard components.
-3. Enable Hair, Clothing, or Genital anatomy in the startup profile and confirm only the corresponding hm08 helper groups appear.
+2. Confirm all hm08 helper groups (including teeth/tongue/genital guides) and joint groups remain hidden; separate required teeth/tongue meshes are a later assembly milestone.
+3. Enable Hair, Clothing, or Genital anatomy in the startup profile and confirm the selection is saved without exposing hm08 helper geometry as a finished mesh.
 4. Confirm all genital options are unchecked by default and can be enabled independently of gender selection.
 5. Confirm imported non-hm08 OBJ files still display all their declared groups.
