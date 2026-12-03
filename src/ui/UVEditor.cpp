@@ -47,6 +47,7 @@ bool UVEditor::setBaseTexture(const QString &path)
     if (image.isNull()) return false;
     m_baseImage = image.convertToFormat(QImage::Format_ARGB32);
     m_featureCompositeImage = QImage();
+    m_previousFeatureCompositeImage = QImage();
     m_uvGuideItem = nullptr; // QGraphicsScene::clear() owns and deletes scene items.
     m_featureOverlayItem = nullptr;
     m_selectionRectItem = nullptr;
@@ -98,14 +99,28 @@ QImage UVEditor::featureMappingBaseImage() const
 void UVEditor::setFeatureCompositeImage(const QImage &image)
 {
     if (image.isNull() || image.size() != m_baseImage.size()) return;
+    m_previousFeatureCompositeImage = m_featureCompositeImage.isNull()
+        ? m_baseImage.copy() : m_featureCompositeImage.copy();
     m_featureCompositeImage = image.convertToFormat(QImage::Format_ARGB32);
     updateComposite();
 }
 void UVEditor::clearFeatureComposite()
 {
-    if (m_featureCompositeImage.isNull()) return;
+    if (m_featureCompositeImage.isNull()) {
+        m_previousFeatureCompositeImage = QImage();
+        return;
+    }
     m_featureCompositeImage = QImage();
+    m_previousFeatureCompositeImage = QImage();
     updateComposite();
+}
+bool UVEditor::undoFeatureComposite()
+{
+    if (m_previousFeatureCompositeImage.isNull()) return false;
+    m_featureCompositeImage = m_previousFeatureCompositeImage;
+    m_previousFeatureCompositeImage = QImage();
+    updateComposite();
+    return true;
 }
 QImage UVEditor::selectedPhotoLayerImage() const
 {
