@@ -55,7 +55,7 @@ QString kindDisplayName(const QString &kind)
         {"eyelash_texture", QObject::tr("Eyelash texture")},
         {"teeth_texture", QObject::tr("Teeth texture")},
         {"tongue_texture", QObject::tr("Tongue texture")},
-        {"genital_texture", QObject::tr("Anatomy texture")},
+        {"genital_texture", QObject::tr("Optional genital texture")},
         {"clothing_texture", QObject::tr("Clothing texture")},
         {"metadata", QObject::tr("Pose / catalog")},
         {"material", QObject::tr("Material")},
