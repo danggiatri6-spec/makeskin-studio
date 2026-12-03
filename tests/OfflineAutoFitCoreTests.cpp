@@ -1,7 +1,11 @@
 #include "autofit/MorphParameterSolver.h"
-#include "autofit/MorphCalibrationProfile.h"\n#include "autofit/MeshMorphCalibrationSampler.h"\n#include "material/MorphTargetDocument.h"
+#include "autofit/MorphCalibrationProfile.h"
+#include "autofit/MeshMorphCalibrationSampler.h"
+#include "material/MorphTargetDocument.h"
 
-#include <QJsonObject>\n#include <QTemporaryDir>\n#include <QFile>
+#include <QJsonObject>
+#include <QTemporaryDir>
+#include <QFile>
 #include <QString>
 #include "autofit/FaceLandmarkMeasurements.h"
 
@@ -17,7 +21,8 @@ using namespace makeskin::autofit;
 
 static bool check(bool condition, const char *message)
 {
-    if (!condition) std::cerr << "FAILED: " << message << '\n';
+    if (!condition) std::cerr << "FAILED: " << message << '
+';
     return condition;
 }
 
@@ -132,6 +137,72 @@ int main()
     if (!check(!MorphCalibrationProfile::fromJson(
                    invalidCalibration, &restoredCalibration, &calibrationError),
                "unsupported calibration schema is rejected")) return 1;
+
+
+    QTemporaryDir calibrationDirectory;
+    if (!check(calibrationDirectory.isValid(), "temporary directory is available")) return 1;
+    const QString calibrationPath = calibrationDirectory.filePath("eye-calibration.json");
+    if (!check(calibrationProfile.saveToFile(calibrationPath, &calibrationError),
+               "calibration profile saves atomically to a JSON file")) return 1;
+    MorphCalibrationProfile loadedFromDisk;
+    if (!check(MorphCalibrationProfile::loadFromFile(
+                   calibrationPath, &loadedFromDisk, &calibrationError),
+               "calibration profile loads from a JSON file")) return 1;
+    const auto diskProposal = loadedFromDisk.propose("eye_spacing", 0.25, Confidence::High);
+    if (!check(diskProposal && diskProposal->value == 75,
+               "file round-trip preserves usable calibration data")) return 1;
+    if (!check(!MorphCalibrationProfile::loadFromFile(
+                   calibrationDirectory.filePath("missing.json"), &loadedFromDisk, &calibrationError),
+               "missing calibration file reports failure")) return 1;
+
+
+    QTemporaryDir meshCalibrationDirectory;
+    if (!check(meshCalibrationDirectory.isValid(), "mesh calibration temp directory is available")) return 1;
+    const QString negativeTargetPath = meshCalibrationDirectory.filePath("negative.target");
+    const QString positiveTargetPath = meshCalibrationDirectory.filePath("positive.target");
+    QFile negativeTargetFile(negativeTargetPath), positiveTargetFile(positiveTargetPath);
+    if (!check(negativeTargetFile.open(QIODevice::WriteOnly | QIODevice::Text), "negative TARGET fixture opens")) return 1;
+    negativeTargetFile.write("# basemesh hm08\n1 -0.5 0 0\n");
+    negativeTargetFile.close();
+    if (!check(positiveTargetFile.open(QIODevice::WriteOnly | QIODevice::Text), "positive TARGET fixture opens")) return 1;
+    positiveTargetFile.write("# basemesh hm08\n1 0.5 0 0\n");
+    positiveTargetFile.close();
+    makeskin::MorphTargetDocument negativeTarget, positiveTarget;
+    std::string targetError;
+    if (!check(negativeTarget.loadFromFile(negativeTargetPath.toStdString(), &targetError) &&
+               positiveTarget.loadFromFile(positiveTargetPath.toStdString(), &targetError),
+               "negative and positive TARGET fixtures parse")) return 1;
+    const QVector<QVector3D> calibrationMesh{
+        {0.0f, 0.0f, 0.0f}, {2.0f, 0.0f, 0.0f},
+        {0.0f, 1.0f, 0.0f}, {0.0f, 3.0f, 0.0f}
+    };
+    const QVector<MeshLandmarkDefinition> meshLandmarks{
+        {"left", {0}}, {"right", {1}}, {"reference_top", {2}}, {"reference_bottom", {3}}
+    };
+    const MeshMeasurementDefinition meshMeasurement{
+        "eye_spacing_over_face_height", "left", "right", "reference_top", "reference_bottom"
+    };
+    MorphCalibrationSamples meshSamples;
+    QString meshCalibrationError;
+    if (!check(MeshMorphCalibrationSampler::sample(
+                   calibrationMesh, "hm08", negativeTarget, positiveTarget,
+                   meshLandmarks, meshMeasurement, &meshSamples, &meshCalibrationError),
+               "mesh sampler measures actual TARGET endpoints and neutral mesh")) return 1;
+    if (!check(std::abs(meshSamples.minimumMeasurement - 0.75) < 1e-6 &&
+               std::abs(meshSamples.neutralMeasurement - 1.0) < 1e-6 &&
+               std::abs(meshSamples.maximumMeasurement - 1.25) < 1e-6,
+               "mesh sampler returns expected 0/50/100 geometric ratios")) return 1;
+    if (!check(!MeshMorphCalibrationSampler::sample(
+                   calibrationMesh, "wrong-base", negativeTarget, positiveTarget,
+                   meshLandmarks, meshMeasurement, &meshSamples, &meshCalibrationError),
+               "mesh sampler rejects TARGET/base-mesh mismatch")) return 1;
+    const QVector<MeshLandmarkDefinition> invalidMeshLandmarks{
+        {"left", {0}}, {"right", {99}}, {"reference_top", {2}}, {"reference_bottom", {3}}
+    };
+    if (!check(!MeshMorphCalibrationSampler::sample(
+                   calibrationMesh, "hm08", negativeTarget, positiveTarget,
+                   invalidMeshLandmarks, meshMeasurement, &meshSamples, &meshCalibrationError),
+               "mesh sampler rejects out-of-range authored vertex IDs")) return 1;
 
     return 0;
 }
