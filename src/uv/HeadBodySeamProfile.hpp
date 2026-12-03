@@ -11,7 +11,6 @@ namespace makeskin::uv {
 enum class SeamReviewStatus { Candidate, Approved };
 
 struct HeadBodySeamProfile {
-    // Increment when the serialized profile schema changes.
     unsigned int schemaVersion = 1;
     // SHA-256 of the exact source OBJ bytes; never use a filename as identity.
     std::string sourceMeshSha256;
@@ -32,6 +31,12 @@ struct HeadBodySeamProfile {
     std::string reviewRecord;
 };
 
+struct SeamSourceIdentity {
+    std::string sha256;
+    std::size_t vertexCount = 0;
+    std::size_t faceCount = 0;
+};
+
 struct SeamProfileValidation {
     bool valid = false;
     std::string error;
@@ -39,9 +44,26 @@ struct SeamProfileValidation {
 
 class HeadBodySeamProfileValidator final {
 public:
-    // Validation checks structure and source identity metadata only. It does
-    // not certify anatomy, visual quality, watertightness, or morph stability.
+    // Structural validation does not certify anatomy, visual quality,
+    // watertightness, or morph stability.
     static SeamProfileValidation validate(const HeadBodySeamProfile& profile);
+
+    // Exact source identity is required before a stored profile can be used.
+    static SeamProfileValidation validateForSource(
+        const HeadBodySeamProfile& profile,
+        const SeamSourceIdentity& source);
+};
+
+// Production application gate: only an Approved profile matching the exact
+// loaded source mesh identity may drive the generic geometric clipper.
+class HeadBodySeamProfileApplier final {
+public:
+    static bool clipApprovedProfile(
+        const std::vector<GeometricUvTriangle>& sourceTriangles,
+        const HeadBodySeamProfile& profile,
+        const SeamSourceIdentity& sourceIdentity,
+        SeamClipResult& output,
+        std::string* error = nullptr);
 };
 
 } // namespace makeskin::uv
