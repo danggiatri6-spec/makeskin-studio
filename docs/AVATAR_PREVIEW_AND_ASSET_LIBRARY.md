@@ -119,3 +119,22 @@ into Preview3D, multi-part rendering, proxy material binding, or body-face maski
 Shear-based proxy transforms are explicitly rejected until implemented. See
 `docs/research/MAKEHUMAN_PROXY_FITTING_ENGINE.md` for the format contract,
 equations, tests, and integration gates.
+
+
+## Workspace UI layout (2026-12-03)
+
+The main editor is reorganized into a three-zone workspace:
+
+- **Center:** the primary split view, with the 2D UV/texture editor on the left and the 3D avatar preview on the right. The center receives the available space and remains the main work surface.
+- **Left dock — Tools and Properties:** tabbed pages for Avatar profile, Body Shape controls, UV Layers, Photo Layer transforms/masks, and Fusion settings. Controls that previously occupied several permanent rows below the preview are moved into contextual tabs so the 2D/3D work area stays tall.
+- **Right dock — Asset Library:** hierarchical source → pack → category → resource tree, with a separate readable Type column and recursive search. The dock can be hidden or restored from the Window menu.
+- **Top quick actions:** Open Skin, Add Photo, Export Texture, and Avatar Profile.
+- **Window layout:** dock visibility, dock placement, and window geometry are saved in QSettings and restored on the next launch.
+
+The UV editor toolbar retains texture layout, target selection, export resolution, and material-slot binding because these settings directly affect the active UV workspace. The UV guide controls and layer list are grouped in the UV Layers tab rather than permanently consuming canvas height.
+
+This is a layout refactor only. It does not change avatar geometry, texture remapping, proxy fitting, or the implementation status of the Fusion panel. The Fusion panel remains a settings surface; its production fusion pipeline is not yet connected. The Body Shape tab currently exposes the existing muscle and regional controls, not a completed full set of face/body sliders.
+
+## Proxy fitting integration status correction
+
+The current Proxy fitting branch includes a `Preview3D::fitProxyComponent` CPU bridge: it evaluates the active morph state and returns fitted source positions for a referenced component OBJ after basemesh-label validation. This is not multi-part rendering. UVs, component normals, material binding, body masking, and OpenGL draw calls for assembled components remain future work.
