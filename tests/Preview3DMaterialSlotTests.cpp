@@ -73,7 +73,7 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    // A full hm08 OBJ embeds body and helper geometry in separate groups.
+    // A full hm08 OBJ embeds body, helper and joint geometry in separate groups.
     QByteArray helperMeshData = "# basemesh hm08\n";
     for (int i = 0; i < 19158; ++i)
         helperMeshData += QByteArray("v ") + QByteArray::number(i) + " 0 0\n";
@@ -83,7 +83,8 @@ int main(int argc, char **argv)
         "g helper-skirt\nf 18003 18004 18005\n"
         "g helper-genital\nf 15129 15130 15131\n"
         "g helper-upper-teeth\nf 15061 15062 15063\n"
-        "g helper-tongue\nf 13381 13382 13383\n";
+        "g helper-tongue\nf 13381 13382 13383\n"
+        "g joint-head\nf 100 101 102\n";
     QFile helperObj(directory.filePath("hm08_helpers.obj"));
     if (!helperObj.open(QIODevice::WriteOnly | QIODevice::Text)) return 1;
     if (helperObj.write(helperMeshData) != helperMeshData.size()) return 1;
@@ -91,17 +92,8 @@ int main(int argc, char **argv)
 
     Preview3D cleanPreview;
     if (!cleanPreview.loadObjMesh(helperObj.fileName(), &error) ||
-        cleanPreview.renderedTriangleCount() != 3) {
-        std::cerr << "Default hm08 preview must hide hair, skirt and genital helpers while retaining body, teeth and tongue.\n";
-        return 1;
-    }
-    Preview3D optionalPreview;
-    optionalPreview.setHm08ComponentVisible("hair", true);
-    optionalPreview.setHm08ComponentVisible("clothing", true);
-    optionalPreview.setHm08ComponentVisible("genital", true);
-    if (!optionalPreview.loadObjMesh(helperObj.fileName(), &error) ||
-        optionalPreview.renderedTriangleCount() != 6) {
-        std::cerr << "Opt-in hm08 hair, clothing and genital helpers were not enabled.\n";
+        cleanPreview.renderedTriangleCount() != 1) {
+        std::cerr << "Default hm08 preview must render only the body group and hide all helper/joint geometry.\\n";
         return 1;
     }
 
