@@ -58,10 +58,37 @@ foreach ($pack in $packs) {
 $licensePath = Join-Path $InstallRoot "CC0-LICENSE.txt"
 $licenseUrl = "https://raw.githubusercontent.com/makehumancommunity/makehuman/master/LICENSE.ASSETS.md"
 Invoke-WebRequest -Uri $licenseUrl -OutFile $licensePath
+# Stage the official full hm08 base avatar mesh separately from proxy/component meshes.
+# This is the default complete head+body preview mesh used at application startup.
+$modelsRoot = Join-Path $InstallRoot "models"
+New-Item -ItemType Directory -Force -Path $modelsRoot | Out-Null
+$baseMeshPath = Join-Path $modelsRoot "makehuman_base_reference.obj"
+$baseMeshUrl = "https://raw.githubusercontent.com/makehumancommunity/makehuman/master/makehuman/data/3dobjs/base.obj"
+Write-Host "Downloading official MakeHuman hm08 full base avatar mesh..."
+Invoke-WebRequest -Uri $baseMeshUrl -OutFile $baseMeshPath
+$baseMeshSha256 = (Get-FileHash -LiteralPath $baseMeshPath -Algorithm SHA256).Hash.ToLowerInvariant()
+if (-not (Select-String -LiteralPath $baseMeshPath -Pattern '^# basemesh hm08$' -Quiet)) {
+    throw "Downloaded default avatar OBJ does not declare the expected hm08 basemesh."
+}
+$baseMeshVertexCount = @(Select-String -LiteralPath $baseMeshPath -Pattern '^v\s').Count
+if ($baseMeshVertexCount -ne 19158) {
+    throw "Downloaded hm08 base avatar vertex count mismatch: $baseMeshVertexCount (expected 19158)."
+}
+Write-Host "Default full avatar mesh staged: vertices=$baseMeshVertexCount SHA256=$baseMeshSha256"
+
 $manifest = [pscustomobject]@{
     manifestVersion=1; generatedUtc=[DateTime]::UtcNow.ToString("o")
     provider="MakeHuman Community"; assetLicense="CC0-1.0"
-    licenseFile="CC0-LICENSE.txt"; packs=$packResults
+    licenseFile="CC0-LICENSE.txt"
+    packs=$packResults
+    baseMesh=[pscustomobject]@{
+        name="MakeHuman hm08 full base avatar"
+        path="models/makehuman_base_reference.obj"
+        url=$baseMeshUrl
+        sha256=$baseMeshSha256
+        vertexCount=$baseMeshVertexCount
+        license="CC0-1.0"
+    }
 }
 $manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $InstallRoot "download-manifest.json") -Encoding UTF8
 
