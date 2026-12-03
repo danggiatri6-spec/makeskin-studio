@@ -90,11 +90,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         QSettings().setValue("textureLayout/target", m_textureTarget->currentData().toString());
         switchTextureTarget();
     });
-    m_textureLayoutMode->setCurrentIndex(QSettings().value("textureLayout/mode", 0).toInt());
-    const QString savedTarget = QSettings().value("textureLayout/target", "atlas").toString();
-    const int savedTargetIndex = m_textureTarget->findData(savedTarget);
-    if (savedTargetIndex >= 0) m_textureTarget->setCurrentIndex(savedTargetIndex);
-    switchTextureTarget();
     auto *layerPanel = new QWidget(uvPane);
     auto *layerPanelLayout = new QVBoxLayout(layerPanel);
     layerPanelLayout->setContentsMargins(4, 4, 4, 4);
@@ -352,6 +347,25 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
                 statusBar()->showMessage(
                     tr("Fusion settings changed; production fusion is not connected yet."), 4000);
             });
+
+    {
+        const QSignalBlocker modeBlocker(m_textureLayoutMode);
+        const QSignalBlocker targetBlocker(m_textureTarget);
+        const int mode = qBound(0, QSettings().value("textureLayout/mode", 0).toInt(), 1);
+        m_textureLayoutMode->setCurrentIndex(mode);
+        m_textureTarget->clear();
+        if (mode == 0) {
+            m_textureTarget->addItem(tr("Atlas"), "atlas");
+        } else {
+            m_textureTarget->addItem(tr("Head"), "head");
+            m_textureTarget->addItem(tr("Body"), "body");
+        }
+        const QString savedTarget = QSettings().value(
+            "textureLayout/target", mode == 0 ? "atlas" : "head").toString();
+        const int savedIndex = m_textureTarget->findData(savedTarget);
+        m_textureTarget->setCurrentIndex(savedIndex >= 0 ? savedIndex : 0);
+    }
+    switchTextureTarget();
 }
 
 void MainWindow::refreshLayerList()
