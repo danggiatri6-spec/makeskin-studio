@@ -32,3 +32,14 @@ The fusion engine accepts images and explicit masks, returns a new image and nev
 ## UV guide display layer
 
 UVEditor owns a dedicated transparent UV guide pixmap item. It is rendered above the editable photo layers, but is deliberately excluded from `compositeImage()`. The MainWindow checkbox persists visibility in QSettings. A guide PNG is user-supplied and aligned to the loaded base atlas dimensions; automatic extraction/generation from a selected avatar UV profile remains future work.
+
+
+## Native face morph editor
+
+The main window hosts the resource library on the left, the UV/3D editing workspace in the center, and the Face Editor dock on the right. The Face Editor reads the curated `assets/makehuman/face-morph-mappings.json` mapping and loads paired MakeHuman CC0 TARGET groups into independent additive morph channels.
+
+The current mapping exposes 30 controls in eight groups: head shape, forehead/brow, eyes, nose, cheeks/cheekbones, mouth/philtrum, jaw/chin, and facial details. Slider value 50 is neutral; values below and above 50 blend the paired negative/positive target sets. A one-click reset returns all loaded channels to 50.
+
+Face channels are enabled only when the loaded OBJ declares `hm08`, contains exactly 19,158 source position vertices, and every referenced TARGET declares the same base mesh with in-range vertex indices. This metadata and range validation is a compatibility gate, not proof of original vertex ordering. Use the official MakeHuman hm08 base mesh with its original vertex order.
+
+The controls and status text are translated into Simplified Chinese, Japanese, Korean, German, and French. Face preset persistence, undo/redo, custom target authoring, and independent left/right editing remain follow-up work.
