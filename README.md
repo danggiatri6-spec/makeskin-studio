@@ -124,3 +124,6 @@ Code licenses and asset licenses are reviewed separately. See `docs/research/MPF
 5. Keep mesh and UV profiles configurable.
 
 See `docs/` for architecture, UV requirements, fusion design, material requirements and milestones.
+
+
+- Morph slider calibration data uses a versioned JSON profile with minimum/neutral/maximum geometry measurements. The solver emits suggestions only for sliders with explicit validated calibration; no guessed defaults are included.
