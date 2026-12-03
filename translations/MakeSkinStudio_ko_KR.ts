@@ -371,4 +371,188 @@
    <translation>얼굴 모프 타깃</translation>
   </message>
  </context>
+
+ <context>
+  <name>FaceMorphDock</name>
+  <message>
+   <source>Face Editor</source>
+   <translation>얼굴 편집기</translation>
+  </message>
+  <message>
+   <source>Head Shape</source>
+   <translation>머리 형태</translation>
+  </message>
+  <message>
+   <source>Forehead &amp; Brow</source>
+   <translation>이마 및 눈썹뼈</translation>
+  </message>
+  <message>
+   <source>Eyes &amp; Eye Shape</source>
+   <translation>눈과 눈 모양</translation>
+  </message>
+  <message>
+   <source>Nose</source>
+   <translation>코</translation>
+  </message>
+  <message>
+   <source>Cheeks &amp; Cheekbones</source>
+   <translation>볼과 광대뼈</translation>
+  </message>
+  <message>
+   <source>Mouth &amp; Philtrum</source>
+   <translation>입과 인중</translation>
+  </message>
+  <message>
+   <source>Jaw &amp; Chin</source>
+   <translation>턱과 턱끝</translation>
+  </message>
+  <message>
+   <source>Facial Details</source>
+   <translation>얼굴 세부</translation>
+  </message>
+  <message>
+   <source>Head width</source>
+   <translation>머리 너비</translation>
+  </message>
+  <message>
+   <source>Head height</source>
+   <translation>머리 높이</translation>
+  </message>
+  <message>
+   <source>Head depth</source>
+   <translation>머리 깊이</translation>
+  </message>
+  <message>
+   <source>Forehead height</source>
+   <translation>이마 높이</translation>
+  </message>
+  <message>
+   <source>Forehead projection</source>
+   <translation>이마 돌출</translation>
+  </message>
+  <message>
+   <source>Temple fullness</source>
+   <translation>관자놀이 볼륨</translation>
+  </message>
+  <message>
+   <source>Eyebrow height</source>
+   <translation>눈썹 높이</translation>
+  </message>
+  <message>
+   <source>Eyebrow angle</source>
+   <translation>눈썹 각도</translation>
+  </message>
+  <message>
+   <source>Eye size</source>
+   <translation>눈 크기</translation>
+  </message>
+  <message>
+   <source>Eye spacing</source>
+   <translation>눈 사이 거리</translation>
+  </message>
+  <message>
+   <source>Outer eye corner tilt</source>
+   <translation>눈꼬리 기울기</translation>
+  </message>
+  <message>
+   <source>Inner eye corner height</source>
+   <translation>눈앞머리 높이</translation>
+  </message>
+  <message>
+   <source>Eye opening height</source>
+   <translation>눈 뜨임 높이</translation>
+  </message>
+  <message>
+   <source>Nose width</source>
+   <translation>코 너비</translation>
+  </message>
+  <message>
+   <source>Nose height</source>
+   <translation>코 높이</translation>
+  </message>
+  <message>
+   <source>Nostril width</source>
+   <translation>콧볼 너비</translation>
+  </message>
+  <message>
+   <source>Nose tip angle</source>
+   <translation>코끝 각도</translation>
+  </message>
+  <message>
+   <source>Cheek fullness</source>
+   <translation>볼의 볼륨</translation>
+  </message>
+  <message>
+   <source>Cheekbone prominence</source>
+   <translation>광대뼈 돌출</translation>
+  </message>
+  <message>
+   <source>Mouth width</source>
+   <translation>입 너비</translation>
+  </message>
+  <message>
+   <source>Upper lip fullness</source>
+   <translation>윗입술 볼륨</translation>
+  </message>
+  <message>
+   <source>Lower lip fullness</source>
+   <translation>아랫입술 볼륨</translation>
+  </message>
+  <message>
+   <source>Philtrum fullness</source>
+   <translation>인중 볼륨</translation>
+  </message>
+  <message>
+   <source>Mouth corner angle</source>
+   <translation>입꼬리 각도</translation>
+  </message>
+  <message>
+   <source>Chin width</source>
+   <translation>턱끝 너비</translation>
+  </message>
+  <message>
+   <source>Chin height</source>
+   <translation>턱끝 높이</translation>
+  </message>
+  <message>
+   <source>Chin projection</source>
+   <translation>턱끝 돌출</translation>
+  </message>
+  <message>
+   <source>Jaw / chin drop</source>
+   <translation>턱 및 턱끝 아래 이동</translation>
+  </message>
+  <message>
+   <source>Under-eye bag</source>
+   <translation>눈 밑 지방</translation>
+  </message>
+  <message>
+   <source>Smile line prominence</source>
+   <translation>팔자주름 강조</translation>
+  </message>
+  <message>
+   <source>Load a compatible MakeHuman hm08 base mesh to enable face sliders.</source>
+   <translation>얼굴 슬라이더를 활성화하려면 호환되는 MakeHuman hm08 기본 메시를 불러오세요.</translation>
+  </message>
+  <message>
+   <source>Face slider mapping file is missing or invalid. Install the MakeHuman face TARGET assets.</source>
+   <translation>얼굴 슬라이더 매핑 파일이 없거나 유효하지 않습니다. MakeHuman 얼굴 TARGET 에셋을 설치하세요.</translation>
+  </message>
+  <message>
+   <source>50 = neutral; lower and higher values blend the paired MakeHuman TARGET files.</source>
+   <translation>50 = 중립값입니다. 낮거나 높은 값으로 MakeHuman TARGET 파일 쌍을 혼합합니다.</translation>
+  </message>
+  <message>
+   <source>50 = neutral. This control blends verified MakeHuman TARGET groups.</source>
+   <translation>50 = 중립값입니다. 이 컨트롤은 검증된 MakeHuman TARGET 그룹을 혼합합니다.</translation>
+  </message>
+  <message>
+   <source>%1 face controls ready. All mapped TARGET groups passed hm08 compatibility checks.</source>
+   <translation>얼굴 컨트롤 %1개가 준비되었습니다. 모든 TARGET 그룹이 hm08 호환성 검사를 통과했습니다.</translation>
+  </message>
+  <message>
+   <source>%1 of %2 face controls ready. %3 unavailable. %4</source>
+   <translation>얼굴 컨트롤 %2개 중 %1개가 준비되었습니다. %3개를 사용할 수 없습니다. %4</translation>
+  </message>
+ </context>
 </TS>
