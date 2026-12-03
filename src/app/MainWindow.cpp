@@ -150,12 +150,16 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     auto *saveFeatureProfile = new QPushButton(tr("Save Mapping..."), featurePanel);
     auto *loadFeatureProfile = new QPushButton(tr("Load Mapping..."), featurePanel);
     auto *clearFeaturePatches = new QPushButton(tr("Clear Applied Patches"), featurePanel);
+    auto *pickUVRegion = new QPushButton(tr("Draw UV Region"), featurePanel);
+    auto *pickPhotoCrop = new QPushButton(tr("Draw Photo Crop"), featurePanel);
     featureGrid->addWidget(applyFeature, 6, 0, 1, 2);
     featureGrid->addWidget(saveFeatureProfile, 6, 2);
     featureGrid->addWidget(loadFeatureProfile, 6, 3);
     m_featureStatus = new QLabel(tr("Load a base texture, a photo layer and a matching avatar mesh. Enter normalized photo and UV rectangles."), featurePanel);
     m_featureStatus->setWordWrap(true);
     featureGrid->addWidget(clearFeaturePatches, 7, 0, 1, 2);
+    featureGrid->addWidget(pickUVRegion, 7, 2);
+    featureGrid->addWidget(pickPhotoCrop, 7, 3);
     featureGrid->addWidget(m_featureStatus, 8, 0, 1, 4);
     uvLayout->addWidget(featurePanel);
     connect(m_featureSelector, qOverload<int>(&QComboBox::currentIndexChanged),
@@ -163,6 +167,18 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     connect(applyFeature, &QPushButton::clicked, this, &MainWindow::applyUVFeatureMapping);
     connect(saveFeatureProfile, &QPushButton::clicked, this, &MainWindow::saveUVFeatureMappingProfile);
     connect(loadFeatureProfile, &QPushButton::clicked, this, &MainWindow::loadUVFeatureMappingProfile);
+    connect(pickUVRegion, &QPushButton::clicked, this, [this] {
+        if (!m_uvEditor->beginFeatureRegionSelection())
+            m_featureStatus->setText(tr("Load a base texture before drawing a UV region."));
+        else
+            m_featureStatus->setText(tr("Drag on the 2D UV texture to mark the destination region."));
+    });
+    connect(pickPhotoCrop, &QPushButton::clicked, this, [this] {
+        if (!m_uvEditor->beginPhotoCropSelection())
+            m_featureStatus->setText(tr("Select a photo layer before drawing its source crop."));
+        else
+            m_featureStatus->setText(tr("Drag over the selected photo layer to mark the source crop."));
+    });
     connect(clearFeaturePatches, &QPushButton::clicked, this, [this] {
         m_uvEditor->clearFeatureComposite();
         m_uvEditor->clearFeatureOverlay();
@@ -403,6 +419,18 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         });
         connect(editor, &UVEditor::layerSelectionChanged, this, [this, editor](int index) {
             if (editor == m_uvEditor) updateLayerSelection(index);
+        });
+        connect(editor, &UVEditor::photoCropSelected, this, [this, editor](const QRectF &rect) {
+            if (editor != m_uvEditor) return;
+            const double values[] = {rect.x(), rect.y(), rect.width(), rect.height()};
+            for (int i = 0; i < 4; ++i) m_featureSourceRect[i]->setValue(values[i]);
+            m_featureStatus->setText(tr("Photo crop selected. Adjust the crop or draw the UV destination region."));
+        });
+        connect(editor, &UVEditor::featureRegionSelected, this, [this, editor](const QRectF &rect) {
+            if (editor != m_uvEditor) return;
+            const double values[] = {rect.x(), rect.y(), rect.width(), rect.height()};
+            for (int i = 0; i < 4; ++i) m_featureTargetRect[i]->setValue(values[i]);
+            m_featureStatus->setText(tr("UV destination selected. Adjust independent X/Y scale and offset, then Apply."));
         });
     };
     connectEditor(m_atlasEditor);
