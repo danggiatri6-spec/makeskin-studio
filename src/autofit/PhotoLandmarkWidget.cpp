@@ -1,6 +1,8 @@
 #include "PhotoLandmarkWidget.h"
 
 #include <QComboBox>
+#include <QBrush>
+#include <QPainter>
 #include <QFileDialog>
 #include <QGraphicsEllipseItem>
 #include <QGraphicsPixmapItem>
@@ -16,6 +18,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <cmath>
 
 namespace makeskin::autofit {
 
