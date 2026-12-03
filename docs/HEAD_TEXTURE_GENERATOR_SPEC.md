@@ -15,6 +15,7 @@ The UV editor now exposes two interactive selection modes:
 - **Apply Feature to 3D Preview** composes the selected source crop over the current feature-composite/base texture, displays the destination outline in the UV editor, and sends the updated composite through the existing preview update path.
 - **Clear Applied Patches** removes the composed patch result and outline without deleting the editable photo layers.
 - Mapping profiles are bound to the loaded mesh identity, obj-default UV set, and current texture target; profiles from a different binding are rejected.
+- The feature-panel buttons occupy separate grid rows; the previous overlapping placement of the Apply/Clear and Save/Draw controls has been corrected.
 
 The editor currently offers a 2D UV view alongside the existing 3D preview. The crop and destination are user-selected rectangles, not a semantic MakeHuman face mask. A dedicated Photo roll correction control now rotates the selected source crop around its center before scaling and placement. It is limited to -30 to +30 degrees to target small camera roll, not perspective/yaw/pitch reconstruction. Rotated pixels are resampled; the crop remains non-destructive and the original photo layer is unchanged.
 
@@ -47,8 +48,7 @@ The current composer also estimates a restrained sRGB-to-CIE-Lab mean color offs
 
 ## Next milestones
 
-1. Add before/crop/composite comparison and explicit undo/restore-template history.
+1. Add a persistent before/crop/composite comparison view and explicit undo/restore-template history.
 2. Add template-specific landmark presets for eye line, nose center, mouth line, and chin, using measured MakeHuman UV data rather than guessed coordinates.
-3. Add before/crop/composite comparison and explicit undo/restore-template history.
-4. Evaluate Gaussian/Laplacian multiscale blending on representative MakeHuman textures.
-5. Replace generic rectangular placement with optional verified template-specific face masks; keep the generic rectangle workflow as fallback.
+3. Evaluate Gaussian/Laplacian multiscale blending on representative MakeHuman textures.
+4. Replace generic rectangular placement with optional verified template-specific face masks; keep the generic rectangle workflow as fallback.
