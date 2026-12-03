@@ -121,3 +121,35 @@ The first registry model is implemented in `src/assets/AssetRecord.h/.cpp`:
 - Redistribution gate blocks unknown licenses, missing permission, missing license evidence and missing required attribution.
 
 Automated coverage is added as `AssetRecordTests` in CTest. This is a foundation, not yet the live scanner integration: existing library rows still use their initial scan-time classification until the next milestone connects scanner output to persisted registry records. The scanner now creates/updates these records during every rescan and persists them as `asset-registry.json` under `QStandardPaths::AppDataLocation` using `QSaveFile`; bundled and user-added roots are not modified. The library tooltip exposes the stable ID, recorded license and compatibility state. Existing license/profile evidence is retained across rescans. A compatible profile match is not equivalent to verified visual correctness; assets still require preview and validation before being marked verified.
+
+
+## Native MakeHuman text-format parsers
+
+The scanner now invokes the native C++ parsers instead of treating these files as extension-only entries:
+
+### MHMAT
+- Preserves ordered source lines, comments, blank lines, duplicate keys and unknown/vendor keys for round-trip editing.
+- Provides typed RGB, scalar and boolean accessors, repeatable tags, material identity/license/author fields, and texture-reference enumeration.
+- Resolves relative texture paths against the material file directory and records missing texture dependencies as diagnostics.
+- Recognizes texture-map and color/roughness/metallic/opacity channel declarations without pretending to render every shader feature.
+
+### MHCLO / PROXY
+- Parses identity, description, author/license comments, base-mesh declaration, OBJ/material/vertex-weight references, tags, Z depth and scale references.
+- Parses exact vertex mappings (one base vertex index) and weighted mappings (three base indices, three barycentric weights and XYZ offsets).
+- Parses delete-vertex indices and inclusive ranges.
+- Keeps fitting data as metadata; it does not yet deform or skin the referenced mesh.
+- Requires an OBJ reference. Missing dependent files are surfaced in the resource record.
+
+### TARGET / PTARGET
+- Parses sparse vertex displacement rows, rejects malformed/non-finite values and duplicate vertex indices, records the optional base-mesh header and distinguishes proxy targets.
+- Supports .target.gz and .ptarget.gz through zlib gzip decompression, with a 256 MiB decompressed-size limit.
+- Converts MakeHuman's stored X/Z/negative-Y convention into the application's XYZ displacement convention.
+- Does not calculate a topology hash from sparse deltas. A parsed target remains a candidate until matched against the exact base-mesh vertex order.
+
+### Validation
+Unit fixtures cover typed MHMAT values and texture paths, exact/weighted MHCLO mappings and delete ranges, plain and gzip TARGET/PTARGET files, malformed input and duplicate indices. A CI integration test walks the downloaded MakeHuman resource packs and requires the three parser families to parse actual upstream assets. Parser success is recorded separately from compatibility status; successful parsing never automatically marks an asset compatible or redistributable.
+
+Format references used for implementation:
+- MPFB2 MHCLO format: https://github.com/makehumancommunity/mpfb2/blob/master/docs/fileformats/mhclo.md
+- MPFB2 TARGET/PTARGET format: https://github.com/makehumancommunity/mpfb2/blob/master/docs/fileformats/target.md
+- MPFB2 MHMAT key catalog: https://github.com/makehumancommunity/mpfb2/blob/master/docs/entities/material/mhmat_keys.md
