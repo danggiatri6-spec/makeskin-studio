@@ -103,10 +103,15 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         m_featureSourceRect[i]->setRange(0.0, 1.0);
         m_featureSourceRect[i]->setDecimals(4);
         m_featureSourceRect[i]->setSingleStep(0.01);
+        const QString axisNames[] = {tr("X"), tr("Y"), tr("W"), tr("H")};
+        m_featureSourceRect[i]->setPrefix(axisNames[i] + " ");
+        m_featureSourceRect[i]->setToolTip(tr("Normalized source photo crop: %1").arg(axisNames[i]));
         m_featureTargetRect[i] = new QDoubleSpinBox(featurePanel);
         m_featureTargetRect[i]->setRange(0.0, 1.0);
         m_featureTargetRect[i]->setDecimals(4);
         m_featureTargetRect[i]->setSingleStep(0.01);
+        m_featureTargetRect[i]->setPrefix(axisNames[i] + " ");
+        m_featureTargetRect[i]->setToolTip(tr("Normalized destination UV region: %1").arg(axisNames[i]));
     }
     featureGrid->addWidget(new QLabel(tr("Photo crop (normalized)"), featurePanel), 1, 0);
     for (int i = 0; i < 4; ++i) featureGrid->addWidget(m_featureSourceRect[i], 1, i + 1);
