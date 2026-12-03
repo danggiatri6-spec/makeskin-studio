@@ -87,7 +87,10 @@ bool HeadBodySeamClipper::clip(const std::vector<GeometricUvTriangle>& source,
         const bool hasPositive=d0>config.tolerance||d1>config.tolerance||d2>config.tolerance;
         const bool hasNegative=d0< -config.tolerance||d1< -config.tolerance||d2< -config.tolerance;
         if(hasPositive&&hasNegative)++result.splitSourceTriangleCount;
-        for(const bool positive:{false,true}) {
+        std::vector<bool> sides;
+        if(hasPositive&&hasNegative) sides={false,true};
+        else sides={hasPositive};
+        for(const bool positive:sides) {
             auto polygon=clipHalf(tri,config,positive);
             if(polygon.size()<3)continue;
             const SkinRegion region=(positive==config.positiveSideIsHead)?SkinRegion::Head:SkinRegion::Body;
