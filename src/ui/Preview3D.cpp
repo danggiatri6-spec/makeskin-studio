@@ -284,6 +284,10 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
     if (m_meshPath.isEmpty()) m_meshPath = QFileInfo(path).absoluteFilePath();
     m_seamCandidatePoints.clear();
     m_seamVertexData.clear();
+    m_seamUndoStack.clear();
+    m_seamRedoStack.clear();
+    m_seamEditingEnabled = false;
+    setCursor(Qt::ArrowCursor);
     m_meshBaseMesh = meshBaseMesh;
 
     if (m_glReady) {
@@ -302,6 +306,7 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
 
 bool Preview3D::setSeamCandidateOverlay(const QString &sourceObjPath,
                                                 const QVector<QVector3D> &points,
+                                                int planeAxis, float planeCoordinate,
                                                 QString *error)
 {
     QString requested = QFileInfo(sourceObjPath).canonicalFilePath();
@@ -318,7 +323,15 @@ bool Preview3D::setSeamCandidateOverlay(const QString &sourceObjPath,
         if (error) *error = tr("The OpenGL seam overlay could not be initialized on this graphics context.");
         return false;
     }
+    if (planeAxis < 0 || planeAxis > 2) {
+        if (error) *error = tr("Seam plane axis must be X, Y or Z.");
+        return false;
+    }
+    m_seamPlaneAxis = planeAxis;
+    m_seamPlaneCoordinate = planeCoordinate;
     m_seamCandidatePoints = points;
+    m_seamUndoStack.clear();
+    m_seamRedoStack.clear();
     m_seamVertexData.clear();
     m_seamVertexData.reserve(points.size() * 3);
     for (const QVector3D &point : points) {
@@ -340,7 +353,87 @@ void Preview3D::clearSeamCandidateOverlay()
 {
     m_seamCandidatePoints.clear();
     m_seamVertexData.clear();
+    m_seamUndoStack.clear();
+    m_seamRedoStack.clear();
+    m_draggedSeamPoint = -1;
     update();
+}
+
+void Preview3D::setSeamCandidateEditingEnabled(bool enabled)
+{
+    m_seamEditingEnabled = enabled && m_seamCandidatePoints.size() >= 3;
+    m_draggedSeamPoint = -1;
+    setCursor(m_seamEditingEnabled ? Qt::CrossCursor : Qt::ArrowCursor);
+    update();
+}
+
+void Preview3D::refreshSeamCandidateBuffer()
+{
+    m_seamVertexData.clear();
+    m_seamVertexData.reserve(m_seamCandidatePoints.size() * 3);
+    for (const QVector3D &point : m_seamCandidatePoints) {
+        m_seamVertexData.append(point.x());
+        m_seamVertexData.append(point.y());
+        m_seamVertexData.append(point.z());
+    }
+    if (m_glReady && m_seamGlReady) {
+        makeCurrent();
+        uploadSeamCandidate();
+        doneCurrent();
+    }
+    update();
+}
+
+int Preview3D::seamPointAt(const QPoint &screenPoint, float sceneDepth) const
+{
+    if (m_seamCandidatePoints.isEmpty() || width() <= 0 || height() <= 0)
+        return -1;
+    QMatrix4x4 projection, view, model;
+    projection.perspective(35.0f, float(width()) / float(qMax(1, height())), 0.01f, 100.0f);
+    view.lookAt(m_cameraPan + QVector3D(0, 0, m_distance), m_cameraPan, QVector3D(0, 1, 0));
+    model.rotate(m_yaw, 0, 1, 0);
+    model.rotate(m_pitch, 1, 0, 0);
+    model.scale(m_modelScale);
+    model.translate(-m_center);
+    const QMatrix4x4 mvp = projection * view * model;
+    int nearest = -1;
+    float nearestDistance = 144.0f;
+    for (int i = 0; i < m_seamCandidatePoints.size(); ++i) {
+        const QVector4D clip = mvp * QVector4D(m_seamCandidatePoints[i], 1.0f);
+        if (clip.w() <= 0.0f) continue;
+        const float z = clip.z() / clip.w();
+        if (z < -1.0f || z > 1.0f || (z * 0.5f + 0.5f) > sceneDepth + 0.003f) continue;
+        const QPointF p((clip.x() / clip.w() + 1.0f) * 0.5f * width(),
+                        (1.0f - clip.y() / clip.w()) * 0.5f * height());
+        const float dx = float(p.x() - screenPoint.x());
+        const float dy = float(p.y() - screenPoint.y());
+        const float d2 = dx * dx + dy * dy;
+        if (d2 < nearestDistance) {
+            nearestDistance = d2;
+            nearest = i;
+        }
+    }
+    return nearest;
+}
+
+bool Preview3D::undoSeamCandidateEdit()
+{
+    if (m_seamUndoStack.isEmpty()) return false;
+    m_seamRedoStack.append(m_seamCandidatePoints);
+    m_seamCandidatePoints = m_seamUndoStack.takeLast();
+    refreshSeamCandidateBuffer();
+    emit seamCandidatePointsCommitted(m_seamCandidatePoints);
+    return true;
+}
+
+bool Preview3D::redoSeamCandidateEdit()
+{
+    if (m_seamRedoStack.isEmpty()) return false;
+    m_seamUndoStack.append(m_seamCandidatePoints);
+    m_seamCandidatePoints = m_seamRedoStack.takeLast();
+    refreshSeamCandidateBuffer();
+    emit seamCandidatePointsCommitted(m_seamCandidatePoints);
+    return true;
 }
 
 bool Preview3D::fitProxyComponent(const QString &proxyPath,
@@ -669,6 +762,7 @@ void Preview3D::initializeGL()
         uniform mat4 uMvp;
         void main() {
             gl_Position = uMvp * vec4(aPosition, 1.0);
+            gl_PointSize = 9.0;
         }
     )";
     const char *seamFragmentShader = R"(
@@ -857,6 +951,11 @@ void Preview3D::paintGL()
         m_seamProgram.setUniformValue("uColor", QVector4D(1.0f, 0.20f, 0.14f, 1.0f));
         m_seamVao.bind();
         glDrawArrays(GL_LINE_LOOP, 0, m_seamVertexData.size() / 3);
+        if (m_seamEditingEnabled) {
+            glEnable(GL_PROGRAM_POINT_SIZE);
+            glDrawArrays(GL_POINTS, 0, m_seamVertexData.size() / 3);
+            glDisable(GL_PROGRAM_POINT_SIZE);
+        }
         m_seamVao.release();
         m_seamProgram.release();
         glDepthMask(GL_TRUE);
@@ -867,6 +966,14 @@ void Preview3D::paintGL()
         seamLabel.drawText(QRect(12, 34, width() - 24, 20),
                            Qt::AlignLeft | Qt::AlignVCenter,
                            tr("UNAPPROVED SEAM CANDIDATE"));
+    }
+
+    if (m_seamEditingEnabled && m_seamCandidatePoints.size() >= 3) {
+        QPainter editHint(this);
+        editHint.setPen(QColor(255, 245, 220));
+        editHint.drawText(QRect(12, 54, width() - 24, 20),
+                          Qt::AlignLeft | Qt::AlignVCenter,
+                          tr("EDIT MODE: drag a visible red point | Undo / Redo in MakeHuman Assets menu"));
     }
 
     QPainter label(this);
@@ -881,11 +988,64 @@ void Preview3D::mousePressEvent(QMouseEvent *event)
 {
     m_lastMouse = event->pos();
     m_panGesture = event->button() == Qt::RightButton || event->button() == Qt::MiddleButton;
+    if (m_seamEditingEnabled && event->button() == Qt::LeftButton) {
+        float sceneDepth = 1.0f;
+        makeCurrent();
+        const qreal dpr = devicePixelRatioF();
+        const int px = qBound(0, qRound(event->pos().x() * dpr), qRound(width() * dpr) - 1);
+        const int py = qBound(0, qRound((height() - 1 - event->pos().y()) * dpr),
+                              qRound(height() * dpr) - 1);
+        glReadPixels(px, py, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &sceneDepth);
+        doneCurrent();
+        const int selected = seamPointAt(event->pos(), sceneDepth);
+        if (selected >= 0) {
+            m_draggedSeamPoint = selected;
+            m_seamDragStart = m_seamCandidatePoints;
+            event->accept();
+            return;
+        }
+    }
     event->accept();
 }
 
 void Preview3D::mouseMoveEvent(QMouseEvent *event)
 {
+    if (m_seamEditingEnabled && m_draggedSeamPoint >= 0 &&
+        m_draggedSeamPoint < m_seamCandidatePoints.size()) {
+        QMatrix4x4 projection, view, model;
+        projection.perspective(35.0f, float(width()) / float(qMax(1, height())),
+                               0.01f, 100.0f);
+        view.lookAt(m_cameraPan + QVector3D(0, 0, m_distance),
+                    m_cameraPan, QVector3D(0, 1, 0));
+        model.rotate(m_yaw, 0, 1, 0);
+        model.rotate(m_pitch, 1, 0, 0);
+        model.scale(m_modelScale);
+        model.translate(-m_center);
+        bool invertible = false;
+        const QMatrix4x4 inverse = (projection * view * model).inverted(&invertible);
+        if (invertible && width() > 0 && height() > 0) {
+            const float x = 2.0f * float(event->pos().x()) / float(width()) - 1.0f;
+            const float y = 1.0f - 2.0f * float(event->pos().y()) / float(height());
+            QVector4D nearPoint = inverse * QVector4D(x, y, -1.0f, 1.0f);
+            QVector4D farPoint = inverse * QVector4D(x, y, 1.0f, 1.0f);
+            if (!qFuzzyIsNull(nearPoint.w()) && !qFuzzyIsNull(farPoint.w())) {
+                nearPoint /= nearPoint.w();
+                farPoint /= farPoint.w();
+                const QVector3D origin = nearPoint.toVector3D();
+                const QVector3D direction = farPoint.toVector3D() - origin;
+                const float denominator = direction[m_seamPlaneAxis];
+                if (!qFuzzyIsNull(denominator)) {
+                    const float t = (m_seamPlaneCoordinate - origin[m_seamPlaneAxis]) / denominator;
+                    const QVector3D world = origin + direction * t;
+                    m_seamCandidatePoints[m_draggedSeamPoint] = world;
+                    refreshSeamCandidateBuffer();
+                }
+            }
+        }
+        m_lastMouse = event->pos();
+        event->accept();
+        return;
+    }
     const QPoint delta = event->pos() - m_lastMouse;
     if (m_panGesture || (event->buttons() & (Qt::RightButton | Qt::MiddleButton))) {
         const float worldPerPixel = m_distance / float(qMax(1, height())) * 1.8f;
@@ -903,6 +1063,16 @@ void Preview3D::mouseMoveEvent(QMouseEvent *event)
 
 void Preview3D::mouseReleaseEvent(QMouseEvent *event)
 {
+    if (m_draggedSeamPoint >= 0) {
+        if (m_seamCandidatePoints != m_seamDragStart) {
+            m_seamUndoStack.append(m_seamDragStart);
+            if (m_seamUndoStack.size() > 100) m_seamUndoStack.removeFirst();
+            m_seamRedoStack.clear();
+            emit seamCandidatePointsCommitted(m_seamCandidatePoints);
+        }
+        m_seamDragStart.clear();
+        m_draggedSeamPoint = -1;
+    }
     m_panGesture = false;
     event->accept();
 }

@@ -1,5 +1,6 @@
 #pragma once
 #include <QMainWindow>
+#include <QMetaObject>
 class QCloseEvent;
 class UVEditor;
 class Preview3D;
@@ -53,6 +54,7 @@ private:
     QString m_activeModelAssetPath;
     UVEditor *m_uvEditor = nullptr;
     Preview3D *m_preview3D = nullptr;
+    QMetaObject::Connection m_seamEditSaveConnection;
     FusionPanel *m_fusionPanel = nullptr;
     QDoubleSpinBox *m_layerScale = nullptr;
     QDoubleSpinBox *m_layerRotation = nullptr;

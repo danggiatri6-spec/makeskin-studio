@@ -28,8 +28,13 @@ public:
     bool loadObjMesh(const QString &path, QString *error = nullptr);
     bool setSeamCandidateOverlay(const QString &sourceObjPath,
                                  const QVector<QVector3D> &points,
+                                 int planeAxis, float planeCoordinate,
                                  QString *error = nullptr);
     void clearSeamCandidateOverlay();
+    void setSeamCandidateEditingEnabled(bool enabled);
+    bool undoSeamCandidateEdit();
+    bool redoSeamCandidateEdit();
+    bool seamCandidateEditingEnabled() const { return m_seamEditingEnabled; }
     int renderedTriangleCount() const { return m_indices.size() / 3; }
     // Computes proxy component positions against the currently morphed basemesh.
     // This is CPU fitting only; it does not yet add the component to the GL scene.
@@ -45,6 +50,9 @@ public:
     QStringList materialSlotNames() const { return m_materialSlotNames; }
     QStringList importedMaterialTextureNames() const { return m_importedMaterialImages.keys(); }
     bool hasMesh() const { return !m_vertices.isEmpty(); }
+
+signals:
+    void seamCandidatePointsCommitted(const QVector<QVector3D> &points);
 
 public slots:
     void setPreviewImage(const QImage &image);
@@ -72,6 +80,8 @@ private:
 
     bool uploadMesh();
     bool uploadSeamCandidate();
+    void refreshSeamCandidateBuffer();
+    int seamPointAt(const QPoint &screenPoint, float sceneDepth = 1.0f) const;
     void applyMorphWeight();
     void uploadTexture();
     void uploadMaterialTextures();
@@ -96,6 +106,8 @@ private:
     QString m_meshPath;
     QVector<QVector3D> m_seamCandidatePoints;
     QVector<float> m_seamVertexData;
+    int m_seamPlaneAxis = 1;
+    float m_seamPlaneCoordinate = 0.0f;
     QString m_meshBaseMesh;
     QOpenGLShaderProgram m_program;
     QOpenGLShaderProgram m_seamProgram;
@@ -107,6 +119,11 @@ private:
     GLuint m_texture = 0;
     bool m_glReady = false;
     bool m_seamGlReady = false;
+    bool m_seamEditingEnabled = false;
+    int m_draggedSeamPoint = -1;
+    QVector<QVector3D> m_seamDragStart;
+    QVector<QVector<QVector3D>> m_seamUndoStack;
+    QVector<QVector<QVector3D>> m_seamRedoStack;
     QVector3D m_center;
     float m_modelScale = 1.0f;
     float m_yaw = 0.0f;

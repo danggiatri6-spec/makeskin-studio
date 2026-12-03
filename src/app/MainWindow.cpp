@@ -12,6 +12,7 @@
 #include "uv/UVGuideGenerator.h"
 
 #include <QAction>
+#include <QKeySequence>
 #include <QActionGroup>
 #include <QDialog>
 #include <QDockWidget>
@@ -926,6 +927,23 @@ void MainWindow::createMenus()
         tr("Generate Head / Body Seam Candidate Profile..."));
     connect(generateSeamCandidate, &QAction::triggered,
             this, &MainWindow::generateSeamCandidateProfile);
+
+    auto *editSeam = makeHumanMenu->addAction(tr("Edit Seam Candidate Control Points"));
+    editSeam->setCheckable(true);
+    connect(editSeam, &QAction::toggled, this, [this, editSeam](bool enabled) {
+        m_preview3D->setSeamCandidateEditingEnabled(enabled);
+        editSeam->setChecked(m_preview3D->seamCandidateEditingEnabled());
+        if (enabled && !m_preview3D->seamCandidateEditingEnabled())
+            statusBar()->showMessage(tr("Generate or load a seam Candidate profile before editing."), 5000);
+        else
+            statusBar()->showMessage(enabled ? tr("Seam point editing enabled.") : tr("Seam point editing disabled."), 4000);
+    });
+    auto *undoSeam = makeHumanMenu->addAction(tr("Undo Seam Point Edit"));
+    undoSeam->setShortcut(QKeySequence::Undo);
+    connect(undoSeam, &QAction::triggered, m_preview3D, &Preview3D::undoSeamCandidateEdit);
+    auto *redoSeam = makeHumanMenu->addAction(tr("Redo Seam Point Edit"));
+    redoSeam->setShortcut(QKeySequence::Redo);
+    connect(redoSeam, &QAction::triggered, m_preview3D, &Preview3D::redoSeamCandidateEdit);
     makeHumanMenu->addSeparator();
     auto *assetFolder = makeHumanMenu->addAction(tr("Open MakeHuman Asset Folder..."));
     connect(assetFolder, &QAction::triggered, this, [this] {
@@ -1212,8 +1230,31 @@ void MainWindow::generateSeamCandidateProfile()
     for (const auto &point : candidate.seamLoop)
         overlayPoints.append(QVector3D(float(point.x), float(point.y), float(point.z)));
     QString overlayError;
-    const bool overlayShown = m_preview3D->setSeamCandidateOverlay(objPath, overlayPoints, &overlayError);
+    const int seamPlaneAxis = axis == makeskin::uv::SeamAxis::X ? 0
+        : axis == makeskin::uv::SeamAxis::Y ? 1 : 2;
+    const bool overlayShown = m_preview3D->setSeamCandidateOverlay(
+        objPath, overlayPoints, seamPlaneAxis, float(coordinate), &overlayError);
     if (overlayShown) {
+        QObject::disconnect(m_seamEditSaveConnection);
+        m_seamEditSaveConnection = connect(
+            m_preview3D, &Preview3D::seamCandidatePointsCommitted,
+            this, [this, candidate, savePath](const QVector<QVector3D> &editedPoints) mutable {
+                candidate.seamLoop.clear();
+                candidate.seamLoop.reserve(static_cast<std::size_t>(editedPoints.size()));
+                for (const QVector3D &point : editedPoints)
+                    candidate.seamLoop.push_back({double(point.x()), double(point.y()), double(point.z())});
+                QString persistError;
+                if (!makeskin::app::HeadBodySeamProfileJsonStore::saveFile(
+                        savePath, candidate, &persistError)) {
+                    statusBar()->showMessage(
+                        tr("Edited seam points are in memory but could not be saved: %1").arg(persistError),
+                        9000);
+                } else {
+                    statusBar()->showMessage(
+                        tr("Seam Candidate control points saved: %1").arg(QFileInfo(savePath).fileName()),
+                        5000);
+                }
+            });
         QMessageBox::information(this, tr("Candidate Profile Saved"),
                                  summary + tr("\n\nThe unapproved contour is now drawn in red on the matching 3D preview."));
     } else {
