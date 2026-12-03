@@ -4,6 +4,7 @@
 #include <QJsonValue>
 
 #include <cmath>
+#include <limits>
 
 namespace makeskin::autofit {
 namespace {
