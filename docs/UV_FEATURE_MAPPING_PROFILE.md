@@ -24,7 +24,7 @@ This is the data and geometry foundation, not yet a complete interactive editor.
 
 The main window now includes a **Per-Feature UV Mapping** panel. Select left eye, right eye, nose, or mouth; enter the source-photo crop and destination UV rectangle in normalized 0–1 coordinates; then adjust Scale X/Y, Offset X/Y, and feather. Applying the mapping draws a dashed destination outline in the 2D UV editor and composes that photo crop into the base texture for the 3D preview. X/Y scaling is independent and aspect ratio is intentionally not preserved.
 
-Profiles are saved as JSON and are bound to the loaded OBJ name, its default OBJ UV coordinate set, and the active texture target. A profile is rejected when these bindings do not match the current session. Load the matching avatar OBJ before applying or loading a profile.
+Profiles are saved as JSON and are bound to the SHA-256 content hash of the loaded OBJ, its default OBJ UV coordinate set, and the active texture target. This prevents two different meshes with the same filename from sharing a profile accidentally. A profile is rejected when these bindings do not match the current session. Load the matching avatar OBJ before applying or loading a profile.
 
 ## Important limitations
 
