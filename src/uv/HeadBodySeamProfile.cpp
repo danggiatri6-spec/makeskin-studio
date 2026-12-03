@@ -4,7 +4,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cctype>
-#include <utility>
 
 namespace makeskin::uv {
 namespace {
@@ -33,12 +32,14 @@ SeamProfileValidation invalid(const char* message) {
 
 SeamProfileValidation HeadBodySeamProfileValidator::validate(
     const HeadBodySeamProfile& profile) {
-    if (profile.schemaVersion != 1)
+    if (profile.schemaVersion != 2)
         return invalid("Unsupported seam profile schema version.");
     if (!isSha256(profile.sourceMeshSha256))
         return invalid("Source mesh identity must be a 64-character SHA-256 hex digest.");
     if (profile.sourceVertexCount == 0 || profile.sourceFaceCount == 0)
         return invalid("Source mesh vertex and face counts must be non-zero.");
+    if (profile.sourceGroup.empty())
+        return invalid("Source OBJ group must be recorded (use an empty group only in a future explicit schema).");
     if (!std::isfinite(profile.coordinate) || !std::isfinite(profile.tolerance) ||
         profile.tolerance <= 0.0)
         return invalid("Seam coordinate must be finite and tolerance must be positive.");
@@ -105,7 +106,6 @@ bool HeadBodySeamProfileApplier::clipApprovedProfile(
     return true;
 }
 
-
 bool HeadBodySeamProfileApplier::clipApprovedProfileFromObj(
     const std::vector<GeometricUvTriangle>& sourceTriangles,
     const HeadBodySeamProfile& profile,
@@ -113,6 +113,13 @@ bool HeadBodySeamProfileApplier::clipApprovedProfileFromObj(
     const std::string& requiredGroup,
     SeamClipResult& output,
     std::string* error) {
+    const auto fail = [error](const std::string& message) {
+        if (error) *error = message;
+        return false;
+    };
+    if (requiredGroup != profile.sourceGroup)
+        return fail("Requested OBJ group does not match the group recorded in the seam profile.");
+
     SeamSourceIdentity identity;
     ObjSourceIdentityOptions options;
     options.requiredGroup = requiredGroup;
