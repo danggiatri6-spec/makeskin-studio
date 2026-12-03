@@ -1589,7 +1589,7 @@ void MainWindow::previewHeadBodySplitDiagnostic()
     splitLayout->addLayout(actionRow);
 
     connect(exportTexturesButton, &QPushButton::clicked, &splitDialog,
-            [this, &clipped, &splitDialog] {
+            [this, &clipped, &splitDialog, objPath] {
         const auto answer = QMessageBox::warning(
             &splitDialog, tr("Candidate Texture Export"),
             tr("This seam profile is still CANDIDATE and has not been anatomically approved. "
