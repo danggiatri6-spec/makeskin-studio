@@ -38,6 +38,7 @@
 - [x] Per-layer None/Ellipse alpha mask with adjustable soft-edge feathering
 - [x] Move, scale, rotate and adjust opacity for selected photo layers (non-destructive transforms)
 - [ ] Undo/redo
+- [x] Standalone skin PNG export with selectable output width and preserved UV aspect ratio
 - [ ] UV guide overlay and image export
 - [ ] Combined Head + Body UV profile loader
 - [x] Native MHMAT document parser/writer baseline (comments, ordered entries, repeated keys, unknown keys)
@@ -71,9 +72,12 @@ Acceptance: load a complete combined Head + Body UV texture, place and transform
 - [ ] Visually validate the combined global/chest/back morph channels on the official hm08 base OBJ, including extreme slider combinations; current runtime gate checks hm08 header and 19,158 vertex count but cannot prove vertex-order identity
 - [ ] Add abdomen, shoulders, arms and legs controls only after auditing compatible target pairs and validating combinations; do not invent regional deformation from texture shading
 - [ ] Validate UV orientation, seams and head/body continuity using real downloaded proxy + skin pairs
-- [ ] Add camera pan and material-map support
+- [x] Add horizontal/vertical camera pan to the 3D preview (right/middle drag)
+- [ ] Add material-map support
+- [ ] Build categorized right-side resource browser with startup scan/auto-load of compatible skin, body/head model and morph assets
+- [ ] Diagnose and fix eye/eyelid/eyeball and mouth/lip/teeth interpenetration using a verified head mesh and facial-part fit data
 
-Acceptance: choose a verified system proxy, see its referenced OBJ and MHMAT skin rendered, and see 2D composite edits update the mesh. The OBJ renderer and main application target compile on Windows CI. The proxy-parser fixture issue was corrected and later Windows CI passed. The native morph-target parser, CPU deformation path, and bundled male/female muscularity slider are newly committed; their Windows CI and CTest results are pending. Visual validation against downloaded asset pairs remains outstanding.
+Acceptance: choose a verified system proxy, see its referenced OBJ and MHMAT skin rendered, and see 2D composite edits update the mesh. The current OBJ preview is still a static single-mesh renderer; facial-part intersections cannot be safely corrected by arbitrary offsets until the matching head/eye/mouth meshes and their topology/transform relationships are identified. The OBJ renderer and main application target compile on Windows CI. The proxy-parser fixture issue was corrected and later Windows CI passed. The native morph-target parser, CPU deformation path, and bundled male/female muscularity slider are newly committed; their Windows CI and CTest results are pending. Visual validation against downloaded asset pairs remains outstanding.
 
 ## Milestone 3 — Production skin fusion
 
