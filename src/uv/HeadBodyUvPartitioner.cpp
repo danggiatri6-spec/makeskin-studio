@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 #include <unordered_map>
+#include <unordered_set>
+#include <utility>
 
 namespace makeskin::uv {
 namespace {
@@ -56,7 +58,11 @@ bool HeadBodyUvPartitioner::build(
     }
 
     Bounds head, body;
+    std::unordered_set<std::uint64_t> sourceFaceIds;
+    sourceFaceIds.reserve(sourceTriangles.size());
     for (const auto& triangle : sourceTriangles) {
+        if (!sourceFaceIds.insert(triangle.sourceFaceId).second)
+            return fail("The source triangle list contains duplicate face IDs.");
         const auto it = ownership.find(triangle.sourceFaceId);
         if (it == ownership.end())
             return fail("A source face has no Head/Body ownership assignment.");
