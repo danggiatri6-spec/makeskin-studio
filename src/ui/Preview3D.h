@@ -26,8 +26,6 @@ public:
     ~Preview3D() override;
 
     bool loadObjMesh(const QString &path, QString *error = nullptr);
-    // Configure MakeHuman hm08 helper groups before loading the base OBJ.
-    void setHm08ComponentVisible(const QString &component, bool visible);
     int renderedTriangleCount() const { return m_indices.size() / 3; }
     // Computes proxy component positions against the currently morphed basemesh.
     // This is CPU fitting only; it does not yet add the component to the GL scene.
@@ -91,7 +89,6 @@ private:
     QHash<QString, GLuint> m_materialTextures;
     QString m_meshName;
     QString m_meshBaseMesh;
-    QHash<QString, bool> m_hm08ComponentVisibility;
     QOpenGLShaderProgram m_program;
     QOpenGLVertexArrayObject m_vao;
     QOpenGLBuffer m_vertexBuffer{QOpenGLBuffer::VertexBuffer};
