@@ -216,6 +216,17 @@ void AssetLibraryDock::scanAssets()
             record.relativePath = relative;
             record.formatParseStatus = "uninspected";
             record.parserDiagnostics.clear();
+            record.dependencies.clear();
+            record.materialChannels.clear();
+            record.compatibilityReasons.clear();
+            if (suffix == "mhmat" || suffix == "mhclo" || suffix == "proxy" ||
+                suffix == "target" || suffix == "ptarget" ||
+                lower.endsWith(".target.gz") || lower.endsWith(".ptarget.gz")) {
+                record.licenseId = "unknown";
+                record.author.clear();
+                record.meshProfileId.clear();
+                record.compatibilityStatus = "unknown";
+            }
 
             if (suffix == "mhmat") {
                 makeskin::MhMatDocument material;
@@ -289,6 +300,8 @@ void AssetLibraryDock::scanAssets()
                     record.compatibilityReasons = {proxy.hasFittingData()
                         ? tr("Fitting mappings parsed; base-mesh topology and vertex order still require validation.")
                         : tr("Metadata parsed, but no vertex fitting map was found.")};
+                    if (!record.parserDiagnostics.isEmpty())
+                        record.formatParseStatus = "parsed_with_warnings";
                 } else {
                     record.formatParseStatus = "error";
                     record.parserDiagnostics.append(QString::fromStdString(parseError));
