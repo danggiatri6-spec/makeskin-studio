@@ -76,8 +76,8 @@ AssetLibraryDock::AssetLibraryDock(const QStringList &assetRoots, QWidget *paren
     setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
 
     QSettings settings;
-    const QStringList savedRoots = settings.value("resourceLibrary/userRoots").toStringList();
-    for (const QString &root : savedRoots) {
+    m_userRoots = settings.value("resourceLibrary/userRoots").toStringList();
+    for (const QString &root : m_userRoots) {
         if (!root.isEmpty() && !m_assetRoots.contains(root))
             m_assetRoots.append(root);
     }
@@ -127,16 +127,8 @@ void AssetLibraryDock::addResourceFolder()
     if (!m_assetRoots.contains(normalized))
         m_assetRoots.append(normalized);
 
-    QStringList userRoots;
-    for (const QString &root : m_assetRoots) {
-        bool bundled = false;
-        for (const QString &candidate : m_assetRoots.mid(0, m_assetRoots.size() - 1)) {
-            if (root == candidate) { bundled = true; break; }
-        }
-        if (!bundled && root != normalized) userRoots.append(root);
-    }
-    userRoots.append(normalized);
-    QSettings().setValue("resourceLibrary/userRoots", userRoots);
+    if (!m_userRoots.contains(normalized)) m_userRoots.append(normalized);
+    QSettings().setValue("resourceLibrary/userRoots", m_userRoots);
     scanAssets();
 }
 
