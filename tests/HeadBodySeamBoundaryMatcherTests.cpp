@@ -71,7 +71,7 @@ int main() {
                 continue;
             }
             int edgeIndex = -1;
-            bool forward = true;
+
             for (int i = 0; i < 3; ++i) {
                 const auto& p = triangle.position[i];
                 const auto& q = triangle.position[(i + 1) % 3];
@@ -81,10 +81,10 @@ int main() {
                            std::abs(x.z-y.z) < 1e-12;
                 };
                 if (near(p, start) && near(q, finish)) {
-                    edgeIndex = i; forward = true; break;
+                    edgeIndex = i; break;
                 }
                 if (near(p, finish) && near(q, start)) {
-                    edgeIndex = i; forward = false; break;
+                    edgeIndex = i; break;
                 }
             }
             if (edgeIndex < 0) {
@@ -93,8 +93,8 @@ int main() {
             }
             const int next = (edgeIndex + 1) % 3;
             const int third = (edgeIndex + 2) % 3;
-            const float u = 0.5f * (triangle.atlasUv[edgeIndex].u + triangle.atlasUv[next].u);
-            const float v = 0.5f * (triangle.atlasUv[edgeIndex].v + triangle.atlasUv[next].v);
+            const float u = 0.5f * (triangle.atlasUv[edgeIndex].x + triangle.atlasUv[next].x);
+            const float v = 0.5f * (triangle.atlasUv[edgeIndex].y + triangle.atlasUv[next].y);
             const UvVec2 midUv{u, v};
             ClippedUvTriangle first = triangle;
             ClippedUvTriangle second = triangle;
@@ -110,10 +110,6 @@ int main() {
             second.atlasUv[edgeIndex] = midUv;
             second.atlasUv[next] = triangle.atlasUv[next];
             second.atlasUv[third] = triangle.atlasUv[third];
-            if (!forward) {
-                // The edge orientation is inherited from the source triangle;
-                // the midpoint split itself is orientation-independent.
-            }
             rebuilt.push_back(first);
             rebuilt.push_back(second);
             didSplit = true;
