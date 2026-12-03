@@ -25,6 +25,7 @@ public:
     QImage featureMappingBaseImage() const;
     void setFeatureCompositeImage(const QImage &image);
     void clearFeatureComposite();
+    bool undoFeatureComposite();
     QImage selectedPhotoLayerImage() const;
     void setFeatureOverlayRect(const QRectF &normalizedRect);
     void clearFeatureOverlay();
@@ -84,5 +85,6 @@ private:
     QList<QGraphicsPixmapItem *> m_photoLayers;
     QImage m_baseImage;
     QImage m_featureCompositeImage;
+    QImage m_previousFeatureCompositeImage;
     qreal m_zoom = 1.0;
 };
