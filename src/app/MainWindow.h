@@ -21,6 +21,9 @@ public:
 private:
     void createMenus();
     void activateLibraryAsset(const QString &path, const QString &kind);
+    QString bundledDefaultSkinTexture() const;
+    void loadBundledDefaultSkin();
+    void loadBundledDefaultAvatar();
     void openBaseTexture();
     void addPhotoLayer();
     void openMaterialFile();
