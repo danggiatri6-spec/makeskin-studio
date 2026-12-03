@@ -14,6 +14,7 @@
 #include <QLabel>
 #include <QList>
 #include <QPair>
+#include <array>
 #include <QLineEdit>
 #include <QPushButton>
 #include <QStandardPaths>
@@ -231,9 +232,31 @@ void AssetLibraryDock::scanAssets()
                         if (!QFileInfo::exists(QString::fromStdString(texture.resolvedPath)))
                             record.parserDiagnostics.append(tr("Missing material texture: %1").arg(dependency));
                     }
-                    for (const char *key : {"diffuseColor", "ambientColor", "specularColor",
-                                            "emissiveColor", "roughness", "metallic", "opacity"})
-                        if (!material.values(key).empty()) record.materialChannels.append(QString::fromLatin1(key));
+                    for (const char *key : {"diffuseColor", "ambientColor", "specularColor", "emissiveColor"}) {
+                        if (material.values(key).empty()) continue;
+                        std::array<float, 3> color{};
+                        record.materialChannels.append(QString::fromLatin1(key));
+                        if (!material.color3(key, &color))
+                            record.parserDiagnostics.append(tr("Invalid RGB value for MHMAT key: %1").arg(QString::fromLatin1(key)));
+                    }
+                    for (const char *key : {"shininess", "roughness", "metallic", "opacity",
+                                            "diffuseIntensity", "specularIntensity",
+                                            "normalmapIntensity", "bumpmapIntensity"}) {
+                        if (material.values(key).empty()) continue;
+                        float value = 0.f;
+                        record.materialChannels.append(QString::fromLatin1(key));
+                        if (!material.scalar(key, &value))
+                            record.parserDiagnostics.append(tr("Invalid numeric value for MHMAT key: %1").arg(QString::fromLatin1(key)));
+                    }
+                    for (const char *key : {"transparent", "backfaceCull", "sssEnabled"}) {
+                        if (material.values(key).empty()) continue;
+                        bool value = false;
+                        record.materialChannels.append(QString::fromLatin1(key));
+                        if (!material.boolean(key, &value))
+                            record.parserDiagnostics.append(tr("Invalid boolean value for MHMAT key: %1").arg(QString::fromLatin1(key)));
+                    }
+                    if (!record.parserDiagnostics.isEmpty())
+                        record.formatParseStatus = "parsed_with_warnings";
                 } else {
                     record.formatParseStatus = "error";
                     record.parserDiagnostics.append(QString::fromStdString(parseError));
