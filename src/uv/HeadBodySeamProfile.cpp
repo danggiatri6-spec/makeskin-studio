@@ -75,7 +75,8 @@ SeamProfileValidation HeadBodySeamProfileValidator::validateForSource(
         return invalid("Loaded source mesh identity is incomplete or invalid.");
     if (profile.sourceMeshSha256 != source.sha256 ||
         profile.sourceVertexCount != source.vertexCount ||
-        profile.sourceFaceCount != source.faceCount)
+        profile.sourceFaceCount != source.faceCount ||
+        profile.sourceGroup != source.group)
         return invalid("Seam profile does not match the exact loaded source mesh identity.");
     return {true, {}};
 }
