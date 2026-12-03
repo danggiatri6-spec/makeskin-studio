@@ -30,4 +30,7 @@ private:
     QTreeWidget *m_tree = nullptr;
     QLineEdit *m_search = nullptr;
     QLabel *m_status = nullptr;
+    QString m_activeSkinPath;
+    QString m_activeSkinKind;
+    QString m_activeModelPath;
 };
