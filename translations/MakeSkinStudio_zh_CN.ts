@@ -195,7 +195,35 @@
    <source>Fusion settings changed; production fusion is not connected yet.</source>
    <translation>融合设置已更改；生产级融合功能尚未接入。</translation>
   </message>
- </context>
+   <message>
+   <source>Layers (check to show/hide)</source>
+   <translation>图层（勾选以显示/隐藏）</translation>
+  </message>
+  <message>
+   <source>UV Guide Layer</source>
+   <translation>UV 参考图层</translation>
+  </message>
+  <message>
+   <source>Load Transparent UV PNG...</source>
+   <translation>加载透明 UV PNG…</translation>
+  </message>
+  <message>
+   <source>Load Transparent UV Guide</source>
+   <translation>加载透明 UV 参考图</translation>
+  </message>
+  <message>
+   <source>Cannot load UV guide</source>
+   <translation>无法加载 UV 参考图</translation>
+  </message>
+  <message>
+   <source>The selected image could not be loaded.</source>
+   <translation>无法加载所选图片。</translation>
+  </message>
+  <message>
+   <source>UV guide loaded as a separate display-only layer.</source>
+   <translation>UV 参考图已作为独立显示图层加载。</translation>
+  </message>
+</context>
  <context>
   <name>FusionPanel</name>
   <message>
