@@ -17,6 +17,7 @@ public:
 
 private slots:
     void saveMeasurementProfile();
+    void updateFaceMeasurements();
 
 private:
     QDoubleSpinBox *m_heightCm = nullptr;
@@ -26,6 +27,7 @@ private:
     QDoubleSpinBox *m_hipCm = nullptr;
     QCheckBox *m_includePhotoPaths = nullptr;
     QLabel *m_status = nullptr;
+    QLabel *m_faceMetrics = nullptr;
     QTabWidget *m_tabs = nullptr;
     makeskin::autofit::PhotoLandmarkWidget *m_frontBody = nullptr;
     makeskin::autofit::PhotoLandmarkWidget *m_sideBody = nullptr;
