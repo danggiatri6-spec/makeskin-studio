@@ -95,6 +95,7 @@ private:
     QString m_meshName;
     QString m_meshPath;
     QVector<QVector3D> m_seamCandidatePoints;
+    QVector<float> m_seamVertexData;
     QString m_meshBaseMesh;
     QOpenGLShaderProgram m_program;
     QOpenGLShaderProgram m_seamProgram;
