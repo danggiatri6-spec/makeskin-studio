@@ -104,11 +104,28 @@ PhotoLandmarkWidget::PhotoLandmarkWidget(QWidget *parent)
 
 void PhotoLandmarkWidget::setLandmarkNames(const QStringList &names)
 {
-    const QString previous = m_landmarkSelector->currentText();
-    m_landmarkNames = names;
+    QList<LandmarkDefinition> definitions;
+    definitions.reserve(names.size());
+    for (const QString &name : names)
+        definitions.append({name, name});
+    setLandmarkDefinitions(definitions);
+}
+
+void PhotoLandmarkWidget::setLandmarkDefinitions(
+    const QList<LandmarkDefinition> &definitions)
+{
+    const QString previousId = m_landmarkSelector->currentData().toString();
+    m_landmarkLabels.clear();
+    m_landmarkNames.clear();
     m_landmarkSelector->clear();
-    m_landmarkSelector->addItems(m_landmarkNames);
-    const int previousIndex = m_landmarkSelector->findText(previous);
+    for (const LandmarkDefinition &definition : definitions) {
+        if (definition.id.isEmpty() || definition.label.isEmpty())
+            continue;
+        m_landmarkLabels.insert(definition.id, definition.label);
+        m_landmarkNames.append(definition.label);
+        m_landmarkSelector->addItem(definition.label, definition.id);
+    }
+    const int previousIndex = m_landmarkSelector->findData(previousId);
     if (previousIndex >= 0)
         m_landmarkSelector->setCurrentIndex(previousIndex);
     updateStatus();
@@ -172,7 +189,8 @@ void PhotoLandmarkWidget::openImage()
 
 void PhotoLandmarkWidget::recordCurrentLandmark(const QPointF &scenePoint)
 {
-    if (!m_imageItem || m_landmarkSelector->currentText().isEmpty())
+    const QString landmarkId = m_landmarkSelector->currentData().toString();
+    if (!m_imageItem || landmarkId.isEmpty())
         return;
 
     const QRectF bounds = m_imageItem->boundingRect();
@@ -182,7 +200,7 @@ void PhotoLandmarkWidget::recordCurrentLandmark(const QPointF &scenePoint)
     const QPointF normalized(
         std::clamp((scenePoint.x() - bounds.left()) / bounds.width(), 0.0, 1.0),
         std::clamp((scenePoint.y() - bounds.top()) / bounds.height(), 0.0, 1.0));
-    m_landmarks.insert(m_landmarkSelector->currentText(), normalized);
+    m_landmarks.insert(landmarkId, normalized);
     redrawMarkers();
     updateStatus();
     emit landmarksChanged();
@@ -190,7 +208,7 @@ void PhotoLandmarkWidget::recordCurrentLandmark(const QPointF &scenePoint)
 
 void PhotoLandmarkWidget::removeCurrentLandmark()
 {
-    const QString key = m_landmarkSelector->currentText();
+    const QString key = m_landmarkSelector->currentData().toString();
     if (m_landmarks.remove(key) > 0) {
         redrawMarkers();
         updateStatus();
@@ -210,7 +228,7 @@ void PhotoLandmarkWidget::clearLandmarks()
 
 void PhotoLandmarkWidget::updateStatus()
 {
-    const QString selected = m_landmarkSelector->currentText();
+    const QString selected = m_landmarkSelector->currentData().toString();
     const bool selectedExists = m_landmarks.contains(selected);
     m_removeButton->setEnabled(selectedExists);
     m_clearButton->setEnabled(!m_landmarks.isEmpty());
@@ -239,7 +257,7 @@ void PhotoLandmarkWidget::redrawMarkers()
             p.x() - 5.0, p.y() - 5.0, 10.0, 10.0,
             QPen(QColor(255, 210, 65), 2.0), QBrush(QColor(20, 20, 20, 150)));
         dot->setZValue(10.0);
-        auto *label = m_scene->addSimpleText(it.key());
+        auto *label = m_scene->addSimpleText(m_landmarkLabels.value(it.key(), it.key()));
         label->setBrush(QColor(255, 245, 190));
         label->setPos(p.x() + 7.0, p.y() + 5.0);
         label->setZValue(11.0);
