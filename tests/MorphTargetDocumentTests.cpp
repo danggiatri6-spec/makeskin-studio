@@ -15,7 +15,7 @@ static bool writeGzip(const QString&path,const QByteArray&data){
 }
 int main(int argc,char**argv){
  QCoreApplication app(argc,argv); QTemporaryDir dir; if(!check(dir.isValid(),"temp dir"))return 1;
- const QByteArray source="# target fixture\\n# basemesh hm08\\n12 0.1 0.25 -0.3\\n18 -0.2 0 0.4\\n";
+ const QByteArray source="# target fixture\n# basemesh hm08\n12 0.1 0.25 -0.3\n18 -0.2 0 0.4\n";
  const QString plain=dir.filePath("shape.target");
  {QFile f(plain);if(!check(f.open(QIODevice::WriteOnly),"plain target open"))return 1;f.write(source);}
  const QString zipped=dir.filePath("shape.target.gz"); if(!check(writeGzip(zipped,source),"gzip fixture written"))return 1;
@@ -29,7 +29,7 @@ int main(int argc,char**argv){
  if(!check(d.deltas().size()==2&&d.wasGzipCompressed(),"gzip target metadata"))return 1;
  const QString proxy=dir.filePath("garment.ptarget.gz"); if(!check(writeGzip(proxy,source),"proxy gzip fixture"))return 1;
  if(!check(d.loadFromFile(proxy.toStdString(),&error)&&d.isProxyTarget(),"ptarget variant"))return 1;
- const QString duplicate=dir.filePath("duplicate.target"); {QFile f(duplicate);f.open(QIODevice::WriteOnly);f.write("1 0 0 0\\n1 0 0 0\\n");}
+ const QString duplicate=dir.filePath("duplicate.target"); {QFile f(duplicate);f.open(QIODevice::WriteOnly);f.write("1 0 0 0\n1 0 0 0\n");}
  if(!check(!d.loadFromFile(duplicate.toStdString(),&error),"duplicate index rejected"))return 1;
  const QString badGzip=dir.filePath("bad.target.gz"); {QFile f(badGzip);f.open(QIODevice::WriteOnly);f.write("not gzip");}
  if(!check(!d.loadFromFile(badGzip.toStdString(),&error),"invalid gzip rejected"))return 1;
