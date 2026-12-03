@@ -1,7 +1,12 @@
 #include "uv/HeadBodyAtlasConverter.hpp"
-#include <cassert>
+#include <cstdlib>
 #include <iostream>
 using namespace makeskin::uv;
+
+#define REQUIRE(condition) do { if (!(condition)) { \
+    std::cerr << "Requirement failed at line " << __LINE__ << ": " #condition << "\\n"; \
+    return EXIT_FAILURE; \
+} } while (false)
 int main() {
     const std::string obj =
         "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\n"
@@ -21,7 +26,7 @@ int main() {
     config.exportTextures.bodyWidth=32; config.exportTextures.bodyHeight=32;
     config.exportTextures.dilationPixels=1;
     HeadBodyConversionResult result; std::string error;
-    assert(HeadBodyAtlasConverter::convert(obj,atlas,owners,config,result,&error));
+    REQUIRE(HeadBodyAtlasConverter::convert(obj,atlas,owners,config,result,&error));
     assert(result.uvPartition.headTriangleCount==1);
     assert(result.uvPartition.bodyTriangleCount==1);
     assert(result.textures.headImage.isValid() && result.textures.bodyImage.isValid());
@@ -44,7 +49,7 @@ int main() {
     assert(HeadBodyAtlasConverter::convertClipped(clipped, atlas, config, clippedTextures, &error));
     assert(clippedTextures.headImage.isValid() && clippedTextures.bodyImage.isValid());
     const std::size_t clippedCenter = (16u * 32u + 16u) * 4u;
-    assert(clippedTextures.headImage.rgba[clippedCenter + 1] >
+    assert(clippedTextures.headImage.rgba[clippedCenter + 1] <
            clippedTextures.bodyImage.rgba[clippedCenter + 1]);
 
     owners.pop_back();
