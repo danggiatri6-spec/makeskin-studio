@@ -158,6 +158,7 @@ This synchronization does not add proxy assembly or make unsupported asset types
 2. Activate a different skin; confirm it becomes the only checked skin entry.
 3. Uncheck it; confirm the gender-matched bundled default skin is restored and its catalog entry is checked.
 4. Activate a different base OBJ; confirm it becomes the only checked model entry.
-5. Uncheck it; confirm the gender-matched hm08 avatar is restored and its catalog entry is checked.
+5. Uncheck it; confirm the gender-matched hm08 avatar is restored, its catalog entry is checked, and the previously selected skin remains applied.
 6. Attempt an invalid material, image, or OBJ; confirm its checkbox returns to unchecked and the previously active resource remains selected.
 7. Uncheck a non-active catalog entry; confirm the visible avatar/skin does not change.
+8. Load a one-piece skin while Head + Body mode is active; confirm the editor switches to Single Atlas before applying that texture.
