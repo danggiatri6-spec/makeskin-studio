@@ -952,7 +952,12 @@ void MainWindow::loadAvatarMesh()
     m_chestWeight->setValue(50);
     m_backWeight->setValue(50);
     m_morphTargetLabel->setText(tr("No muscle preset loaded"));
-    statusBar()->showMessage("3D avatar mesh loaded: " + QFileInfo(path).fileName(), 6000);
+    const QStringList materialSlots = m_preview3D->materialSlotNames();
+    const QString slotSummary = materialSlots.isEmpty()
+        ? tr("No named OBJ material groups were found.")
+        : tr("OBJ material groups: %1").arg(materialSlots.join(", "));
+    statusBar()->showMessage(
+        tr("3D avatar mesh loaded: %1 | %2").arg(QFileInfo(path).fileName(), slotSummary), 10000);
 }
 
 void MainWindow::loadMusclePreset()
