@@ -121,7 +121,6 @@ private:
     bool m_seamGlReady = false;
     bool m_seamEditingEnabled = false;
     int m_draggedSeamPoint = -1;
-    float m_draggedSeamDepth = 0.0f;
     QVector<QVector3D> m_seamDragStart;
     QVector<QVector<QVector3D>> m_seamUndoStack;
     QVector<QVector<QVector3D>> m_seamRedoStack;
