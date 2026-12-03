@@ -3,6 +3,7 @@
 class UVEditor;
 class Preview3D;
 class FusionPanel;
+class AssetLibraryDock;
 class QDoubleSpinBox;
 class QSlider;
 class QPushButton;
@@ -16,6 +17,7 @@ public:
     explicit MainWindow(QWidget *parent = nullptr);
 private:
     void createMenus();
+    void activateLibraryAsset(const QString &path, const QString &kind);
     void openBaseTexture();
     void addPhotoLayer();
     void openMaterialFile();
