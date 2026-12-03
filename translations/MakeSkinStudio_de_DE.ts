@@ -196,28 +196,28 @@
    <translation>Fusionseinstellungen geändert; die produktive Fusion ist noch nicht verbunden.</translation>
   </message>
    <message>
-   <source>&Edit</source>
-   <translation>&Bearbeiten</translation>
+   <source>&amp;Edit</source>
+   <translation>&amp;Bearbeiten</translation>
   </message>
   <message>
-   <source>&View</source>
-   <translation>&Ansicht</translation>
+   <source>&amp;View</source>
+   <translation>&amp;Ansicht</translation>
   </message>
   <message>
-   <source>&Avatar</source>
-   <translation>&Avatar</translation>
+   <source>&amp;Avatar</source>
+   <translation>&amp;Avatar</translation>
   </message>
   <message>
-   <source>&Skin</source>
-   <translation>&Skin</translation>
+   <source>&amp;Skin</source>
+   <translation>&amp;Skin</translation>
   </message>
   <message>
-   <source>&Resources</source>
-   <translation>&Ressourcen</translation>
+   <source>&amp;Resources</source>
+   <translation>&amp;Ressourcen</translation>
   </message>
   <message>
-   <source>&Settings</source>
-   <translation>&Einstellungen</translation>
+   <source>&amp;Settings</source>
+   <translation>&amp;Einstellungen</translation>
   </message>
   <message>
    <source>Show Status Bar</source>
