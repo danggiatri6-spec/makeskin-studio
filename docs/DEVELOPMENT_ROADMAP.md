@@ -138,3 +138,21 @@ The native MakeHuman `.target` reader follows the sparse format: zero-based sour
 The 3D preview keeps an undeformed vertex buffer and applies the selected target on the CPU. The slider interpolates from 0% (base mesh) to 100% (full target); render vertices duplicated at UV seams receive the same source-position delta. Smooth normals are rebuilt across those duplicates after deformation. The curated controls are: overall Muscularity (0% minimum, 50% neutral average, 100% maximum; male/female target sets, age young and weight average), Chest/Pectoral (0% decrease, 50% neutral, 100% increase), and Back/Latissimus (same bidirectional scale). Regional channels are independent and additive.
 
 **Important compatibility gate:** MakeHuman targets are tied to an exact base-mesh topology and vertex order. The current application verifies index bounds only and asks the user to confirm compatibility; it cannot prove topology identity. Do not apply a target to an arbitrary OBJ, and do not publish muscle presets until a known matching base mesh/target pair has been downloaded and visually validated.
+
+## Milestone 2A — Automatic MakeHuman resource library (initial)
+
+- [x] Add a dockable right-side resource library to the main editor window
+- [x] Scan the packaged `assets/makehuman` directory automatically at startup
+- [x] Categorize skin materials, skin textures, body/head OBJ models, proxy/clothing definitions, muscle targets, other morph targets, other materials/textures, and pose/catalog metadata
+- [x] Show category counts, resource file names, relative-path tooltips, search, and manual rescan
+- [x] Double-click a skin MHMAT to resolve and load its diffuse texture into the UV editor (UV compatibility remains unverified)
+- [x] Double-click a skin texture to load it into the UV editor
+- [x] Double-click an OBJ to load it into the 3D preview
+- [x] Double-click a morph target only after explicit user confirmation that its exact base mesh is loaded
+- [x] Translate the resource-library interface in Simplified Chinese, Japanese, Korean, German and French
+- [ ] Verify Windows CI build and inspect the resource browser against the actual downloaded CC0 packs
+- [ ] Add native proxy assembly/fitting, clothing preview, and automatic resource compatibility validation
+- [ ] Extend the asset catalog with thumbnail previews and filters by gender, asset type, base mesh and license
+
+**Scope note:** the first resource browser is an index and launch surface, not a claim that every MakeHuman asset type is already editable. Proxy/clothing definitions and non-skin texture maps are listed but not applied automatically. Morph targets remain topology/order-sensitive; the application cannot infer compatibility from a filename alone.
+
