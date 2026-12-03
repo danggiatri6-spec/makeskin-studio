@@ -46,7 +46,7 @@ int main() {
     body.atlasUv[2] = {0.50f, 0.40f};
     clipped.triangles = {head, body};
     TwoPartExportResult clippedTextures;
-    REQUIRE(HeadBodyAtlasConverter::convertClipped(clipped, atlas, config, clippedTextures, &error));
+    REQUIRE(HeadBodyAtlasConverter::convertClipped(clipped, atlas, config.exportTextures, clippedTextures, &error));
     REQUIRE(clippedTextures.headImage.isValid() && clippedTextures.bodyImage.isValid());
     const std::size_t clippedCenter = (16u * 32u + 16u) * 4u;
     REQUIRE(clippedTextures.headImage.rgba[clippedCenter + 1] <
