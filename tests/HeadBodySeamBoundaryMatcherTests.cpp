@@ -2,7 +2,7 @@
 
 #include <cassert>
 #include <cmath>
-#include <iostream>
+#include <iostream>\n#include <vector>
 
 using namespace makeskin::uv;
 
@@ -57,6 +57,73 @@ int main() {
     const std::vector<SeamVec3> exactContour = {
         {0.0, 0.0, 0.0}, {0.0, 1.0, 0.0}, {0.0, 0.0, 1.0}
     };
+    // Simulate triangulation subdividing one long profile edge into two
+    // collinear boundary edges on both output parts.
+    const auto splitContourEdge = [](SeamClipResult& mesh, SkinRegion region) {
+        const SeamVec3 start{0.0, 0.0, 0.0};
+        const SeamVec3 finish{0.0, 1.0, 0.0};
+        const SeamVec3 midpoint{0.0, 0.5, 0.0};
+        std::vector<ClippedUvTriangle> rebuilt;
+        bool didSplit = false;
+        for (const auto& triangle : mesh.triangles) {
+            if (triangle.region != region) {
+                rebuilt.push_back(triangle);
+                continue;
+            }
+            int edgeIndex = -1;
+            bool forward = true;
+            for (int i = 0; i < 3; ++i) {
+                const auto& p = triangle.position[i];
+                const auto& q = triangle.position[(i + 1) % 3];
+                const auto near = [](const SeamVec3& x, const SeamVec3& y) {
+                    return std::abs(x.x-y.x) < 1e-12 &&
+                           std::abs(x.y-y.y) < 1e-12 &&
+                           std::abs(x.z-y.z) < 1e-12;
+                };
+                if (near(p, start) && near(q, finish)) {
+                    edgeIndex = i; forward = true; break;
+                }
+                if (near(p, finish) && near(q, start)) {
+                    edgeIndex = i; forward = false; break;
+                }
+            }
+            if (edgeIndex < 0) {
+                rebuilt.push_back(triangle);
+                continue;
+            }
+            const int next = (edgeIndex + 1) % 3;
+            const int third = (edgeIndex + 2) % 3;
+            const float u = 0.5f * (triangle.atlasUv[edgeIndex].u + triangle.atlasUv[next].u);
+            const float v = 0.5f * (triangle.atlasUv[edgeIndex].v + triangle.atlasUv[next].v);
+            const UvVec2 midUv{u, v};
+            ClippedUvTriangle first = triangle;
+            ClippedUvTriangle second = triangle;
+            first.position[edgeIndex] = triangle.position[edgeIndex];
+            first.position[next] = midpoint;
+            first.position[third] = triangle.position[third];
+            first.atlasUv[edgeIndex] = triangle.atlasUv[edgeIndex];
+            first.atlasUv[next] = midUv;
+            first.atlasUv[third] = triangle.atlasUv[third];
+            second.position[edgeIndex] = midpoint;
+            second.position[next] = triangle.position[next];
+            second.position[third] = triangle.position[third];
+            second.atlasUv[edgeIndex] = midUv;
+            second.atlasUv[next] = triangle.atlasUv[next];
+            second.atlasUv[third] = triangle.atlasUv[third];
+            if (!forward) {
+                // The edge orientation is inherited from the source triangle;
+                // the midpoint split itself is orientation-independent.
+            }
+            rebuilt.push_back(first);
+            rebuilt.push_back(second);
+            didSplit = true;
+        }
+        mesh.triangles = std::move(rebuilt);
+        return didSplit;
+    };
+    assert(splitContourEdge(tetraCut, SkinRegion::Head));
+    assert(splitContourEdge(tetraCut, SkinRegion::Body));
+
     SeamBoundaryMatchReport contourReport;
     assert(HeadBodySeamBoundaryMatcher::analyzeAgainstContour(
         tetraCut, config.axis, config.coordinate, config.tolerance,
