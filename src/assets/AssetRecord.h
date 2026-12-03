@@ -30,6 +30,8 @@ struct AssetRecord
     QString boneNamesHash;
     QStringList dependencies;
     QStringList materialChannels;
+    QString formatParseStatus = QStringLiteral("uninspected");
+    QStringList parserDiagnostics;
     QString compatibilityStatus = QStringLiteral("unknown");
     QStringList compatibilityReasons;
 
