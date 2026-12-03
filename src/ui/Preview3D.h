@@ -39,6 +39,7 @@ public:
 public slots:
     void setPreviewImage(const QImage &image);
     void setMaterialPreviewImages(const QHash<QString, QImage> &images);
+    void setImportedMaterialTexturesEnabled(bool enabled);
 
 protected:
     void initializeGL() override;
@@ -78,6 +79,7 @@ private:
     QImage m_previewImage;
     QHash<QString, QImage> m_materialPreviewImages;
     QHash<QString, QImage> m_importedMaterialImages;
+    bool m_importedMaterialTexturesEnabled = true;
     QHash<QString, GLuint> m_materialTextures;
     QString m_meshName;
     QString m_meshBaseMesh;
