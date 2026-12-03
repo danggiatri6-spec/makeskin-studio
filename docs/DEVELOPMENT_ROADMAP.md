@@ -32,6 +32,13 @@
 - [ ] Download all three asset archives on Windows and inspect generated manifests/catalogs
 - [x] Windows application build and tests passed at the earlier OBJ-renderer baseline (commit 164a627de211fd2610857f26b9ddc91389b681fe); latest proxy-parser integration CI is being repaired
 
+## Language support
+
+- [x] Add a Language menu with English, Simplified Chinese, Japanese, Korean, German and French options
+- [x] Persist the selected locale and load Qt translation catalogs at startup
+- [x] Compile and embed translation catalogs into the application
+- [ ] Complete translation coverage for every dialog, error message and dynamically generated label
+
 ## Milestone 1 — Usable 2D editor
 
 - [x] Photo layer list, visibility, opacity, ordering and lock
