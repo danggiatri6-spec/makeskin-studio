@@ -12,6 +12,9 @@
 #include <QAction>
 #include <QActionGroup>
 #include <QDialog>
+#include <QDockWidget>
+#include <QTabWidget>
+#include <QToolBar>
 #include <QFont>
 #include <QGroupBox>
 #include <QCheckBox>
@@ -52,8 +55,8 @@
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 {
     setWindowTitle("MakeSkin Studio 0.1.0");
-    resize(1440, 900);
-    setMinimumSize(1000, 650);
+    resize(1600, 960);
+    setMinimumSize(1120, 720);
 
     auto *splitter = new QSplitter(Qt::Horizontal, this);
     auto *uvPane = new QWidget(splitter);
@@ -141,7 +144,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     layerPanelLayout->setSpacing(3);
     layerPanelLayout->addWidget(new QLabel(tr("Layers (check to show/hide)"), layerPanel));
     m_layerList = new QListWidget(layerPanel);
-    m_layerList->setMaximumHeight(125);
+    m_layerList->setMinimumHeight(150);
+    m_layerList->setMaximumHeight(240);
     layerPanelLayout->addWidget(m_layerList);
     auto *uvGuideControls = new QHBoxLayout();
     auto *uvGuideVisible = new QCheckBox(tr("UV Guide Layer"), layerPanel);
@@ -200,7 +204,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     layerButtons->addWidget(m_layerUp);
     layerButtons->addWidget(m_layerDown);
     layerPanelLayout->addLayout(layerButtons);
-    uvLayout->addWidget(layerPanel);
     m_preview3D = new Preview3D(splitter);
     splitter->addWidget(uvPane);
     splitter->addWidget(m_preview3D);
@@ -210,13 +213,14 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 
     auto *central = new QWidget(this);
     auto *layout = new QVBoxLayout(central);
-    layout->setContentsMargins(6, 6, 6, 6);
-    layout->setSpacing(6);
+    layout->setContentsMargins(4, 4, 4, 4);
+    layout->setSpacing(4);
     layout->addWidget(splitter, 1);
 
-    auto *shapeControls = new QWidget(central);
-    auto *shapeLayout = new QHBoxLayout(shapeControls);
-    shapeLayout->setContentsMargins(6, 2, 6, 2);
+    auto *shapeControls = new QWidget(this);
+    auto *shapeLayout = new QVBoxLayout(shapeControls);
+    shapeLayout->setContentsMargins(8, 8, 8, 8);
+    shapeLayout->setSpacing(8);
     auto *loadMorph = new QPushButton(tr("Load Muscle Preset..."), shapeControls);
     m_muscleGender = new QComboBox(shapeControls);
     m_muscleGender->addItem(tr("Male"), "male");
@@ -236,11 +240,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     shapeLayout->addWidget(m_morphTargetLabel, 1);
     shapeLayout->addWidget(new QLabel(tr("Amount"), shapeControls));
     shapeLayout->addWidget(m_morphWeight);
-    layout->addWidget(shapeControls);
-
-    auto *regionalControls = new QWidget(central);
-    auto *regionalLayout = new QHBoxLayout(regionalControls);
-    regionalLayout->setContentsMargins(6, 0, 6, 2);
+    
+    auto *regionalControls = new QWidget(this);
+    auto *regionalLayout = new QVBoxLayout(regionalControls);
+    regionalLayout->setContentsMargins(8, 8, 8, 8);
+    regionalLayout->setSpacing(8);
     regionalLayout->addWidget(new QLabel(tr("Chest"), regionalControls));
     m_chestWeight = new QSlider(Qt::Horizontal, regionalControls);
     m_chestWeight->setRange(0, 100);
@@ -259,11 +263,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     m_backWeight->setTickInterval(50);
     m_backWeight->setToolTip("0% = decrease, 50% = neutral, 100% = increase");
     regionalLayout->addWidget(m_backWeight, 1);
-    layout->addWidget(regionalControls);
-
-    auto *layerControls = new QWidget(central);
-    auto *layerLayout = new QHBoxLayout(layerControls);
-    layerLayout->setContentsMargins(6, 2, 6, 2);
+    
+    auto *layerControls = new QWidget(this);
+    auto *layerLayout = new QVBoxLayout(layerControls);
+    layerLayout->setContentsMargins(8, 8, 8, 8);
+    layerLayout->setSpacing(8);
     layerLayout->addWidget(new QLabel(tr("Photo layer:"), layerControls));
     layerLayout->addWidget(new QLabel(tr("Scale"), layerControls));
     m_layerScale = new QDoubleSpinBox(layerControls);
@@ -297,10 +301,21 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     layerLayout->addWidget(m_layerFeather);
     m_resetLayer = new QPushButton(tr("Reset Layer"), layerControls);
     layerLayout->addWidget(m_resetLayer);
-    layout->addWidget(layerControls);
+    
+    m_fusionPanel = new FusionPanel(this);
 
-    m_fusionPanel = new FusionPanel(central);
-    layout->addWidget(m_fusionPanel);
+    auto *toolsDock = new QDockWidget(tr("Tools and Properties"), this);
+    toolsDock->setObjectName("WorkspaceToolsDock");
+    toolsDock->setMinimumWidth(300);
+    toolsDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
+    auto *toolTabs = new QTabWidget(toolsDock);
+    toolTabs->setDocumentMode(true);
+    toolTabs->addTab(shapeControls, tr("Avatar"));
+    toolTabs->addTab(layerPanel, tr("UV Layers"));
+    toolTabs->addTab(layerControls, tr("Photo Layer"));
+    toolTabs->addTab(m_fusionPanel, tr("Fusion"));
+    toolsDock->setWidget(toolTabs);
+    addDockWidget(Qt::LeftDockWidgetArea, toolsDock);
     setCentralWidget(central);
 
     QString assetRoot = QDir(QCoreApplication::applicationDirPath())
@@ -309,6 +324,27 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         assetRoot = QDir::current().filePath("assets/makehuman");
     auto *assetLibrary = new AssetLibraryDock(assetRoot, this);
     addDockWidget(Qt::RightDockWidgetArea, assetLibrary);
+    assetLibrary->setObjectName("AssetLibraryDock");
+    assetLibrary->setMinimumWidth(320);
+    addDockWidget(Qt::RightDockWidgetArea, assetLibrary);
+    resizeDocks({toolsDock, assetLibrary}, {340, 380}, Qt::Horizontal);
+    auto *windowMenu = menuBar()->addMenu(tr("&Window"));
+    windowMenu->addAction(toolsDock->toggleViewAction());
+    windowMenu->addAction(assetLibrary->toggleViewAction());
+
+    auto *quickToolbar = addToolBar(tr("Quick Actions"));
+    quickToolbar->setObjectName("QuickActionsToolbar");
+    quickToolbar->setMovable(false);
+    auto *quickOpenSkin = quickToolbar->addAction(tr("Open Skin"));
+    auto *quickAddPhoto = quickToolbar->addAction(tr("Add Photo"));
+    auto *quickExport = quickToolbar->addAction(tr("Export Texture"));
+    quickToolbar->addSeparator();
+    auto *quickAvatar = quickToolbar->addAction(tr("Avatar Profile"));
+    connect(quickOpenSkin, &QAction::triggered, this, &MainWindow::openBaseTexture);
+    connect(quickAddPhoto, &QAction::triggered, this, &MainWindow::addPhotoLayer);
+    connect(quickExport, &QAction::triggered, this, &MainWindow::exportSkinTexture);
+    connect(quickAvatar, &QAction::triggered, this, &MainWindow::chooseAvatarGender);
+
     connect(assetLibrary, &AssetLibraryDock::assetActivated,
             this, &MainWindow::activateLibraryAsset);
     connect(assetLibrary, &AssetLibraryDock::assetToggled, this,
