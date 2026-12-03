@@ -36,7 +36,12 @@ bool parseFloat(const std::string& text, float* out)
         return true;
     } catch (...) { return false; }
 }
-std::string lower(std::string value)\n{\n    std::transform(value.begin(), value.end(), value.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });\n    return value;\n}\nbool isTextureKey(const std::string& key)
+std::string lower(std::string value)
+{
+    std::transform(value.begin(), value.end(), value.begin(),
+        [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return value;
+}\nbool isTextureKey(const std::string& key)
 {
     const auto k = MhMatDocument::normalizeKey(key);
     return k.find("texture") != std::string::npos ||
