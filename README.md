@@ -4,7 +4,7 @@ Standalone Windows 10/11 x64 skin texture editor built with C++17 and Qt 6.
 
 ## Product vision
 
-A split workspace with a 2D UV editor on one side and a real-time 3D avatar preview on the other. Users can import a photograph as a non-destructive layer, position and transform it over a **single combined Head + Body UV atlas**, then blend it into the surrounding skin to reduce visible color and luminance differences while preserving facial detail.
+A split workspace with a 2D UV editor on one side and a real-time 3D avatar preview on the other. Users can import a photograph as a non-destructive layer, position and transform it over a **single combined Head + Body UV atlas**, then blend it into the surrounding skin to reduce visible color and luminance differences while preserving facial detail. Both a single combined atlas and a split Head + Body texture layout are product requirements; split mode will allow independent resolution and editing for each map.
 
 ## Current implementation
 
