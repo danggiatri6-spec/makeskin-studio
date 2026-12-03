@@ -28,6 +28,8 @@ int main(int argc, char **argv)
     original.redistributionAllowed = true;
     original.licenseEvidencePath = "LICENSE.txt";
     original.compatibilityReasons = {"scanned"};
+    original.formatParseStatus = "parsed";
+    original.parserDiagnostics = {"texture missing"};
 
     const QJsonObject json = original.toJson();
     const AssetRecord restored = AssetRecord::fromJson(
@@ -36,6 +38,8 @@ int main(int argc, char **argv)
     assert(restored.providerId == original.providerId);
     assert(restored.dependencies == original.dependencies);
     assert(restored.vertexCount == -1);
+    assert(restored.formatParseStatus == "parsed");
+    assert(restored.parserDiagnostics == original.parserDiagnostics);
 
     AssetCompatibilityProfile target;
     target.assetType = "morph_target";
