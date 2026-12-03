@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <QTransform>
 
 namespace makeskin::headtexture {
 namespace {
@@ -92,7 +93,9 @@ ComposeResult FacePatchComposer::compose(const QImage &templateImage,
         !std::isfinite(settings.colorMatchStrength) ||
         settings.colorMatchStrength < 0.0 || settings.colorMatchStrength > 1.0 ||
         !std::isfinite(settings.colorMatchBandFraction) ||
-        settings.colorMatchBandFraction < 0.0 || settings.colorMatchBandFraction > 0.5) {
+        settings.colorMatchBandFraction < 0.0 || settings.colorMatchBandFraction > 0.5 ||
+        !std::isfinite(settings.rotationDegrees) ||
+        settings.rotationDegrees < -30.0 || settings.rotationDegrees > 30.0) {
         result.error = QStringLiteral("Blend settings are out of range.");
         return result;
     }
@@ -121,6 +124,13 @@ ComposeResult FacePatchComposer::compose(const QImage &templateImage,
 
     QImage output = templateImage.convertToFormat(QImage::Format_ARGB32);
     QImage patch = photo.copy(boundedSource).convertToFormat(QImage::Format_ARGB32);
+    if (std::abs(settings.rotationDegrees) > 0.001) {
+        QTransform roll;
+        roll.translate(patch.width() / 2.0, patch.height() / 2.0);
+        roll.rotate(settings.rotationDegrees);
+        roll.translate(-patch.width() / 2.0, -patch.height() / 2.0);
+        patch = patch.transformed(roll, Qt::SmoothTransformation);
+    }
     patch = patch.scaled(boundedDest.size(),
         settings.preserveAspectRatio ? Qt::KeepAspectRatio : Qt::IgnoreAspectRatio,
         Qt::SmoothTransformation);
