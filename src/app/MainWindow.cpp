@@ -34,6 +34,7 @@
 #include <QInputDialog>
 #include <QRegularExpression>
 #include <QSplitter>
+#include <QStackedWidget>
 #include <QStatusBar>
 #include <QTextStream>
 #include <QVBoxLayout>
@@ -49,8 +50,42 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     auto *uvPane = new QWidget(splitter);
     auto *uvLayout = new QVBoxLayout(uvPane);
     uvLayout->setContentsMargins(0, 0, 0, 0);
-    m_uvEditor = new UVEditor(uvPane);
-    uvLayout->addWidget(m_uvEditor, 1);
+    auto *textureLayoutBar = new QWidget(uvPane);
+    auto *textureLayoutBarLayout = new QHBoxLayout(textureLayoutBar);
+    textureLayoutBarLayout->setContentsMargins(4, 2, 4, 2);
+    textureLayoutBarLayout->addWidget(new QLabel(tr("Texture Layout"), textureLayoutBar));
+    m_textureLayoutMode = new QComboBox(textureLayoutBar);
+    m_textureLayoutMode->addItem(tr("Single Atlas"), "single");
+    m_textureLayoutMode->addItem(tr("Head + Body"), "split");
+    textureLayoutBarLayout->addWidget(m_textureLayoutMode);
+    textureLayoutBarLayout->addWidget(new QLabel(tr("Texture Target"), textureLayoutBar));
+    m_textureTarget = new QComboBox(textureLayoutBar);
+    textureLayoutBarLayout->addWidget(m_textureTarget, 1);
+    uvLayout->addWidget(textureLayoutBar);
+    m_uvEditorStack = new QStackedWidget(uvPane);
+    m_atlasEditor = new UVEditor(m_uvEditorStack);
+    m_headEditor = new UVEditor(m_uvEditorStack);
+    m_bodyEditor = new UVEditor(m_uvEditorStack);
+    m_uvEditorStack->addWidget(m_atlasEditor);
+    m_uvEditorStack->addWidget(m_headEditor);
+    m_uvEditorStack->addWidget(m_bodyEditor);
+    m_uvEditor = m_atlasEditor;
+    uvLayout->addWidget(m_uvEditorStack, 1);
+    m_textureTarget->addItem(tr("Atlas"), "atlas");
+    connect(m_textureLayoutMode, qOverload<int>(&QComboBox::currentIndexChanged),
+            this, [this](int index) {
+        const QSignalBlocker blocker(m_textureTarget);
+        m_textureTarget->clear();
+        if (index == 0) {
+            m_textureTarget->addItem(tr("Atlas"), "atlas");
+        } else {
+            m_textureTarget->addItem(tr("Head"), "head");
+            m_textureTarget->addItem(tr("Body"), "body");
+        }
+        switchTextureTarget();
+    });
+    connect(m_textureTarget, qOverload<int>(&QComboBox::currentIndexChanged),
+            this, [this](int) { switchTextureTarget(); });
     auto *layerPanel = new QWidget(uvPane);
     auto *layerPanelLayout = new QVBoxLayout(layerPanel);
     layerPanelLayout->setContentsMargins(4, 4, 4, 4);
@@ -242,10 +277,24 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     });
     statusBar()->showMessage(tr("Ready — load a UV base texture."));
 
-    connect(m_uvEditor, &UVEditor::compositeChanged,
-            m_preview3D, &Preview3D::setPreviewImage);
-    connect(m_uvEditor, &UVEditor::selectedLayerChanged,
-            this, &MainWindow::updateLayerControls);
+    const auto connectEditor = [this](UVEditor *editor) {
+        connect(editor, &UVEditor::compositeChanged, this, [this, editor](const QImage &image) {
+            if (editor == m_uvEditor) m_preview3D->setPreviewImage(image);
+        });
+        connect(editor, &UVEditor::selectedLayerChanged, this,
+                [this, editor](bool hasLayer, qreal scale, qreal rotation, int opacity) {
+            if (editor == m_uvEditor) updateLayerControls(hasLayer, scale, rotation, opacity);
+        });
+        connect(editor, &UVEditor::layerListChanged, this, [this, editor] {
+            if (editor == m_uvEditor) refreshLayerList();
+        });
+        connect(editor, &UVEditor::layerSelectionChanged, this, [this, editor](int index) {
+            if (editor == m_uvEditor) updateLayerSelection(index);
+        });
+    };
+    connectEditor(m_atlasEditor);
+    connectEditor(m_headEditor);
+    connectEditor(m_bodyEditor);
     const auto applyLayerControls = [this] {
         m_uvEditor->setSelectedLayerTransform(
             m_layerScale->value(), m_layerRotation->value(), m_layerOpacity->value());
@@ -264,15 +313,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             this, [applyLayerMask](int) { applyLayerMask(); });
     connect(m_layerFeather, &QSlider::valueChanged,
             this, [applyLayerMask](int) { applyLayerMask(); });
-    connect(m_resetLayer, &QPushButton::clicked,
-            m_uvEditor, &UVEditor::resetSelectedPhotoLayer);
+    connect(m_resetLayer, &QPushButton::clicked, this, [this] {
+        m_uvEditor->resetSelectedPhotoLayer();
+    });
     updateLayerControls(false, 100.0, 0.0, 100);
-    connect(m_uvEditor, &UVEditor::layerListChanged,
-            this, &MainWindow::refreshLayerList);
-    connect(m_uvEditor, &UVEditor::layerSelectionChanged,
-            this, &MainWindow::updateLayerSelection);
-    connect(m_layerList, &QListWidget::currentRowChanged,
-            m_uvEditor, &UVEditor::selectPhotoLayer);
+    connect(m_layerList, &QListWidget::currentRowChanged, this, [this](int row) {
+        m_uvEditor->selectPhotoLayer(row);
+    });
     connect(m_layerList, &QListWidget::itemChanged, this,
             [this](QListWidgetItem *item) {
                 if (!item) return;
@@ -1013,4 +1060,26 @@ Proxy fitting metadata detected (not applied to this static preview).";
 Note: this loads the proxy's static OBJ for visual preview. "
         "It does not yet apply MakeHuman's vertex-fitting weights or rigging.");
     statusBar()->showMessage("MakeHuman proxy preview loaded: " + QFileInfo(path).fileName(), 6000);
+}
+
+void MainWindow::switchTextureTarget()
+{
+    const QString target = m_textureTarget->currentData().toString();
+    if (target == "head") {
+        m_uvEditor = m_headEditor;
+        m_uvEditorStack->setCurrentWidget(m_headEditor);
+    } else if (target == "body") {
+        m_uvEditor = m_bodyEditor;
+        m_uvEditorStack->setCurrentWidget(m_bodyEditor);
+    } else {
+        m_uvEditor = m_atlasEditor;
+        m_uvEditorStack->setCurrentWidget(m_atlasEditor);
+    }
+    refreshLayerList();
+    updateLayerControls(m_uvEditor->hasSelectedPhotoLayer(),
+                        m_uvEditor->selectedLayerScalePercent(),
+                        m_uvEditor->selectedLayerRotation(),
+                        m_uvEditor->selectedLayerOpacityPercent());
+    m_preview3D->setPreviewImage(m_uvEditor->compositeImage());
+    statusBar()->showMessage(tr("Editing texture target: %1").arg(m_textureTarget->currentText()), 4000);
 }
