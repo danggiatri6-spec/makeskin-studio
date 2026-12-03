@@ -31,6 +31,7 @@ public:
     void setMorphWeight(float weight);
     void setMorphChannelWeight(const QString &channelId, float weight);
     QString morphTargetName() const { return m_morphTargetName; }
+    QStringList materialSlotNames() const { return m_materialSlotNames; }
     bool hasMesh() const { return !m_vertices.isEmpty(); }
 
 public slots:
@@ -46,6 +47,8 @@ protected:
     void wheelEvent(QWheelEvent *event) override;
 
 private:
+    struct MaterialRange { QString name; int firstIndex = 0; int indexCount = 0; };
+
     struct Vertex {
         float px, py, pz;
         float nx, ny, nz;
@@ -66,6 +69,8 @@ private:
     QString m_morphTargetName;
     float m_morphWeight = 0.0f;
     QVector<quint32> m_indices;
+    QVector<MaterialRange> m_materialRanges;
+    QStringList m_materialSlotNames;
     QImage m_previewImage;
     QString m_meshName;
     QString m_meshBaseMesh;
