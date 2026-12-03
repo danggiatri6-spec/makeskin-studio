@@ -172,12 +172,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     featureGrid->addWidget(applyFeature, 7, 0, 1, 2);
     featureGrid->addWidget(saveFeatureProfile, 7, 2);
     featureGrid->addWidget(loadFeatureProfile, 7, 3);
-    m_featureStatus = new QLabel(tr("Load a base texture, a photo layer and a matching avatar mesh. Enter normalized photo and UV rectangles."), featurePanel);
+    featureGrid->addWidget(clearFeaturePatches, 8, 0, 1, 2);
+    featureGrid->addWidget(pickUVRegion, 8, 2);
+    featureGrid->addWidget(pickPhotoCrop, 8, 3);
+    m_featureStatus = new QLabel(tr("Load a base texture, select a photo layer, then draw the source crop and destination UV region. Apply to update the 3D preview."), featurePanel);
     m_featureStatus->setWordWrap(true);
-    featureGrid->addWidget(clearFeaturePatches, 7, 0, 1, 2);
-    featureGrid->addWidget(pickUVRegion, 7, 2);
-    featureGrid->addWidget(pickPhotoCrop, 7, 3);
-    featureGrid->addWidget(m_featureStatus, 8, 0, 1, 4);
+    featureGrid->addWidget(m_featureStatus, 9, 0, 1, 4);
     uvLayout->addWidget(featurePanel);
     connect(m_featureSelector, qOverload<int>(&QComboBox::currentIndexChanged),
             this, [this](int) { refreshUVFeatureMappingControls(); });
