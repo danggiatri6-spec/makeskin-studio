@@ -50,9 +50,22 @@ int resolveObjIndex(int index, int count)
 
 Preview3D::Preview3D(QWidget *parent) : QOpenGLWidget(parent)
 {
+    // Clean base avatar: body plus standard teeth/tongue; all optional helpers off.
+    m_hm08ComponentVisibility.insert(QStringLiteral("eyes"), false);
+    m_hm08ComponentVisibility.insert(QStringLiteral("hair"), false);
+    m_hm08ComponentVisibility.insert(QStringLiteral("eyelashes"), false);
+    m_hm08ComponentVisibility.insert(QStringLiteral("clothing"), false);
+    m_hm08ComponentVisibility.insert(QStringLiteral("genital"), false);
+    m_hm08ComponentVisibility.insert(QStringLiteral("teeth"), true);
+    m_hm08ComponentVisibility.insert(QStringLiteral("tongue"), true);
     setMinimumSize(320, 320);
     setFocusPolicy(Qt::StrongFocus);
     setUpdateBehavior(QOpenGLWidget::NoPartialUpdate);
+}
+
+void Preview3D::setHm08ComponentVisible(const QString &component, bool visible)
+{
+    m_hm08ComponentVisibility.insert(component.trimmed().toLower(), visible);
 }
 
 Preview3D::~Preview3D()
@@ -81,6 +94,20 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
     QVector<QString> materialOrder;
     QHash<QString, QVector<quint32>> materialIndices;
     QString activeMaterial = QStringLiteral("default");
+    QString activeGroup;
+    const auto hm08GroupVisible = [this](const QString &group) {
+        if (group == QStringLiteral("body")) return true;
+        if (!group.startsWith(QStringLiteral("helper-"))) return false;
+        if (group.contains(QStringLiteral("eyelash"))) return m_hm08ComponentVisibility.value(QStringLiteral("eyelashes"), false);
+        if (group.contains(QStringLiteral("eye"))) return m_hm08ComponentVisibility.value(QStringLiteral("eyes"), false);
+        if (group.contains(QStringLiteral("teeth"))) return m_hm08ComponentVisibility.value(QStringLiteral("teeth"), false);
+        if (group.contains(QStringLiteral("tongue"))) return m_hm08ComponentVisibility.value(QStringLiteral("tongue"), false);
+        if (group.contains(QStringLiteral("genital"))) return m_hm08ComponentVisibility.value(QStringLiteral("genital"), false);
+        if (group.contains(QStringLiteral("hair"))) return m_hm08ComponentVisibility.value(QStringLiteral("hair"), false);
+        if (group.contains(QStringLiteral("skirt")) || group.contains(QStringLiteral("tights")))
+            return m_hm08ComponentVisibility.value(QStringLiteral("clothing"), false);
+        return false;
+    };
     materialOrder.append(activeMaterial);
     materialIndices.insert(activeMaterial, QVector<quint32>());
     QHash<QString, quint32> vertexMap;
@@ -129,8 +156,6 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
         if (values[0] == "v" && values.size() >= 4) {
             QVector3D p(values[1].toFloat(), values[2].toFloat(), values[3].toFloat());
             positions.append(p);
-            minP.setX(qMin(minP.x(), p.x())); minP.setY(qMin(minP.y(), p.y())); minP.setZ(qMin(minP.z(), p.z()));
-            maxP.setX(qMax(maxP.x(), p.x())); maxP.setY(qMax(maxP.y(), p.y())); maxP.setZ(qMax(maxP.z(), p.z()));
         } else if (values[0] == "vt" && values.size() >= 3) {
             texcoords.append(QVector2D(values[1].toFloat(), values[2].toFloat()));
         } else if (values[0] == "vn" && values.size() >= 4) {
@@ -141,6 +166,8 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
                 ((materialLibraryReference.startsWith('"') && materialLibraryReference.endsWith('"')) ||
                  (materialLibraryReference.startsWith('\'') && materialLibraryReference.endsWith('\''))))
                 materialLibraryReference = materialLibraryReference.mid(1, materialLibraryReference.size() - 2);
+        } else if (values[0] == "g" && values.size() >= 2) {
+            activeGroup = QString::fromUtf8(values.mid(1).join(' ')).trimmed().toLower();
         } else if (values[0] == "usemtl" && values.size() >= 2) {
             activeMaterial = QString::fromUtf8(values.mid(1).join(' '));
             if (!materialIndices.contains(activeMaterial)) {
@@ -148,6 +175,11 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
                 materialIndices.insert(activeMaterial, QVector<quint32>());
             }
         } else if (values[0] == "f" && values.size() >= 4) {
+            // The full hm08 OBJ embeds helper geometry as named OBJ groups.
+            // Filter those groups instead of treating hair/skirt/genitals as body.
+            const bool fullHm08 = meshBaseMesh.compare(QStringLiteral("hm08"), Qt::CaseInsensitive) == 0
+                && positions.size() == 19158;
+            if (fullHm08 && !hm08GroupVisible(activeGroup)) continue;
             QVector<quint32> polygon;
             for (int i = 1; i < values.size(); ++i) {
                 if (values[i].startsWith('#')) break;
@@ -198,8 +230,16 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
         materialRanges.append(range);
     }
     if (indices.isEmpty()) {
-        if (error) *error = "OBJ contains no renderable triangle mesh.";
+        if (error) *error = "OBJ contains no renderable triangle mesh after component visibility filtering.";
         return false;
+    }
+
+    // Frame visible geometry only; hidden helpers must not distort camera scale.
+    for (quint32 index : indices) {
+        const Vertex &vertex = vertices[int(index)];
+        const QVector3D point(vertex.px, vertex.py, vertex.pz);
+        minP.setX(qMin(minP.x(), point.x())); minP.setY(qMin(minP.y(), point.y())); minP.setZ(qMin(minP.z(), point.z()));
+        maxP.setX(qMax(maxP.x(), point.x())); maxP.setY(qMax(maxP.y(), point.y())); maxP.setZ(qMax(maxP.z(), point.z()));
     }
 
     // Load the diffuse texture for each named OBJ material when an MTL library is declared.
