@@ -187,6 +187,8 @@ if(BUILD_TESTING)
         src/material/MorphTargetBlend.h
         src/material/MtlDocument.cpp
         src/material/MtlDocument.h
+        src/material/MhProxyDocument.cpp
+        src/material/MhProxyDocument.h
     )
     target_include_directories(Preview3DMaterialSlotTests PRIVATE src)
     target_link_libraries(Preview3DMaterialSlotTests PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets)
