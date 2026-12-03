@@ -31,6 +31,8 @@ qt_add_executable(MakeSkinStudio
     src/fusion/SkinFusion.cpp
     src/fusion/SkinFusion.h
     src/material/MhMatDocument.cpp
+    src/material/MtlDocument.cpp
+    src/material/MtlDocument.h
     src/material/MhMatDocument.h
     src/material/MhProxyDocument.cpp
     src/material/MhProxyDocument.h
@@ -56,6 +58,14 @@ if(BUILD_TESTING)
     )
     target_include_directories(MhMatDocumentTests PRIVATE src)
     add_test(NAME MhMatDocumentTests COMMAND MhMatDocumentTests)
+
+    add_executable(MtlDocumentTests
+        tests/MtlDocumentTests.cpp
+        src/material/MtlDocument.cpp
+        src/material/MtlDocument.h
+    )
+    target_include_directories(MtlDocumentTests PRIVATE src)
+    add_test(NAME MtlDocumentTests COMMAND MtlDocumentTests)
 
     add_executable(MhProxyDocumentTests
         tests/MhProxyDocumentTests.cpp
