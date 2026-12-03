@@ -37,6 +37,7 @@ public:
 
 public slots:
     void setPreviewImage(const QImage &image);
+    void setMaterialPreviewImages(const QHash<QString, QImage> &images);
 
 protected:
     void initializeGL() override;
@@ -60,6 +61,7 @@ private:
     bool uploadMesh();
     void applyMorphWeight();
     void uploadTexture();
+    void uploadMaterialTextures();
     void releaseGLResources();
 
     QVector<Vertex> m_vertices;
@@ -73,6 +75,8 @@ private:
     QVector<MaterialRange> m_materialRanges;
     QStringList m_materialSlotNames;
     QImage m_previewImage;
+    QHash<QString, QImage> m_materialPreviewImages;
+    QHash<QString, GLuint> m_materialTextures;
     QString m_meshName;
     QString m_meshBaseMesh;
     QOpenGLShaderProgram m_program;
