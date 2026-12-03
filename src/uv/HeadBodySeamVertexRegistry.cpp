@@ -105,11 +105,25 @@ bool HeadBodySeamVertexRegistry::build(const SeamClipResult& clipped,
                 index=found->second;
             }
             indices[corner]=index;
-            if(std::abs(axisValue(p,axis)-coordinate)<=tolerance) {
+        }
+        // Only vertices belonging to an actual seam-plane edge participate in
+        // the shared registry. A lone tangent contact is not a seam boundary.
+        for(int edge=0;edge<3;++edge) {
+            const int a=edge;
+            const int b=(edge+1)%3;
+            const SeamVec3& pa=triangle.position[a];
+            const SeamVec3& pb=triangle.position[b];
+            if(std::abs(axisValue(pa,axis)-coordinate)>tolerance ||
+               std::abs(axisValue(pb,axis)-coordinate)>tolerance)
+                continue;
+            const int corners[2]={a,b};
+            for(int k=0;k<2;++k) {
+                const int corner=corners[k];
                 QuantizedPoint positionKey;
-                if(!makePositionKey(p,tolerance,positionKey))return false;
+                if(!makePositionKey(triangle.position[corner],tolerance,positionKey))return false;
                 auto& list=seamLookup[positionKey];
-                if(std::find(list.begin(),list.end(),index)==list.end())list.push_back(index);
+                if(std::find(list.begin(),list.end(),indices[corner])==list.end())
+                    list.push_back(indices[corner]);
             }
         }
         IndexedSeamTriangle indexed;
