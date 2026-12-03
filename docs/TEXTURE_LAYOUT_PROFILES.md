@@ -61,6 +61,10 @@ Resolution is selected independently for each target and is not hard-coded to a 
 5. Connect actual mesh material slots and UV sets to 3D preview.
 6. Validate with real MakeHuman assets and at least one imported split-layout avatar before claiming compatibility.
 
+## UI implementation status
+
+The desktop UI now exposes a layout selector (Single Atlas / Head + Body) and a target selector (Atlas / Head / Body). It maintains three independent UVEditor instances so each target retains its own loaded base image, photo layers, UV guide visibility and composite while switching. The active target selection is persisted in QSettings. This is an editing-target workflow only: model material-slot binding and simultaneous multi-map 3D preview are not implemented yet. Each editor still requires the user to load its own matching base texture and UV guide.
+
 ## Current status
 
 This document records the product and architecture decision. The current editor still has one base texture/composite and does not yet implement split target editing, independent head/body export, or material-slot binding. OBJ UV guide generation currently reads UV coordinates but does not identify semantic head/body regions.
