@@ -767,6 +767,7 @@ void Preview3D::initializeGL()
         uniform mat4 uMvp;
         void main() {
             gl_Position = uMvp * vec4(aPosition, 1.0);
+            gl_PointSize = 9.0;
         }
     )";
     const char *seamFragmentShader = R"(
@@ -955,6 +956,11 @@ void Preview3D::paintGL()
         m_seamProgram.setUniformValue("uColor", QVector4D(1.0f, 0.20f, 0.14f, 1.0f));
         m_seamVao.bind();
         glDrawArrays(GL_LINE_LOOP, 0, m_seamVertexData.size() / 3);
+        if (m_seamEditingEnabled) {
+            glEnable(GL_PROGRAM_POINT_SIZE);
+            glDrawArrays(GL_POINTS, 0, m_seamVertexData.size() / 3);
+            glDisable(GL_PROGRAM_POINT_SIZE);
+        }
         m_seamVao.release();
         m_seamProgram.release();
         glDepthMask(GL_TRUE);
@@ -968,23 +974,11 @@ void Preview3D::paintGL()
     }
 
     if (m_seamEditingEnabled && m_seamCandidatePoints.size() >= 3) {
-        QPainter handles(this);
-        handles.setRenderHint(QPainter::Antialiasing, true);
-        handles.setPen(QPen(QColor(255, 245, 220), 1.0));
-        handles.setBrush(QColor(255, 105, 80));
-        for (const QVector3D &point : m_seamCandidatePoints) {
-            const QVector4D clip = (projection * view * model) * QVector4D(point, 1.0f);
-            if (clip.w() <= 0.0f) continue;
-            const float z = clip.z() / clip.w();
-            if (z < -1.0f || z > 1.0f) continue;
-            const QPointF p((clip.x() / clip.w() + 1.0f) * 0.5f * width(),
-                            (1.0f - clip.y() / clip.w()) * 0.5f * height());
-            handles.drawEllipse(p, 4.0, 4.0);
-        }
-        handles.setPen(QColor(255, 245, 220));
-        handles.drawText(QRect(12, 54, width() - 24, 20),
-                         Qt::AlignLeft | Qt::AlignVCenter,
-                         tr("EDIT MODE: drag a red control point | Ctrl+Z undo | Ctrl+Y redo"));
+        QPainter editHint(this);
+        editHint.setPen(QColor(255, 245, 220));
+        editHint.drawText(QRect(12, 54, width() - 24, 20),
+                          Qt::AlignLeft | Qt::AlignVCenter,
+                          tr("EDIT MODE: drag a visible red point | Undo / Redo in MakeHuman Assets menu"));
     }
 
     QPainter label(this);
