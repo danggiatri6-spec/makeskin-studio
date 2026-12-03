@@ -9,6 +9,7 @@
 
 #include <QAction>
 #include <QActionGroup>
+#include <QCheckBox>
 #include <QSettings>
 #include <QCoreApplication>
 #include <QDir>
@@ -57,6 +58,31 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     m_layerList = new QListWidget(layerPanel);
     m_layerList->setMaximumHeight(125);
     layerPanelLayout->addWidget(m_layerList);
+    auto *uvGuideControls = new QHBoxLayout();
+    auto *uvGuideVisible = new QCheckBox(tr("UV Guide Layer"), layerPanel);
+    auto *loadUvGuide = new QPushButton(tr("Load Transparent UV PNG..."), layerPanel);
+    uvGuideVisible->setChecked(QSettings().value("uvGuide/visible", true).toBool());
+    m_uvEditor->setUvGuideVisible(uvGuideVisible->isChecked());
+    uvGuideControls->addWidget(uvGuideVisible);
+    uvGuideControls->addWidget(loadUvGuide);
+    uvGuideControls->addStretch(1);
+    layerPanelLayout->addLayout(uvGuideControls);
+    connect(uvGuideVisible, &QCheckBox::toggled, this, [this](bool visible) {
+        m_uvEditor->setUvGuideVisible(visible);
+        QSettings().setValue("uvGuide/visible", visible);
+    });
+    connect(loadUvGuide, &QPushButton::clicked, this, [this] {
+        const QString path = QFileDialog::getOpenFileName(
+            this, tr("Load Transparent UV Guide"), QString(),
+            tr("PNG Images (*.png);;Image Files (*.png *.tif *.tiff *.bmp)"));
+        if (path.isEmpty()) return;
+        if (!m_uvEditor->setUvGuideImage(path)) {
+            QMessageBox::warning(this, tr("Cannot load UV guide"),
+                                 tr("The selected image could not be loaded."));
+            return;
+        }
+        statusBar()->showMessage(tr("UV guide loaded as a separate display-only layer."), 5000);
+    });
     auto *layerButtons = new QHBoxLayout();
     m_lockLayer = new QPushButton(tr("Lock"), layerPanel);
     m_layerUp = new QPushButton(tr("Move Up"), layerPanel);
