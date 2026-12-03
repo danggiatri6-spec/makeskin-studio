@@ -64,6 +64,8 @@ QJsonObject AssetRecord::toJson() const
     json.insert("boneNamesHash", boneNamesHash);
     json.insert("dependencies", stringsToJson(dependencies));
     json.insert("materialChannels", stringsToJson(materialChannels));
+    json.insert("formatParseStatus", formatParseStatus);
+    json.insert("parserDiagnostics", stringsToJson(parserDiagnostics));
     json.insert("compatibilityStatus", compatibilityStatus);
     json.insert("compatibilityReasons", stringsToJson(compatibilityReasons));
     return json;
@@ -96,6 +98,8 @@ AssetRecord AssetRecord::fromJson(const QJsonObject &json)
     asset.boneNamesHash = json.value("boneNamesHash").toString();
     asset.dependencies = stringsFromJson(json.value("dependencies"));
     asset.materialChannels = stringsFromJson(json.value("materialChannels"));
+    asset.formatParseStatus = json.value("formatParseStatus").toString("uninspected");
+    asset.parserDiagnostics = stringsFromJson(json.value("parserDiagnostics"));
     asset.compatibilityStatus = json.value("compatibilityStatus").toString("unknown");
     asset.compatibilityReasons = stringsFromJson(json.value("compatibilityReasons"));
     return asset;
