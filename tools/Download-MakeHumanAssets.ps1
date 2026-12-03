@@ -67,10 +67,28 @@ $baseMeshUrl = "https://raw.githubusercontent.com/makehumancommunity/makehuman/m
 Write-Host "Downloading official MakeHuman hm08 full base avatar mesh..."
 Invoke-WebRequest -Uri $baseMeshUrl -OutFile $baseMeshPath
 $baseMeshSha256 = (Get-FileHash -LiteralPath $baseMeshPath -Algorithm SHA256).Hash.ToLowerInvariant()
-if (-not (Select-String -LiteralPath $baseMeshPath -Pattern '^# basemesh hm08
+if (-not (Select-String -LiteralPath $baseMeshPath -Pattern '^# basemesh hm08$' -Quiet)) {
+    throw "Downloaded default avatar OBJ does not declare the expected hm08 basemesh."
+}
+$baseMeshVertexCount = @(Select-String -LiteralPath $baseMeshPath -Pattern '^v\s').Count
+if ($baseMeshVertexCount -ne 19158) {
+    throw "Downloaded hm08 base avatar vertex count mismatch: $baseMeshVertexCount (expected 19158)."
+}
+Write-Host "Default full avatar mesh staged: vertices=$baseMeshVertexCount SHA256=$baseMeshSha256"
+
+$manifest = [pscustomobject]@{
     manifestVersion=1; generatedUtc=[DateTime]::UtcNow.ToString("o")
     provider="MakeHuman Community"; assetLicense="CC0-1.0"
-    licenseFile="CC0-LICENSE.txt"; packs=$packResults\n    baseMesh=[pscustomobject]@{ name="MakeHuman hm08 full base avatar"; path="models/makehuman_base_reference.obj"; url=$baseMeshUrl; sha256=$baseMeshSha256; vertexCount=$baseMeshVertexCount; license="CC0-1.0" }
+    licenseFile="CC0-LICENSE.txt"
+    packs=$packResults
+    baseMesh=[pscustomobject]@{
+        name="MakeHuman hm08 full base avatar"
+        path="models/makehuman_base_reference.obj"
+        url=$baseMeshUrl
+        sha256=$baseMeshSha256
+        vertexCount=$baseMeshVertexCount
+        license="CC0-1.0"
+    }
 }
 $manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $InstallRoot "download-manifest.json") -Encoding UTF8
 
