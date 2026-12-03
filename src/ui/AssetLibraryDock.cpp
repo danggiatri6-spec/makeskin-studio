@@ -97,7 +97,7 @@ QString categoryFor(const QString &relativePath, const QString &suffix, QString 
         if (has({"teeth", "tooth"})) { *kind = "teeth_proxy"; return QObject::tr("Standard Anatomy / Teeth"); }
         if (has({"tongue"})) { *kind = "tongue_proxy"; return QObject::tr("Standard Anatomy / Tongue"); }
         if (has({"genital", "genitals", "penis", "vagina", "vulva"})) {
-            *kind = "genital_proxy"; return QObject::tr("Standard Anatomy / Genital Components");
+            *kind = "genital_proxy"; return QObject::tr("Optional Anatomy / Genital Components");
         }
         if (has({"eye"})) { *kind = "eye_proxy"; return QObject::tr("Eyes"); }
         if (has({"cloth", "dress", "shirt", "trouser", "shoe"})) {
@@ -126,7 +126,7 @@ QString categoryFor(const QString &relativePath, const QString &suffix, QString 
         if (has({"teeth", "tooth"})) { *kind = "teeth_texture"; return QObject::tr("Standard Anatomy / Teeth Textures"); }
         if (has({"tongue"})) { *kind = "tongue_texture"; return QObject::tr("Standard Anatomy / Tongue Textures"); }
         if (has({"genital", "genitals", "penis", "vagina", "vulva"})) {
-            *kind = "genital_texture"; return QObject::tr("Standard Anatomy / Genital Textures");
+            *kind = "genital_texture"; return QObject::tr("Optional Anatomy / Genital Textures");
         }
         if (has({"cloth", "dress", "shirt", "trouser", "shoe"})) {
             *kind = "clothing_texture"; return QObject::tr("Clothing Textures");
