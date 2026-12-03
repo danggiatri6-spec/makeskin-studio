@@ -65,7 +65,7 @@ bool UVEditor::addPhotoLayer(const QString &path)
     item->setFlag(QGraphicsItem::ItemIsSelectable, true);
     item->setFlag(QGraphicsItem::ItemIsMovable, true);
     item->setTransformOriginPoint(item->boundingRect().center());
-    item->setToolTip("Photo layer — drag to move; use layer controls to transform.");
+    item->setToolTip(tr("Photo layer — drag to move; use layer controls to transform."));
     const qreal factor = qMin(1.0, 0.45 * m_baseImage.width() / qMax(1, image.width()));
     const QPointF initialPos((m_baseImage.width() - image.width() * factor) / 2.0,
                              (m_baseImage.height() - image.height() * factor) / 2.0);
@@ -156,7 +156,7 @@ void UVEditor::setPhotoLayerLocked(int index, bool locked)
     auto *item = m_photoLayers.at(index);
     item->setData(LayerLockedData, locked);
     item->setFlag(QGraphicsItem::ItemIsMovable, !locked);
-    item->setToolTip(locked ? "Photo layer is locked." : "Photo layer — drag to move.");
+    item->setToolTip(locked ? tr("Photo layer is locked.") : tr("Photo layer — drag to move."));
     emit layerListChanged();
 }
 
