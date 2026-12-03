@@ -95,9 +95,9 @@ bool MhProxyDocument::loadFromFile(const std::string& path, std::string* error)
         const std::string cleaned = trim(line);
 
         if (cleaned.empty()) {
-            if (section == Section::VertexMappings || section == Section::DeleteVertices ||
-                section == Section::LegacyWeights)
-                section = Section::None;
+            // MakeHuman's text parser deliberately keeps the active data section
+            // across blank lines; real proxy files commonly contain whitespace
+            // between the header and mapping rows.
             continue;
         }
 
@@ -180,13 +180,24 @@ bool MhProxyDocument::loadFromFile(const std::string& path, std::string* error)
                 m_vertexMappings.push_back(mapping);
                 continue;
             }
-            // MakeHuman's ASCII format ends a verts section at the first non-numeric line.
-            // That terminator line is consumed, rather than reinterpreted as a new key.
+            // A recognized directive ends the data block. Reprocess that same
+            // line below as a header directive (the upstream parser does this).
             section = Section::None;
-            continue;
         }
 
         if (section == Section::DeleteVertices) {
+            const bool startsNewDirective =
+                key == "verts" || key == "weights" || key == "delete_verts" ||
+                key == "obj_file" || key == "material" || key == "basemesh" ||
+                key == "name" || key == "uuid" || key == "description" ||
+                key == "author" || key == "license" || key == "x_scale" ||
+                key == "y_scale" || key == "z_scale" || key == "shear_x" ||
+                key == "shear_y" || key == "shear_z" || key == "l_shear_x" ||
+                key == "l_shear_y" || key == "l_shear_z" || key == "r_shear_x" ||
+                key == "r_shear_y" || key == "r_shear_z";
+            if (startsNewDirective) {
+                section = Section::None;
+            } else {
             for (std::size_t i = 0; i < words.size();) {
                 std::size_t first = 0;
                 if (!parseIndex(words[i], &first)) {
@@ -216,6 +227,7 @@ bool MhProxyDocument::loadFromFile(const std::string& path, std::string* error)
                 }
             }
             continue;
+            }
         }
 
         if (section == Section::LegacyWeights) {
@@ -223,7 +235,6 @@ bool MhProxyDocument::loadFromFile(const std::string& path, std::string* error)
             if (words.size() >= 2 && isNumericToken(words[0]) && isNumericToken(words[1]))
                 continue;
             section = Section::None;
-            continue;
         }
 
         if (key == "verts") {
