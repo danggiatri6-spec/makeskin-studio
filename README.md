@@ -18,11 +18,12 @@ A split workspace with a 2D UV editor on one side and a real-time 3D avatar prev
 - Native OBJ preview: reads positions, UVs, optional normals, triangulates polygon faces, supports negative OBJ indices and generates smooth normals if missing.
 - MakeHuman morph editing: load an uncompressed sparse `.target` file, or use the bundled CC0 male/female muscularity preset slider (minimum → average → maximum). The preset fixes age to young and weight to average and requires the matching hm08 OBJ with 19,158 source position vertices. CPU deformation updates the 3D mesh live and regenerates smooth normals, including across UV seam duplicates.
 - MakeHuman proxy loader: reads proxy metadata (`obj_file`, `material`, `basemesh`), resolves relative asset paths and loads the referenced static OBJ and diffuse skin map. It does not yet evaluate proxy fitting weights or rigging.
-- Live skin preview: the current 2D composite is uploaded as the mesh Base Color texture whenever it changes; drag in the preview to orbit and use the wheel to zoom.
+- Live skin preview: the current 2D composite is uploaded as the mesh Base Color texture whenever it changes; left-drag orbits, right/middle-drag pans vertically and horizontally, and the wheel zooms.
+- File > Export Skin Texture Only: exports the current UV composite as a standalone PNG without a model or MHMAT sidecar; choose original size or 512/1024/2048/4096 px width while preserving the UV aspect ratio.
 - PowerShell staging script for the official MakeHuman CC0 system assets, natural female skins and natural male skins.
 - CMake install rule copies staged assets beside the executable.
 
-**Build status:** Windows CI passed for the photo layer manager and the initial ellipse mask/feather implementation (run `46897718773`). The native morph-target parser, CPU deformation and bundled male/female muscularity slider are newly committed; their Windows build and CTest result are pending. Visual validation on a real desktop is still outstanding. The current reference OBJ is marked hm08 and is not yet certified compatible with the selected system proxy metadata. Camera pan, advanced PBR material maps and production fusion are not implemented. MHMAT import currently inspects metadata; it does not yet bind all referenced maps to a live material. Fusion remains a masked alpha-blend baseline.
+**Build status:** Windows CI passed for the photo layer manager and the initial ellipse mask/feather implementation (run `46897718773`). The native morph-target parser, CPU deformation and bundled male/female muscularity slider are newly committed; their Windows build and CTest result are pending. Visual validation on a real desktop is still outstanding. The current reference OBJ is marked hm08 and is not yet certified compatible with the selected system proxy metadata. Advanced PBR material maps and production fusion are not implemented. Camera pan and standalone skin PNG export are implemented; automated resource categorization/loading and facial interpenetration diagnostics remain outstanding. MHMAT import currently inspects metadata; it does not yet bind all referenced maps to a live material. Fusion remains a masked alpha-blend baseline.
 
 ## Morph targets and body shape editing
 
@@ -97,6 +98,7 @@ See [MakeHuman Asset Integration Audit](docs/research/MAKEHUMAN_ASSET_INTEGRATIO
 - Each selected photo layer can use Mask: None or Ellipse. Feather controls the soft edge width from 0 to 128 source-image pixels; changes update the UV composite and 3D preview. The mask is non-destructive and does not modify the imported source image.
 - Drag a selected photo layer in the UV canvas to move it. Use the Photo layer controls to scale (1–500%), rotate (-180° to 180°), adjust opacity (0–100%) or reset its original transform.
 - Mouse wheel zooms the UV canvas.
+- 3D preview: left-drag rotates; right- or middle-drag pans horizontally/vertically; wheel zooms.
 
 ## Upstream code reuse and licensing
 
