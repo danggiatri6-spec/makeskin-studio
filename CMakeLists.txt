@@ -28,6 +28,8 @@ add_library(makeskin_uv_core STATIC
     src/uv/HeadBodyUvPartitioner.hpp
     src/uv/ObjUvTriangleReader.cpp
     src/uv/ObjUvTriangleReader.hpp
+    src/uv/HeadBodyAtlasConverter.cpp
+    src/uv/HeadBodyAtlasConverter.hpp
 )
 target_include_directories(makeskin_uv_core PUBLIC src)
 target_compile_features(makeskin_uv_core PUBLIC cxx_std_17)
@@ -101,6 +103,10 @@ if(BUILD_TESTING)
     add_executable(ObjUvTriangleReaderTests tests/ObjUvTriangleReaderTests.cpp)
     target_link_libraries(ObjUvTriangleReaderTests PRIVATE makeskin_uv_core)
     add_test(NAME ObjUvTriangleReaderTests COMMAND ObjUvTriangleReaderTests)
+
+    add_executable(HeadBodyAtlasConverterTests tests/HeadBodyAtlasConverterTests.cpp)
+    target_link_libraries(HeadBodyAtlasConverterTests PRIVATE makeskin_uv_core)
+    add_test(NAME HeadBodyAtlasConverterTests COMMAND HeadBodyAtlasConverterTests)
 
     if(MAKESKIN_HAS_UVW)
         add_executable(UvwRigBackendTests tests/UvwRigBackendTests.cpp)
