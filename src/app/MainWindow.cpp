@@ -18,6 +18,7 @@
 #include <QFont>
 #include <QGroupBox>
 #include <QCheckBox>
+#include <QCloseEvent>
 #include <QSettings>
 #include <QCoreApplication>
 #include <QDir>
@@ -328,6 +329,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     assetLibrary->setMinimumWidth(320);
     addDockWidget(Qt::RightDockWidgetArea, assetLibrary);
     resizeDocks({toolsDock, assetLibrary}, {340, 380}, Qt::Horizontal);
+    QSettings workspaceSettings;
+    if (workspaceSettings.contains("workspace/windowState"))
+        restoreState(workspaceSettings.value("workspace/windowState").toByteArray());
+    if (workspaceSettings.contains("workspace/windowGeometry"))
+        restoreGeometry(workspaceSettings.value("workspace/windowGeometry").toByteArray());
     auto *quickToolbar = addToolBar(tr("Quick Actions"));
     quickToolbar->setObjectName("QuickActionsToolbar");
     quickToolbar->setMovable(false);
@@ -1496,4 +1502,13 @@ void MainWindow::updatePreviewMaterialTextures()
     m_preview3D->setMaterialPreviewImages(images);
     if (!headSlot.isEmpty() && headSlot == bodySlot)
         statusBar()->showMessage(tr("Head and Body must use different material slots."), 6000);
+}
+
+
+void MainWindow::closeEvent(QCloseEvent *event)
+{
+    QSettings settings;
+    settings.setValue("workspace/windowState", saveState());
+    settings.setValue("workspace/windowGeometry", saveGeometry());
+    QMainWindow::closeEvent(event);
 }
