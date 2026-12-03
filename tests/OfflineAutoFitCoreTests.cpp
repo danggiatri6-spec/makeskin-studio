@@ -1,4 +1,9 @@
 #include "autofit/MorphParameterSolver.h"
+#include "autofit/FaceLandmarkMeasurements.h"
+
+#include <QMap>
+#include <QPointF>
+#include <QSize>
 #include "autofit/PhotoMeasurement.h"
 
 #include <cmath>
@@ -63,6 +68,36 @@ int main()
     if (!check(!MorphParameterSolver::propose(
                    1.0, Confidence::High, {1.0, 1.0, 1.0, 0, 50, 100}),
                "degenerate calibration is rejected")) return 1;
+
+
+    QMap<QString, QPointF> facePoints{
+        {"forehead_top", {0.50, 0.10}}, {"chin", {0.50, 0.90}},
+        {"cheek_left", {0.20, 0.48}}, {"cheek_right", {0.80, 0.48}},
+        {"eye_left_inner", {0.44, 0.38}}, {"eye_left_outer", {0.30, 0.36}},
+        {"eye_right_inner", {0.56, 0.38}}, {"eye_right_outer", {0.70, 0.40}},
+        {"nose_wing_left", {0.43, 0.57}}, {"nose_wing_right", {0.57, 0.57}},
+        {"nose_base", {0.50, 0.62}}, {"mouth_left", {0.38, 0.70}},
+        {"mouth_right", {0.62, 0.70}}, {"upper_lip", {0.50, 0.70}},
+        {"lower_lip", {0.50, 0.73}}, {"jaw_left", {0.28, 0.80}},
+        {"jaw_right", {0.72, 0.80}}
+    };
+    const auto faceMetrics = FaceLandmarkMeasurements::fromFrontPhoto(
+        facePoints, QSize(1000, 1000));
+    if (!check(faceMetrics.contains("face_width_over_height") &&
+               std::abs(faceMetrics.value("face_width_over_height") - 0.75) < 1e-9,
+               "front face width is normalized by face height")) return 1;
+    if (!check(faceMetrics.contains("eye_spacing_over_face_width") &&
+               std::abs(faceMetrics.value("eye_spacing_over_face_width") - 0.2) < 1e-9,
+               "inner eye spacing is normalized by cheek width")) return 1;
+    if (!check(faceMetrics.contains("philtrum_length_over_face_height"),
+               "philtrum metric requires a separately marked nose base")) return 1;
+    if (!check(!FaceLandmarkMeasurements::fromFrontPhoto(
+                   facePoints, QSize()).contains("face_width_over_height"),
+               "invalid source image dimensions produce no metrics")) return 1;
+    facePoints.remove("nose_base");
+    if (!check(!FaceLandmarkMeasurements::fromFrontPhoto(
+                   facePoints, QSize(1000, 1000)).contains("philtrum_length_over_face_height"),
+               "missing landmarks omit only dependent metrics")) return 1;
 
     return 0;
 }
