@@ -26,6 +26,7 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QInputDialog>
 #include <QRegularExpression>
 #include <QSplitter>
 #include <QStatusBar>
@@ -317,6 +318,8 @@ void MainWindow::createMenus()
     connect(addPhoto, &QAction::triggered, this, &MainWindow::addPhotoLayer);
     auto *openMaterial = fileMenu->addAction("Open MHMAT Material...");
     connect(openMaterial, &QAction::triggered, this, &MainWindow::openMaterialFile);
+    auto *exportSkin = fileMenu->addAction("Export Skin Texture Only...");
+    connect(exportSkin, &QAction::triggered, this, &MainWindow::exportSkinTexture);
     auto *exportMaterial = fileMenu->addAction("Export Combined Skin + MHMAT...");
     connect(exportMaterial, &QAction::triggered, this, &MainWindow::exportMaterialFile);
     fileMenu->addSeparator();
@@ -521,6 +524,47 @@ void MainWindow::inspectMakeHumanBaseMesh()
         .arg(vertices).arg(texcoords).arg(normals).arg(faces);
     QMessageBox::information(this, "MakeHuman Base Mesh Inspection", report);
     statusBar()->showMessage("MakeHuman OBJ inspected: " + path, 6000);
+}
+
+void MainWindow::exportSkinTexture()
+{
+    const QImage composite = m_uvEditor->compositeImage();
+    if (composite.isNull()) {
+        QMessageBox::warning(this, "Nothing to export",
+                             "Load a base skin texture before exporting.");
+        return;
+    }
+
+    const QStringList sizes = {"Original size", "512 px wide", "1024 px wide",
+                               "2048 px wide", "4096 px wide"};
+    bool accepted = false;
+    const QString choice = QInputDialog::getItem(
+        this, "Export Skin Texture", "Output image size (height keeps the UV aspect ratio):",
+        sizes, 2, false, &accepted);
+    if (!accepted) return;
+
+    QImage output = composite;
+    if (choice != "Original size") {
+        const int targetWidth = choice.section(' ', 0, 0).toInt();
+        const int targetHeight = qMax(1, qRound(
+            double(composite.height()) * targetWidth / qMax(1, composite.width())));
+        output = composite.scaled(targetWidth, targetHeight,
+                                  Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+    }
+
+    const QString path = QFileDialog::getSaveFileName(
+        this, "Export Skin Texture Only", "skin.png", "PNG Image (*.png)");
+    if (path.isEmpty()) return;
+    if (!output.save(path, "PNG")) {
+        QMessageBox::warning(this, "Texture export failed",
+                             "Could not write the skin texture: " + path);
+        return;
+    }
+    QMessageBox::information(this, "Skin texture exported",
+        QString("Skin texture exported without a model or MHMAT sidecar.\\n\\n"
+                "Image: %1\\nSize: %2 x %3")
+            .arg(path).arg(output.width()).arg(output.height()));
+    statusBar()->showMessage("Standalone skin texture exported: " + path, 6000);
 }
 
 void MainWindow::exportMaterialFile()
