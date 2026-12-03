@@ -1,6 +1,7 @@
 #include "AvatarAutoFitDialog.h"
 
 #include "PhotoLandmarkWidget.h"
+#include "PhotoMeasurement.h"
 
 #include <QCheckBox>
 #include <QDialogButtonBox>
@@ -17,6 +18,8 @@
 #include <QTabWidget>
 #include <QVBoxLayout>
 
+#include <optional>
+
 namespace {
 
 QDoubleSpinBox *makeMeasurementSpinBox(QWidget *parent, double maximum,
@@ -32,9 +35,38 @@ QDoubleSpinBox *makeMeasurementSpinBox(QWidget *parent, double maximum,
     return spin;
 }
 
+void addDerivedRatio(
+    QJsonObject &derived,
+    const makeskin::autofit::PhotoLandmarkWidget *widget,
+    const QString &outputKey,
+    const QString &aKey, const QString &bKey,
+    const QString &referenceAKey, const QString &referenceBKey)
+{
+    const auto points = widget->normalizedLandmarks();
+    if (!points.contains(aKey) || !points.contains(bKey) ||
+        !points.contains(referenceAKey) || !points.contains(referenceBKey))
+        return;
+
+    const QSize size = widget->imagePixelSize();
+    if (size.width() <= 0 || size.height() <= 0)
+        return;
+
+    const auto point = [&points](const QString &key) {
+        return makeskin::autofit::Point2D{
+            points.value(key).x(), points.value(key).y()
+        };
+    };
+    const auto ratio = makeskin::autofit::PhotoMeasurement::distanceRatio(
+        point(aKey), point(bKey), point(referenceAKey), point(referenceBKey),
+        size.width(), size.height());
+    if (ratio)
+        derived.insert(outputKey, *ratio);
+}
+
 QJsonObject serializeLandmarks(
     const makeskin::autofit::PhotoLandmarkWidget *widget,
-    bool includePhotoPath)
+    bool includePhotoPath,
+    const QString &photoKind)
 {
     QJsonObject result;
     if (includePhotoPath && !widget->imagePath().isEmpty())
@@ -53,6 +85,40 @@ QJsonObject serializeLandmarks(
         points.insert(it.key(), point);
     }
     result.insert("landmarksNormalized", points);
+
+    QJsonObject derived;
+    if (photoKind == "frontBody") {
+        addDerivedRatio(derived, widget, "shoulderWidthOverBodyHeight",
+                        "shoulder_left", "shoulder_right", "crown", "floor");
+        addDerivedRatio(derived, widget, "waistWidthOverBodyHeight",
+                        "waist_left", "waist_right", "crown", "floor");
+        addDerivedRatio(derived, widget, "hipWidthOverBodyHeight",
+                        "hip_left", "hip_right", "crown", "floor");
+        addDerivedRatio(derived, widget, "headHeightOverBodyHeight",
+                        "crown", "chin", "crown", "floor");
+    } else if (photoKind == "sideBody") {
+        addDerivedRatio(derived, widget, "chestDepthOverBodyHeight",
+                        "chest_front", "chest_back", "crown", "floor");
+        addDerivedRatio(derived, widget, "abdomenDepthOverBodyHeight",
+                        "abdomen_front", "abdomen_back", "crown", "floor");
+        addDerivedRatio(derived, widget, "hipDepthOverBodyHeight",
+                        "hip_front", "glute_back", "crown", "floor");
+    } else if (photoKind == "frontFace") {
+        addDerivedRatio(derived, widget, "faceWidthOverFaceHeight",
+                        "cheek_left", "cheek_right", "forehead_top", "chin");
+        addDerivedRatio(derived, widget, "interocularWidthOverFaceHeight",
+                        "eye_left_inner", "eye_right_inner", "forehead_top", "chin");
+        addDerivedRatio(derived, widget, "noseWidthOverFaceHeight",
+                        "nose_wing_left", "nose_wing_right", "forehead_top", "chin");
+        addDerivedRatio(derived, widget, "mouthWidthOverFaceHeight",
+                        "mouth_left", "mouth_right", "forehead_top", "chin");
+    } else if (photoKind == "sideFace") {
+        addDerivedRatio(derived, widget, "noseProjectionOverFaceHeight",
+                        "forehead", "nose_tip", "forehead", "chin");
+        addDerivedRatio(derived, widget, "chinProjectionOverFaceHeight",
+                        "ear_reference", "chin", "forehead", "chin");
+    }
+    result.insert("derivedRatios", derived);
     return result;
 }
 
@@ -178,10 +244,10 @@ void AvatarAutoFitDialog::saveMeasurementProfile()
 
     const bool includePaths = m_includePhotoPaths->isChecked();
     QJsonObject photos;
-    photos.insert("frontBody", serializeLandmarks(m_frontBody, includePaths));
-    photos.insert("sideBody", serializeLandmarks(m_sideBody, includePaths));
-    photos.insert("frontFace", serializeLandmarks(m_frontFace, includePaths));
-    photos.insert("sideFace", serializeLandmarks(m_sideFace, includePaths));
+    photos.insert("frontBody", serializeLandmarks(m_frontBody, includePaths, "frontBody"));
+    photos.insert("sideBody", serializeLandmarks(m_sideBody, includePaths, "sideBody"));
+    photos.insert("frontFace", serializeLandmarks(m_frontFace, includePaths, "frontFace"));
+    photos.insert("sideFace", serializeLandmarks(m_sideFace, includePaths, "sideFace"));
     root.insert("photos", photos);
 
     QSaveFile file(path);
