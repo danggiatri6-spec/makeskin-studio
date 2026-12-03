@@ -42,6 +42,7 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QInputDialog>
+#include <QLineEdit>
 #include <QRegularExpression>
 #include <QSplitter>
 #include <QStackedWidget>
@@ -1190,14 +1191,14 @@ void MainWindow::generateSeamCandidateProfile()
 
     const QString axisLabel = axisText;
     const QString summary = tr(
-        "Candidate profile saved successfully.\\n\\n"
-        "Review status: CANDIDATE (not approved)\\n"
-        "Source group: %1\\n"
-        "Seam plane: %2 = %3\\n"
-        "Ordered contour points: %4\\n"
-        "Source vertices: %5\\n"
-        "Source polygons in group: %6\\n"
-        "Source SHA-256: %7\\n\\n"
+        "Candidate profile saved successfully.\n\n"
+        "Review status: CANDIDATE (not approved)\n"
+        "Source group: %1\n"
+        "Seam plane: %2 = %3\n"
+        "Ordered contour points: %4\n"
+        "Source vertices: %5\n"
+        "Source polygons in group: %6\n"
+        "Source SHA-256: %7\n\n"
         "This profile is not certified as an anatomical neck seam. "
         "Visually inspect it and test all required body/gender morphs before any approval.")
         .arg(QString::fromStdString(candidate.sourceGroup), axisLabel)
