@@ -213,7 +213,12 @@ The dialog now calculates and displays front-view shoulder, torso, waist and hip
 ## Morph calibration profile
 
 The calibration profile is a versioned JSON data model keyed by stable slider IDs and stable measurement IDs. Each entry stores the measured value at slider minimum, neutral, and maximum. It validates strictly ordered measurement anchors and a 0–100 slider range, supports round-trip JSON serialization, and produces piecewise-linear slider proposals only for explicitly calibrated sliders. It does not apply proposals to the live avatar automatically. Real calibration values must be measured from the active hm08 model at each anchor; placeholder or guessed values must not be shipped as defaults.
-\n\n### Calibration profile file persistence\n\nThe versioned morph calibration profile can now be saved to and loaded from a standalone JSON file. Saves use Qt's atomic file replacement so an interrupted write does not leave a partially written profile. Loading validates JSON syntax, the root object, schema version, profile type, unique slider IDs, finite measurement anchors, and slider ranges before replacing the caller's profile. Failed loads leave the caller's existing profile unchanged. This is a data persistence API; the UI does not yet expose calibration authoring or automatic calibration capture.\n
+
+
+### Calibration profile file persistence
+
+The versioned morph calibration profile can now be saved to and loaded from a standalone JSON file. Saves use Qt's atomic file replacement so an interrupted write does not leave a partially written profile. Loading validates JSON syntax, the root object, schema version, profile type, unique slider IDs, finite measurement anchors, and slider ranges before replacing the caller's profile. Failed loads leave the caller's existing profile unchanged. This is a data persistence API; the UI does not yet expose calibration authoring or automatic calibration capture.
+
 
 ## Geometry-based morph calibration sampling
 
