@@ -2,9 +2,9 @@ name: Windows Build
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'feature/**', 'fix/**' ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, 'feature/**' ]
   workflow_dispatch:
 
 jobs:
@@ -43,6 +43,110 @@ jobs:
           .\\tools\\Download-MakeHumanAssets.ps1
 
           $assetRoot = "assets/makehuman"
+          $defaultAvatar = Join-Path $assetRoot "models/makehuman_base_reference.obj"
+          if (!(Test-Path $defaultAvatar)) {
+            throw "The full hm08 head+body base avatar is missing: $defaultAvatar"
+          }
+          $avatarHeader = Select-String -LiteralPath $defaultAvatar -Pattern '^# basemesh hm08
+          $requiredPacks = @(
+            "packs/makehuman-system-assets",
+            "packs/makehuman-skins-female",
+            "packs/makehuman-skins-male"
+          )
+          foreach ($pack in $requiredPacks) {
+            $path = Join-Path $assetRoot $pack
+            if (!(Test-Path $path)) {
+              throw "Required MakeHuman resource pack is missing: $path"
+            }
+          }
+
+          $files = @(Get-ChildItem -LiteralPath $assetRoot -File -Recurse)
+          $objCount = @($files | Where-Object Extension -eq ".obj").Count
+          $mhmatCount = @($files | Where-Object Extension -eq ".mhmat").Count
+          $imageCount = @($files | Where-Object Extension -in @(".png", ".jpg", ".jpeg", ".tif", ".tiff")).Count
+          if ($objCount -lt 1 -or $mhmatCount -lt 1 -or $imageCount -lt 1) {
+            throw "MakeHuman resource validation failed: OBJ=$objCount MHMAT=$mhmatCount images=$imageCount"
+          }
+
+          Write-Host "Validated MakeHuman resources: files=$($files.Count), OBJ=$objCount, MHMAT=$mhmatCount, images=$imageCount"
+
+      - name: Configure
+        run: cmake -S . -B build -A x64 -DBUILD_TESTING=ON
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Run tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Package portable Windows x64 ZIP
+        shell: pwsh
+        run: |
+          $exe = "build/Release/MakeSkinStudio.exe"
+          if (!(Test-Path $exe)) {
+            throw "Expected Release executable was not produced: $exe"
+          }
+
+          $stage = "package/MakeSkinStudio-Windows-x64"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item $exe "$stage/MakeSkinStudio.exe"
+
+          $assetSource = "build/Release/assets/makehuman"
+          $manifest = Join-Path $assetSource "download-manifest.json"
+          if (!(Test-Path $manifest)) {
+            throw "MakeHuman download manifest is missing from the build output: $manifest"
+          }
+          $assetFiles = @(Get-ChildItem -LiteralPath $assetSource -File -Recurse)
+          $objCount = @($assetFiles | Where-Object Extension -eq ".obj").Count
+          $mhmatCount = @($assetFiles | Where-Object Extension -eq ".mhmat").Count
+          $imageCount = @($assetFiles | Where-Object Extension -in @(".png", ".jpg", ".jpeg", ".tif", ".tiff")).Count
+          if ($objCount -lt 1 -or $mhmatCount -lt 1 -or $imageCount -lt 1) {
+            throw "Packaged MakeHuman resources are incomplete: OBJ=$objCount MHMAT=$mhmatCount images=$imageCount"
+          }
+          $packagedDefaultAvatar = Join-Path $assetSource "models/makehuman_base_reference.obj"
+          if (!(Test-Path $packagedDefaultAvatar)) {
+            throw "The portable package is missing the default full head+body avatar mesh."
+          }
+          $packagedAvatarVertices = @(Select-String -LiteralPath $packagedDefaultAvatar -Pattern '^v\s').Count
+          if ($packagedAvatarVertices -ne 19158) {
+            throw "The packaged default avatar is incomplete: vertices=$packagedAvatarVertices"
+          }
+          New-Item -ItemType Directory -Force -Path "$stage/assets" | Out-Null
+          Copy-Item $assetSource "$stage/assets/makehuman" -Recurse -Force
+          Write-Host "Packaged MakeHuman resources: files=$($assetFiles.Count), OBJ=$objCount, MHMAT=$mhmatCount, images=$imageCount"
+
+          $windeployqt = Get-Command windeployqt -ErrorAction SilentlyContinue
+          if (!$windeployqt) {
+            throw "windeployqt was not found on PATH after installing Qt."
+          }
+          & $windeployqt.Source --release --compiler-runtime --no-translations "$stage/MakeSkinStudio.exe"
+          if ($LASTEXITCODE -ne 0) {
+            throw "windeployqt failed with exit code $LASTEXITCODE"
+          }
+
+          @(
+            "MakeSkin Studio - Windows x64 portable package"
+            ""
+            "Run MakeSkinStudio.exe. Qt runtime libraries and platform plugins are bundled."
+            "This package does not require Qt, CMake, or a separate MakeHuman asset download."
+            "The bundled MakeHuman CC0 system, female skin, male skin, morph and catalog resources are under assets/makehuman. The full hm08 head+body avatar is loaded automatically at startup."
+          ) | Set-Content "$stage/README.txt" -Encoding UTF8
+
+          Compress-Archive -Path "$stage/*" -DestinationPath "package/MakeSkinStudio-Windows-x64.zip" -Force
+
+      - name: Upload Windows x64 portable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: MakeSkinStudio-Windows-x64
+          path: package/MakeSkinStudio-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30
+ -Quiet
+          $avatarVertices = @(Select-String -LiteralPath $defaultAvatar -Pattern '^v\s').Count
+          if (!$avatarHeader -or $avatarVertices -ne 19158) {
+            throw "Default avatar verification failed: hm08=$avatarHeader vertices=$avatarVertices"
+          }
+          Write-Host "Verified full head+body default avatar: hm08, $avatarVertices vertices"
           $requiredPacks = @(
             "packs/makehuman-system-assets",
             "packs/makehuman-skins-female",
