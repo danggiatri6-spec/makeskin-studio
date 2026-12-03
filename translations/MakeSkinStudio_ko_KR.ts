@@ -195,7 +195,35 @@
    <source>Fusion settings changed; production fusion is not connected yet.</source>
    <translation>블렌딩 설정이 변경되었습니다. 실제 블렌딩 기능은 아직 연결되지 않았습니다.</translation>
   </message>
- </context>
+   <message>
+   <source>Layers (check to show/hide)</source>
+   <translation>레이어(체크하여 표시/숨기기)</translation>
+  </message>
+  <message>
+   <source>UV Guide Layer</source>
+   <translation>UV 가이드 레이어</translation>
+  </message>
+  <message>
+   <source>Load Transparent UV PNG...</source>
+   <translation>투명 UV PNG 불러오기...</translation>
+  </message>
+  <message>
+   <source>Load Transparent UV Guide</source>
+   <translation>투명 UV 가이드 불러오기</translation>
+  </message>
+  <message>
+   <source>Cannot load UV guide</source>
+   <translation>UV 가이드를 불러올 수 없음</translation>
+  </message>
+  <message>
+   <source>The selected image could not be loaded.</source>
+   <translation>선택한 이미지를 불러올 수 없습니다.</translation>
+  </message>
+  <message>
+   <source>UV guide loaded as a separate display-only layer.</source>
+   <translation>UV 가이드를 별도의 표시 전용 레이어로 불러왔습니다.</translation>
+  </message>
+</context>
  <context>
   <name>FusionPanel</name>
   <message>
