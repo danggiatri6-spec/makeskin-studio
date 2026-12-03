@@ -12,6 +12,7 @@
 #include <QTreeWidgetItem>
 #include <QVBoxLayout>
 #include <QHash>
+#include <QHeaderView>
 #include <QFile>
 #include <QStringList>
 #include <functional>
@@ -122,7 +123,7 @@ QString packIdFor(const QString &relativePath)
 }
 
 AssetLibraryDock::AssetLibraryDock(const QString &assetRoot, QWidget *parent)
-    : QDockWidget(tr("MakeHuman Resource Library"), parent),
+    : QDockWidget(tr("Asset Library"), parent),
       m_assetRoot(assetRoot)
 {
     setObjectName("MakeHumanAssetLibraryDock");
@@ -144,7 +145,11 @@ AssetLibraryDock::AssetLibraryDock(const QString &assetRoot, QWidget *parent)
     layout->addLayout(searchRow);
 
     m_tree = new QTreeWidget(panel);
-    m_tree->setHeaderHidden(true);
+    m_tree->setColumnCount(2);
+    m_tree->setHeaderLabels({tr("Resource"), tr("Type")});
+    m_tree->setColumnWidth(0, 250);
+    m_tree->header()->setSectionResizeMode(0, QHeaderView::Stretch);
+    m_tree->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
     m_tree->setUniformRowHeights(true);
     m_tree->setAnimated(true);
     m_tree->setIndentation(16);
@@ -236,6 +241,7 @@ void AssetLibraryDock::scanAssets()
         auto *item = new QTreeWidgetItem(categoryNode, QStringList{info.fileName()});
         item->setData(0, PathRole, path);
         item->setData(0, KindRole, kind);
+        item->setText(1, kind);
         // Only types with a defined load/unload path expose active checkboxes.
         if (kind == "skin_material" || kind == "skin_texture" || kind == "model") {
             item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
@@ -272,6 +278,7 @@ void AssetLibraryDock::filterItems(const QString &query)
             childVisible = apply(item->child(i)) || childVisible;
         const bool selfMatch = needle.isEmpty() ||
             item->text(0).contains(needle, Qt::CaseInsensitive) ||
+            item->text(1).contains(needle, Qt::CaseInsensitive) ||
             item->toolTip(0).contains(needle, Qt::CaseInsensitive);
         const bool visible = selfMatch || childVisible;
         item->setHidden(!visible);
