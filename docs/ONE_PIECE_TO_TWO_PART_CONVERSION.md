@@ -203,3 +203,12 @@ The seam boundary matcher now has an additional diagnostic that compares the cli
 A synthetic tetrahedron sliced by a plane provides a closed three-edge contour fixture. The test subdivides one seam edge into two collinear boundary edges on both output parts and verifies that the unsplit profile segment is still fully covered. Moving one contour point within the seam plane must fail the comparison.
 
 This closes an important verification gap: a pair of mutually matching Head/Body boundaries is not sufficient if they do not match the saved Candidate contour. The operation remains diagnostic only. The current clipper still creates a planar half-space cut; this check verifies that the resulting planar boundary equals the saved contour, but it does not yet create arbitrary non-planar cuts, weld shared indexed vertices, cap the open seam, validate normals, or prove a watertight assembled mesh.
+
+
+### Canonical shared seam vertex registry (2026-12-03)
+
+`HeadBodySeamVertexRegistry` converts the triangle-soup clip result into separately indexed Head and Body meshes. Within each part, vertices are deduplicated by quantized position plus UV, so texture seams remain represented by separate render vertices where necessary. Vertices belonging to actual seam-plane boundary edges are additionally assigned a canonical geometric seam ID shared across the Head and Body outputs. The registry returns the per-part index lists for each shared seam ID, allowing later assembly code to identify corresponding geometry without assuming that UV vertex indices are identical.
+
+The registry fails closed if either part has no seam boundary, if the quantized seam-position sets differ, or if source positions/UVs are invalid. Synthetic tests cover shared IDs, UV discontinuities that require multiple render vertices at one geometric point, and a displaced Body seam vertex.
+
+This is an indexed-topology foundation, not yet a full weld/reassembly implementation. It does not merge Head and Body into one mesh, generate caps, reconcile different seam edge subdivisions, validate manifoldness, or prove watertightness. The current clipper still uses an axis-aligned planar half-space cut.
