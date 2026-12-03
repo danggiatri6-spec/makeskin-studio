@@ -103,13 +103,17 @@ foreach ($target in $faceTargetFiles) {
     $destination = Join-Path $faceTargetsRoot ($relative.Replace("/", [IO.Path]::DirectorySeparatorChar))
     $destinationDirectory = Split-Path -Parent $destination
     New-Item -ItemType Directory -Force -Path $destinationDirectory | Out-Null
-    if ((Test-Path -LiteralPath $destination) -and (Get-Item -LiteralPath $destination).Length -gt 0) {
-        continue
+    if (Test-Path -LiteralPath $destination) {
+        if ((Get-Item -LiteralPath $destination).Length -eq [int64]$target.size) {
+            continue
+        }
+        Remove-Item -LiteralPath $destination -Force
     }
     $rawUrl = "https://raw.githubusercontent.com/makehumancommunity/makehuman/$makeHumanRevision/$($target.path)"
     Invoke-WebRequest -Uri $rawUrl -OutFile $destination
-    if (!(Test-Path -LiteralPath $destination) -or (Get-Item -LiteralPath $destination).Length -lt 32) {
-        throw "Downloaded TARGET file is missing or unexpectedly small: $($target.path)"
+    if (!(Test-Path -LiteralPath $destination) -or
+        (Get-Item -LiteralPath $destination).Length -ne [int64]$target.size) {
+        throw "Downloaded TARGET file size does not match the pinned Git tree: $($target.path)"
     }
     $downloadedFaceTargets++
 }
