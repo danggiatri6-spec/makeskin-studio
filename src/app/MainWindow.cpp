@@ -538,6 +538,9 @@ void MainWindow::loadBundledDefaultSkin(const QString &gender)
             7000);
         return;
     }
+    const int atlasMode = m_textureLayoutMode->findData(QStringLiteral("single"));
+    if (atlasMode >= 0 && m_textureLayoutMode->currentIndex() != atlasMode)
+        m_textureLayoutMode->setCurrentIndex(atlasMode);
     if (m_atlasEditor->setBaseTexture(texture)) {
         m_activeSkinAssetPath = texture;
         if (m_assetLibraryDock)
@@ -553,7 +556,8 @@ void MainWindow::loadBundledDefaultAvatar()
 {
     QString error;
     const QString gender = m_currentGender.isEmpty() ? QStringLiteral("female") : m_currentGender;
-    if (!loadGenderAvatar(gender, &error))
+    // Restoring the base mesh must not discard a separately selected skin.
+    if (!loadGenderAvatar(gender, &error, false))
         statusBar()->showMessage(tr("Could not restore default avatar: %1").arg(error), 8000);
 }
 
@@ -652,7 +656,7 @@ void MainWindow::chooseAvatarGender()
     }
 }
 
-bool MainWindow::loadGenderAvatar(const QString &gender, QString *error)
+bool MainWindow::loadGenderAvatar(const QString &gender, QString *error, bool loadDefaultSkin)
 {
     const QString normalized = gender.compare("male", Qt::CaseInsensitive) == 0
         ? QStringLiteral("male") : QStringLiteral("female");
@@ -692,7 +696,7 @@ bool MainWindow::loadGenderAvatar(const QString &gender, QString *error)
     m_morphTargetLabel->setText(tr("%1 base body shape loaded")
         .arg(normalized == "male" ? tr("Male") : tr("Female")));
     refreshMaterialSlotSelectors();
-    loadBundledDefaultSkin(normalized);
+    if (loadDefaultSkin) loadBundledDefaultSkin(normalized);
     updatePreviewMaterialTextures();
     statusBar()->showMessage(
         tr("%1 full-body model and matching one-piece skin loaded.")
@@ -791,6 +795,9 @@ bool MainWindow::activateLibraryAsset(const QString &path, const QString &kind)
         }
         const QString texturePath = QString::fromStdString(
             makeskin::MhMatDocument::resolveTexturePath(path.toStdString(), diffuse));
+        const int atlasMode = m_textureLayoutMode->findData(QStringLiteral("single"));
+        if (atlasMode >= 0 && m_textureLayoutMode->currentIndex() != atlasMode)
+            m_textureLayoutMode->setCurrentIndex(atlasMode);
         if (!QFileInfo::exists(texturePath) || !m_uvEditor->setBaseTexture(texturePath)) {
             QMessageBox::warning(this, tr("Cannot load skin"),
                                  tr("The material's diffuse texture could not be loaded: %1").arg(texturePath));
@@ -802,6 +809,9 @@ bool MainWindow::activateLibraryAsset(const QString &path, const QString &kind)
     }
 
     if (kind == "skin_texture") {
+        const int atlasMode = m_textureLayoutMode->findData(QStringLiteral("single"));
+        if (atlasMode >= 0 && m_textureLayoutMode->currentIndex() != atlasMode)
+            m_textureLayoutMode->setCurrentIndex(atlasMode);
         if (!m_uvEditor->setBaseTexture(path)) {
             QMessageBox::warning(this, tr("Cannot load skin"), tr("The selected image could not be loaded."));
             return false;
