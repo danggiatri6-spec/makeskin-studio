@@ -25,6 +25,28 @@ int main() {
     assert(result.uvPartition.headTriangleCount==1);
     assert(result.uvPartition.bodyTriangleCount==1);
     assert(result.textures.headImage.isValid() && result.textures.bodyImage.isValid());
+
+    // The geometry-driven path uses clipped triangle ownership and interpolated atlas UVs.
+    // A vertical color gradient makes incorrect source-UV sampling visible in each output.
+    SeamClipResult clipped;
+    ClippedUvTriangle head;
+    head.region = SkinRegion::Head;
+    head.atlasUv[0] = {0.10f, 0.60f};
+    head.atlasUv[1] = {0.90f, 0.60f};
+    head.atlasUv[2] = {0.50f, 0.95f};
+    ClippedUvTriangle body;
+    body.region = SkinRegion::Body;
+    body.atlasUv[0] = {0.10f, 0.05f};
+    body.atlasUv[1] = {0.90f, 0.05f};
+    body.atlasUv[2] = {0.50f, 0.40f};
+    clipped.triangles = {head, body};
+    TwoPartExportResult clippedTextures;
+    assert(HeadBodyAtlasConverter::convertClipped(clipped, atlas, config, clippedTextures, &error));
+    assert(clippedTextures.headImage.isValid() && clippedTextures.bodyImage.isValid());
+    const std::size_t clippedCenter = (16u * 32u + 16u) * 4u;
+    assert(clippedTextures.headImage.rgba[clippedCenter + 1] >
+           clippedTextures.bodyImage.rgba[clippedCenter + 1]);
+
     owners.pop_back();
     assert(!HeadBodyAtlasConverter::convert(obj,atlas,owners,config,result,&error));
     assert(error.find("partition")!=std::string::npos);
