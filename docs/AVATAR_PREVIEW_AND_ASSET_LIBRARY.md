@@ -149,6 +149,7 @@ The library's checkboxes represent runtime activation for the currently supporte
 - Unchecking the currently active skin switches to Single Atlas mode and restores the selected gender's bundled default skin. Unchecking the currently active model restores the selected gender's hm08 base avatar and gender morph while preserving the currently selected skin.
 - Unchecking an inactive catalog entry does not disturb the resource currently displayed.
 - Startup default skin/model activation is reflected in the inventory when the corresponding bundled file is indexed.
+- Rescanning the asset catalog preserves the active skin/model indicators when those files are still present.
 
 This synchronization does not add proxy assembly or make unsupported asset types checkable. Proxy, clothing, morph, and anatomy resources remain browseable until their complete load/unload behavior exists.
 
@@ -162,3 +163,4 @@ This synchronization does not add proxy assembly or make unsupported asset types
 6. Attempt an invalid material, image, or OBJ; confirm its checkbox returns to unchecked and the previously active resource remains selected.
 7. Uncheck a non-active catalog entry; confirm the visible avatar/skin does not change.
 8. Load a one-piece skin while Head + Body mode is active; confirm the editor switches to Single Atlas before applying that texture.
+9. Rescan the library while a non-default skin and model are active; confirm both active checks remain accurate.
