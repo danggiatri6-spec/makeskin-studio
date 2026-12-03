@@ -10,6 +10,7 @@ class QPushButton;
 class QListWidget;
 class QComboBox;
 class QLabel;
+class QCheckBox;
 class QStackedWidget;
 class MainWindow final : public QMainWindow
 {
@@ -54,6 +55,7 @@ private:
     QSlider *m_backWeight = nullptr;
     QLabel *m_morphTargetLabel = nullptr;
     QComboBox *m_muscleGender = nullptr;
+    QCheckBox *m_uvGuideVisibleCheck = nullptr;
     QComboBox *m_textureLayoutMode = nullptr;
     QComboBox *m_textureTarget = nullptr;
     QStackedWidget *m_uvEditorStack = nullptr;
