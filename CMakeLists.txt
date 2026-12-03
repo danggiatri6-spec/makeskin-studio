@@ -36,6 +36,8 @@ qt_add_executable(MakeSkinStudio
     src/material/MhMatDocument.h
     src/material/MhProxyDocument.cpp
     src/material/MhProxyDocument.h
+    src/material/AvatarMaterialProfile.cpp
+    src/material/AvatarMaterialProfile.h
     src/material/MorphTargetDocument.cpp
     src/material/MorphTargetDocument.h
     src/material/MorphTargetBlend.cpp
@@ -66,6 +68,16 @@ if(BUILD_TESTING)
     )
     target_include_directories(MtlDocumentTests PRIVATE src)
     add_test(NAME MtlDocumentTests COMMAND MtlDocumentTests)
+
+    add_executable(AvatarMaterialProfileTests
+        tests/AvatarMaterialProfileTests.cpp
+        src/material/AvatarMaterialProfile.cpp
+        src/material/AvatarMaterialProfile.h
+        src/material/MhMatDocument.cpp
+        src/material/MhMatDocument.h
+    )
+    target_include_directories(AvatarMaterialProfileTests PRIVATE src)
+    add_test(NAME AvatarMaterialProfileTests COMMAND AvatarMaterialProfileTests)
 
     add_executable(MhProxyDocumentTests
         tests/MhProxyDocumentTests.cpp
