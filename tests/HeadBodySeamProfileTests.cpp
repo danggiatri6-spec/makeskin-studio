@@ -29,13 +29,16 @@ int main() {
     approved.reviewRecord = "Visual review record reference";
     assert(HeadBodySeamProfileValidator::validate(approved).valid);
 
-    SeamSourceIdentity identity{std::string(64, 'a'), 19158, 13378};
+    SeamSourceIdentity identity{std::string(64, 'a'), 19158, 13378, "body"};
     assert(HeadBodySeamProfileValidator::validateForSource(approved, identity).valid);
     auto wrongIdentity = identity;
     wrongIdentity.sha256 = std::string(64, 'b');
     assert(!HeadBodySeamProfileValidator::validateForSource(approved, wrongIdentity).valid);
     wrongIdentity = identity;
     ++wrongIdentity.faceCount;
+    assert(!HeadBodySeamProfileValidator::validateForSource(approved, wrongIdentity).valid);
+    wrongIdentity = identity;
+    wrongIdentity.group = "other";
     assert(!HeadBodySeamProfileValidator::validateForSource(approved, wrongIdentity).valid);
 
     std::vector<GeometricUvTriangle> geometry(1);
