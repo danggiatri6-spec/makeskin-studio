@@ -264,4 +264,63 @@
    <translation>照片图层 — 拖动以移动。</translation>
   </message>
  </context>
+ <context>
+  <name>AssetLibraryDock</name>
+  <message>
+   <source>MakeHuman Resource Library</source>
+   <translation>MakeHuman 资源库</translation>
+  </message>
+  <message>
+   <source>Search resources...</source>
+   <translation>搜索资源…</translation>
+  </message>
+  <message>
+   <source>Rescan</source>
+   <translation>重新扫描</translation>
+  </message>
+  <message>
+   <source>Skin Materials</source>
+   <translation>皮肤材质</translation>
+  </message>
+  <message>
+   <source>Other Materials</source>
+   <translation>其他材质</translation>
+  </message>
+  <message>
+   <source>Body and Head Models</source>
+   <translation>身体与头部模型</translation>
+  </message>
+  <message>
+   <source>Proxies, Clothes and Parts</source>
+   <translation>Proxy、服装与身体部件</translation>
+  </message>
+  <message>
+   <source>Muscle Targets</source>
+   <translation>肌肉形态目标</translation>
+  </message>
+  <message>
+   <source>Other Morph Targets</source>
+   <translation>其他形态目标</translation>
+  </message>
+  <message>
+   <source>Skin Textures</source>
+   <translation>皮肤纹理</translation>
+  </message>
+  <message>
+   <source>Other Textures</source>
+   <translation>其他纹理</translation>
+  </message>
+  <message>
+   <source>Poses and Catalogs</source>
+   <translation>姿势与目录</translation>
+  </message>
+  <message>
+   <source>Resource folder not found. Expected: %1</source>
+   <translation>未找到资源目录。预期位置：%1</translation>
+  </message>
+  <message>
+   <source>%1 resources listed from %2 scanned files. Double-click an item to open supported assets.</source>
+   <translation>从 %2 个扫描文件中列出 %1 项资源。双击项目可打开支持的资源。</translation>
+  </message>
+ </context>
 </TS>
