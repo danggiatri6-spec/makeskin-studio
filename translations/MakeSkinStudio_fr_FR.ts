@@ -213,7 +213,7 @@
   </message>
   <message>
    <source>&amp;Resources</source>
-   <translation>&Ressources</translation>
+   <translation>&amp;Ressources</translation>
   </message>
   <message>
    <source>&amp;Settings</source>
