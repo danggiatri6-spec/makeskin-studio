@@ -196,28 +196,28 @@
    <translation>融合設定が変更されました。高度な融合処理はまだ接続されていません。</translation>
   </message>
    <message>
-   <source>&Edit</source>
-   <translation>編集(&E)</translation>
+   <source>&amp;Edit</source>
+   <translation>編集(&amp;E)</translation>
   </message>
   <message>
-   <source>&View</source>
-   <translation>表示(&V)</translation>
+   <source>&amp;View</source>
+   <translation>表示(&amp;V)</translation>
   </message>
   <message>
-   <source>&Avatar</source>
-   <translation>アバター(&A)</translation>
+   <source>&amp;Avatar</source>
+   <translation>アバター(&amp;A)</translation>
   </message>
   <message>
-   <source>&Skin</source>
-   <translation>スキン(&S)</translation>
+   <source>&amp;Skin</source>
+   <translation>スキン(&amp;S)</translation>
   </message>
   <message>
-   <source>&Resources</source>
-   <translation>リソース(&R)</translation>
+   <source>&amp;Resources</source>
+   <translation>リソース(&amp;R)</translation>
   </message>
   <message>
-   <source>&Settings</source>
-   <translation>設定(&T)</translation>
+   <source>&amp;Settings</source>
+   <translation>設定(&amp;T)</translation>
   </message>
   <message>
    <source>Show Status Bar</source>
