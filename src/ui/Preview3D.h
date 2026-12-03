@@ -80,4 +80,6 @@ private:
     float m_pitch = 0.0f;
     float m_distance = 3.0f;
     QPoint m_lastMouse;
+    QVector3D m_cameraPan;
+    bool m_panGesture = false;
 };
