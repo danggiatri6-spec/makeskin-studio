@@ -28,6 +28,7 @@
 #include <QListWidgetItem>
 #include <QComboBox>
 #include <QToolButton>
+#include <QToolBar>
 #include <QHBoxLayout>
 #include <QSignalBlocker>
 #include <QMenu>
