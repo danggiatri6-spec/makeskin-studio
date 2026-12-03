@@ -16,11 +16,11 @@ The UV editor now exposes two interactive selection modes:
 - **Clear Applied Patches** removes the composed patch result and outline without deleting the editable photo layers.
 - Mapping profiles are bound to the loaded mesh identity, obj-default UV set, and current texture target; profiles from a different binding are rejected.
 
-The editor currently offers a 2D UV view alongside the existing 3D preview. The crop and destination are user-selected rectangles, not a semantic MakeHuman face mask. The selected photo layer's rotation affects where the user can draw its crop in the editor, but the composer currently samples the original photo pixels without applying a separate corrective roll transform. A dedicated source rotation control is therefore still needed for correcting tilted frontal photographs.
+The editor currently offers a 2D UV view alongside the existing 3D preview. The crop and destination are user-selected rectangles, not a semantic MakeHuman face mask. A dedicated Photo roll correction control now rotates the selected source crop around its center before scaling and placement. It is limited to -30 to +30 degrees to target small camera roll, not perspective/yaw/pitch reconstruction. Rotated pixels are resampled; the crop remains non-destructive and the original photo layer is unchanged.
 
 ## Validation status
 
-The FacePatchComposer unit test covers hard placement, feather transition, Lab boundary adaptation, preservation of the patch interior, and rejection of invalid normalized rectangles. Windows CI for the latest branch head is running; do not treat earlier successful runs as proof that the current Lab/UI changes have passed. Record the exact workflow run and conclusion after completion.
+The FacePatchComposer unit test covers hard placement, feather transition, Lab boundary adaptation, preservation of the patch interior, bounded source roll correction, and rejection of invalid normalized rectangles. Windows CI for the latest branch head is running; do not treat earlier successful runs as proof that the current Lab/UI changes have passed. Record the exact workflow run and conclusion after completion.
 
 ## Coordinate model
 
@@ -47,7 +47,7 @@ The current composer also estimates a restrained sRGB-to-CIE-Lab mean color offs
 
 ## Next milestones
 
-1. Add a dedicated source-photo roll correction control and a non-destructive crop/transform preview.
+1. Add before/crop/composite comparison and explicit undo/restore-template history.
 2. Add template-specific landmark presets for eye line, nose center, mouth line, and chin, using measured MakeHuman UV data rather than guessed coordinates.
 3. Add before/crop/composite comparison and explicit undo/restore-template history.
 4. Evaluate Gaussian/Laplacian multiscale blending on representative MakeHuman textures.
