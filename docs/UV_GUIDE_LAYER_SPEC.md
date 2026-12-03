@@ -75,6 +75,8 @@ The guide asset itself should have an alpha channel. A checkerboard is only the 
 
 ## Implementation progress (2026-12-03)
 
+### OBJ UV generation increment
+
 - Added a separate UV guide pixmap item in the QGraphicsScene, above photo layers and the base texture.
 - Added transparent image loading through the layer panel. The loaded guide is scaled to the base atlas dimensions while preserving its alpha channel.
 - Added a dedicated visibility checkbox. Its state is stored under the QSettings key `uvGuide/visible`.
@@ -82,3 +84,16 @@ The guide asset itself should have an alpha channel. A checkerboard is only the 
 - Added `UVGuideLayerTests` to verify that loading, hiding and showing the guide do not change the skin composite, and that replacing the base texture after loading a guide is safe.
 - Added Chinese, Japanese, Korean, German and French translations for the new controls and messages.
 - Pending: confirm Windows CI and manual UI inspection at multiple zoom levels. This implementation loads a user-supplied transparent UV PNG; it does not yet generate avatar-specific UV linework automatically.
+
+
+- Added `UVGuideGenerator`, which reads Wavefront OBJ `vt` records and texture-coordinate indices on `f` records, including positive and negative OBJ indices.
+- It draws unique UV edges into a transparent RGBA image, supports V-axis inversion and configurable line color/width, and reports malformed/missing UV references.
+- Added a “Generate UV from OBJ...” action. It generates a 1024 × 1024 transparent guide and loads it into the independent display layer.
+- Added `UVGuideGeneratorTests` for a triangle UV mesh, alpha transparency and negative OBJ texture-coordinate indices.
+
+### Known limitations
+
+- This is an OBJ UV-line renderer, not a full MakeHuman asset/profile adapter. It does not yet parse MakeHuman MHMAT/MHCLO/TARGET metadata or infer semantic labels such as head, hands and feet.
+- OBJ groups/material names are not yet used to classify UV regions. Region-specific visibility controls require a verified avatar profile and material/group mapping.
+- The current UI uses a 1024 × 1024 generated guide and scales it to the active atlas. A later improvement should let the user choose the guide resolution or use the exact base texture dimensions.
+- The generator expects OBJ face texture-coordinate indices to reference previously declared `vt` records, as standard OBJ files do.
