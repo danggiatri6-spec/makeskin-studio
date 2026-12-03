@@ -168,3 +168,21 @@ The review screen must support:
 ## Known limitations
 
 Manual landmark placement is required in the first version. Clothing can hide anatomy; body shape cannot be uniquely reconstructed from height and weight; weight does not specify fat/muscle distribution; and front/side photos do not fully determine the back or 3D anatomy. The first release should be described as proportion matching, not exact body scanning.
+
+
+## Implementation status
+
+Phase A currently includes:
+- Pixel-to-centimetre calibration using a user-marked crown-to-floor span and entered height.
+- Dimensionless ratios for uncalibrated face close-ups.
+- Direct-measurement precedence over photo estimates.
+- Piecewise TARGET slider proposal calculation with a neutral value of 50.
+- A Qt photo landmark editor with manual point placement and normalized [0,1] coordinates.
+- An Offline Avatar Auto-Fit dialog with front/side body and front/side face photo tabs, height/weight inputs, optional chest/waist/hip circumferences, and JSON profile export.
+- Optional photo path persistence is off by default; the profile can contain normalized landmark coordinates without storing photo files.
+
+Not yet implemented:
+- Automatic image segmentation or automatic landmark detection.
+- Conversion of a saved profile into calibrated per-target measurements.
+- Applying proposals to the live 3D avatar with undo/redo.
+- Visual verification of every body TARGET against hm08.
