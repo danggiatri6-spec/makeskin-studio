@@ -118,6 +118,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         }
         QSettings().setValue("textureLayout/mode", index);
         switchTextureTarget();
+        if (index == 1) {
+            statusBar()->showMessage(
+                tr("Head + Body editing is enabled, but automatic UV partition is not implemented yet. "
+                   "The two target editors must be populated separately; the bundled hm08 mesh currently exposes one material slot."),
+                12000);
+        }
     });
     connect(m_textureTarget, qOverload<int>(&QComboBox::currentIndexChanged),
             this, [this](int) {
@@ -1199,9 +1205,9 @@ void MainWindow::exportMaterialFile()
     }
 
     QMessageBox::information(this, "Skin exported",
-        "Combined Head + Body texture and MHMAT material were exported.\n\n"
+        "The currently selected texture target and its MHMAT material were exported.\n\n"
         "Texture: " + texturePath + "\nMaterial: " + path);
-    statusBar()->showMessage("Combined skin material exported: " + path, 6000);
+    statusBar()->showMessage("Current texture target material exported: " + path, 6000);
 }
 
 void MainWindow::loadAvatarMesh()

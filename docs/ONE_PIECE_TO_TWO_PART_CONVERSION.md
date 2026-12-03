@@ -22,6 +22,33 @@ The bundled MakeHuman hm08 base OBJ is a single full-body mesh. Its primary surf
 - The 3D preview shows both parts in their correct relative positions and applies the correct independent skin texture to each.
 - Conversion never overwrites the source one-piece mesh or atlas.
 
+## Implementation status (2026-12-03)
+
+The desktop UI currently exposes a Head + Body mode, two independent UV editor widgets, and material-slot selectors. These are editor surfaces only; selecting the mode does **not** partition the hm08 atlas, generate head/body UV sets, populate either target image, or create two material regions on the bundled mesh.
+
+The current bundled hm08 preview is intentionally body-only and has one visible OBJ material range. Therefore, it cannot yet demonstrate two different skin textures on the stock hm08 mesh. The material-slot selectors only bind images to material names already present in the loaded OBJ; they do not create a semantic anatomical split.
+
+The current texture export command exports the active target only. It must not be described as an automatic combined conversion or as a completed two-part export.
+
+### Required implementation order
+
+1. **Anatomical ownership map:** add a versioned, reviewed hm08 face-ownership/seam profile. Each source triangle must be explicitly assigned to Head or Body. Do not infer ownership from a guessed Y coordinate, UV rectangle, helper groups, or the single `body` OBJ group.
+2. **UV partition builder:** read OBJ position/UV/normal indices and the ownership profile; preserve source-face identity and UV seams; generate independent normalized Head and Body UV sets. Define seam-crossing behavior and tests before generating output.
+3. **Atlas remap:** generate `RemapTriangle` records from the original atlas UVs to each target UV set and use `TwoPartSkinRemapper` for rasterization and per-island dilation.
+4. **Preview binding:** create two real material ranges on the same source mesh (without requiring mesh splitting), then bind Head and Body target images to those ranges. Validate that both slots exist and differ.
+5. **Two-target workflow:** initialize target editors from the generated remap, retain independent edits, and export both PNGs plus material/manifest metadata in one operation.
+6. **Optional later mesh split:** only after the two-texture path works, add separate head/body mesh export with seam clipping and reversible source-index maps.
+
+### Acceptance tests
+
+- Every visible source triangle has exactly one owner; no triangle is silently dropped or assigned twice.
+- Head and Body UV islands are non-overlapping within each output atlas and remain inside [0,1].
+- Rasterized output covers the expected UV triangles; dilation does not bleed between islands or targets.
+- A synthetic OBJ with known face ownership produces deterministic head/body maps and round-trips source-face IDs.
+- A single full-body mesh displays both independent textures in the 3D preview using two material ranges.
+- Existing single-atlas editing/export remains unchanged.
+- When no reviewed ownership profile is available, the UI clearly reports that split mode is not yet an automatic conversion.
+
 ## Explicit non-goals for the first conversion milestone
 
 - Do not split by a guessed Y coordinate or by OBJ group labels alone.
