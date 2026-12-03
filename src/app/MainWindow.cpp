@@ -1229,7 +1229,10 @@ void MainWindow::generateSeamCandidateProfile()
     for (const auto &point : candidate.seamLoop)
         overlayPoints.append(QVector3D(float(point.x), float(point.y), float(point.z)));
     QString overlayError;
-    const bool overlayShown = m_preview3D->setSeamCandidateOverlay(objPath, overlayPoints, &overlayError);
+    const int seamPlaneAxis = axis == makeskin::uv::SeamAxis::X ? 0
+        : axis == makeskin::uv::SeamAxis::Y ? 1 : 2;
+    const bool overlayShown = m_preview3D->setSeamCandidateOverlay(
+        objPath, overlayPoints, seamPlaneAxis, float(coordinate), &overlayError);
     if (overlayShown) {
         QObject::disconnect(m_seamEditSaveConnection);
         m_seamEditSaveConnection = connect(
