@@ -1207,7 +1207,19 @@ void MainWindow::generateSeamCandidateProfile()
         .arg(static_cast<qulonglong>(candidate.sourceVertexCount))
         .arg(static_cast<qulonglong>(candidate.sourceFaceCount))
         .arg(QString::fromStdString(candidate.sourceMeshSha256));
-    QMessageBox::information(this, tr("Candidate Profile Saved"), summary);
+    QVector<QVector3D> overlayPoints;
+    overlayPoints.reserve(static_cast<int>(candidate.seamLoop.size()));
+    for (const auto &point : candidate.seamLoop)
+        overlayPoints.append(QVector3D(float(point.x), float(point.y), float(point.z)));
+    QString overlayError;
+    const bool overlayShown = m_preview3D->setSeamCandidateOverlay(objPath, overlayPoints, &overlayError);
+    if (overlayShown) {
+        QMessageBox::information(this, tr("Candidate Profile Saved"),
+                                 summary + tr("\\n\\nThe unapproved contour is now drawn in red on the matching 3D preview."));
+    } else {
+        QMessageBox::information(this, tr("Candidate Profile Saved"),
+                                 summary + tr("\\n\\n3D overlay not shown: %1").arg(overlayError));
+    }
     statusBar()->showMessage(tr("Unapproved seam Candidate saved: %1").arg(savePath), 8000);
 }
 
