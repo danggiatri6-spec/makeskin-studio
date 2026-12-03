@@ -21,8 +21,7 @@ using namespace makeskin::autofit;
 
 static bool check(bool condition, const char *message)
 {
-    if (!condition) std::cerr << "FAILED: " << message << '
-';
+    if (!condition) std::cerr << "FAILED: " << message << '\n';
     return condition;
 }
 
