@@ -71,6 +71,7 @@ private:
     };
 
     bool uploadMesh();
+    bool uploadSeamCandidate();
     void applyMorphWeight();
     void uploadTexture();
     void uploadMaterialTextures();
@@ -96,11 +97,15 @@ private:
     QVector<QVector3D> m_seamCandidatePoints;
     QString m_meshBaseMesh;
     QOpenGLShaderProgram m_program;
+    QOpenGLShaderProgram m_seamProgram;
+    QOpenGLVertexArrayObject m_seamVao;
+    QOpenGLBuffer m_seamVertexBuffer{QOpenGLBuffer::VertexBuffer};
     QOpenGLVertexArrayObject m_vao;
     QOpenGLBuffer m_vertexBuffer{QOpenGLBuffer::VertexBuffer};
     QOpenGLBuffer m_indexBuffer{QOpenGLBuffer::IndexBuffer};
     GLuint m_texture = 0;
     bool m_glReady = false;
+    bool m_seamGlReady = false;
     QVector3D m_center;
     float m_modelScale = 1.0f;
     float m_yaw = 0.0f;
