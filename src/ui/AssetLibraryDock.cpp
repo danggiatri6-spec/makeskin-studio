@@ -151,8 +151,19 @@ AssetLibraryDock::AssetLibraryDock(const QString &assetRoot, QWidget *parent)
     connect(m_tree, &QTreeWidget::itemDoubleClicked, this,
             [this](QTreeWidgetItem *item, int) {
         if (!item || item->data(0, PathRole).isNull()) return;
-        emit assetActivated(item->data(0, PathRole).toString(),
-                            item->data(0, KindRole).toString());
+        if (item->flags().testFlag(Qt::ItemIsUserCheckable))
+            item->setCheckState(0, item->checkState(0) == Qt::Checked ? Qt::Unchecked : Qt::Checked);
+        else
+            emit assetActivated(item->data(0, PathRole).toString(),
+                                item->data(0, KindRole).toString());
+    });
+    connect(m_tree, &QTreeWidget::itemChanged, this,
+            [this](QTreeWidgetItem *item, int column) {
+        if (!item || column != 0 || item->data(0, PathRole).isNull() ||
+            !item->flags().testFlag(Qt::ItemIsUserCheckable)) return;
+        emit assetToggled(item->data(0, PathRole).toString(),
+                          item->data(0, KindRole).toString(),
+                          item->checkState(0) == Qt::Checked);
     });
     scanAssets();
 }
@@ -215,6 +226,11 @@ void AssetLibraryDock::scanAssets()
         auto *item = new QTreeWidgetItem(categoryNode, QStringList{info.fileName()});
         item->setData(0, PathRole, path);
         item->setData(0, KindRole, kind);
+        // Only types with a defined load/unload path expose active checkboxes.
+        if (kind == "skin_material" || kind == "skin_texture" || kind == "model") {
+            item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
+            item->setCheckState(0, Qt::Unchecked);
+        }
         item->setToolTip(0, tr("Type: %1\nSource path: %2").arg(kind, relative));
         ++counts[categoryKey];
         ++listed;
