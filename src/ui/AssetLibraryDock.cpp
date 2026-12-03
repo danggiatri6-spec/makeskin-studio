@@ -12,6 +12,8 @@
 #include <QHBoxLayout>
 #include <QHash>
 #include <QLabel>
+#include <QList>
+#include <QPair>
 #include <QLineEdit>
 #include <QPushButton>
 #include <QStandardPaths>
