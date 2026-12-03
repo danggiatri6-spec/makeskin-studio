@@ -185,3 +185,12 @@ The 3D preview now has an explicit **Edit Seam Candidate Control Points** mode. 
 Each completed drag creates one undo checkpoint (up to 100 checkpoints); the MakeHuman Assets menu exposes Undo/Redo actions with the platform-standard shortcuts. Undo, redo, and completed point drags emit a committed-point signal. The active Candidate JSON profile is atomically rewritten through the existing profile JSON store after each committed edit, retaining the source OBJ hash/counts/group and Candidate review status. If persistence fails, the UI reports that the edit remains in memory but was not saved.
 
 This is a manual contour-adjustment aid, not anatomical validation. The user should rotate the mesh to bring the desired contour side into view before selecting overlapping front/back points. Point handles use the same depth test as the contour. No point is added or removed, the loop's point order is not changed, and edits never promote the profile to Approved or enable mesh clipping.
+
+
+### Shared Head / Body seam boundary verification (2026-12-03)
+
+The geometric seam clipper now has a separate `HeadBodySeamBoundaryMatcher` diagnostic. It examines the clipped Head and Body triangle sets, counts region-local boundary edges that lie on the configured seam plane, canonicalizes their 3D endpoints within the supplied tolerance, and compares the two edge sets. The report includes Head/Body boundary edge counts, matched edges, unmatched edges on each side, and maximum paired endpoint gap.
+
+A synthetic clipping test verifies that a triangle split by the plane produces one matching boundary edge on each side. A negative test deliberately moves one Body-side seam endpoint and verifies that the mismatch is rejected.
+
+This is the first explicit automated check that the two clipped regions expose coincident seam boundaries. It is **not yet a complete watertightness or no-visible-gap guarantee**: it does not weld output vertex indices, generate seam caps, validate normals, test the full hm08 mesh, use a reviewed anatomical contour to define a non-planar cut, or validate morph extremes. The existing clipper still partitions by a plane; the ordered Candidate seam loop is not yet used to constrain the cut surface. The matcher must pass on real source assets before any no-gap claim is made.
