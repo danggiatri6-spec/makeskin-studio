@@ -171,6 +171,30 @@
    <source>Layers (check to show/hide)</source>
    <translation>Calques (cocher pour afficher/masquer)</translation>
   </message>
+  <message>
+   <source>MakeHuman Assets Not Installed</source>
+   <translation>Ressources MakeHuman non installées</translation>
+  </message>
+  <message>
+   <source>Open UV Base Texture</source>
+   <translation>Ouvrir la texture UV de base</translation>
+  </message>
+  <message>
+   <source>Add Photo Layer</source>
+   <translation>Ajouter un calque photo</translation>
+  </message>
+  <message>
+   <source>Load MakeHuman Skin Texture</source>
+   <translation>Charger la texture de peau MakeHuman</translation>
+  </message>
+  <message>
+   <source>Ready — load a UV base texture.</source>
+   <translation>Prêt — chargez une texture UV de base.</translation>
+  </message>
+  <message>
+   <source>Fusion settings changed; production fusion is not connected yet.</source>
+   <translation>Paramètres de fusion modifiés ; la fusion finale n&apos;est pas encore connectée.</translation>
+  </message>
  </context>
  <context>
   <name>FusionPanel</name>
