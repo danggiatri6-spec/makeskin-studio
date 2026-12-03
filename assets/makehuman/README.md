@@ -36,3 +36,14 @@ Archives are intentionally not committed to Git because of their size.
 
 
 Regional muscle targets are also bundled under `morphs/muscle/regions`: chest/pectoral and back/latissimus decrease/increase pairs. All four are official CC0 hm08 targets. The Body Shape panel exposes them as separate 0–100% sliders with 50% neutral; see `docs/research/MAKEHUMAN_MUSCLE_TARGETS.md`.
+
+
+## Official face and head morph targets
+
+The asset installer also retrieves the MakeHuman Community face/head TARGET collection from the pinned upstream revision `a8bc2d54ff0ac92e78ff71431b1023eda42bf482`. It preserves category folders under `targets/`:
+
+- cheek, chin, ears, eyebrows, eyes, forehead, head, mouth, nose and asymmetry.
+
+The MakeHuman project license distinguishes AGPL application code from CC0 graphical assets and explicitly includes targets/modifiers in the CC0 asset category. The installer stores the upstream `LICENSE.ASSETS.md` as `CC0-LICENSE.txt` and generates `face-target-manifest.json` with source revision and per-category counts.
+
+These targets are indexed as source resources. A target is not considered compatible with a loaded mesh solely because its filename or vertex count looks plausible; the base-mesh declaration and exact vertex order must be validated before it is mapped to a face slider.
