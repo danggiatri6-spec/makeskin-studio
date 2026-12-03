@@ -558,5 +558,17 @@
    <source>Eyelid fold angle</source>
    <translation>まぶたの折り目の角度</translation>
   </message>
+   <message>
+   <source>Reset All Face Controls</source>
+   <translation>すべての顔型コントロールをリセット</translation>
+  </message>
+  <message>
+   <source>Return every face slider to its neutral value (50).</source>
+   <translation>すべての顔型スライダーを中立値（50）に戻します。</translation>
+  </message>
+  <message>
+   <source>All face controls have been reset to neutral.</source>
+   <translation>すべての顔型コントロールを中立値に戻しました。</translation>
+  </message>
  </context>
 </TS>
