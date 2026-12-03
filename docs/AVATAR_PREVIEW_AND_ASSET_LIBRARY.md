@@ -31,3 +31,22 @@ Double-click activation is supported only for asset types that the application c
 - CI confirms the mesh exists in the staged distribution.
 - Add a GUI smoke test or Windows screenshot review confirming that the head and body are both visible at startup.
 - Verify the inventory hierarchy against the generated asset manifest, including category counts and search behavior.
+
+## Bundled startup workspace and resource activation
+
+- On startup, the application generates a transparent UV overlay from the bundled hm08 base OBJ. The overlay is a separate display-only layer; it is not merged into the exported skin texture.
+- The initial one-piece atlas skin is selected deterministically from the first existing entry in the bundled official CC0 female-skin catalog. If no valid catalog entry exists, the application reports the missing default instead of silently loading an unrelated image.
+- The inventory exposes active checkboxes for skin materials, skin textures, and full model OBJ files, which currently have defined activation and reset behavior. Double-click toggles the checkbox. Unchecking a skin restores the bundled default skin; unchecking a model restores the bundled full-body avatar.
+- Other resource types remain browsable and can use their existing activation actions, but are not given visibility checkboxes until they have a safe unload/restore implementation.
+
+## Two-part conversion status
+
+The current UI has independent Head and Body texture editors and can bind their composites to distinct imported material slots. The TwoPartSkinRemapper core exists, but a topology-derived triangle map and a real head/body mesh partition are not yet connected to the user workflow. Therefore, selecting Head + Body is currently a two-target preview mode, not a completed automatic conversion of the original one-piece avatar. Do not describe it as a converted two-part model until both the geometry split and texture remap are implemented and validated together.
+
+## Acceptance checks
+
+- Start with the official CC0 assets installed: full avatar visible, one-piece skin loaded, and transparent UV overlay visible.
+- Toggle the UV overlay off and on; verify the exported composite never contains guide pixels.
+- Check a skin in the inventory, then uncheck it and confirm the bundled default skin returns.
+- Check a full model, then uncheck it and confirm the bundled full avatar returns.
+- Confirm Head and Body editors remain independent and material preview uses distinct slots. Automatic conversion still requires a real UV-region map and geometry split.
