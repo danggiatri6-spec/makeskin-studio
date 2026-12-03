@@ -83,7 +83,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         }
         statusBar()->showMessage(tr("UV guide loaded as a separate display-only layer."), 5000);
     });
-    connect(generateUvGuide, &QPushButton::clicked, this, [this] {
+    connect(generateUvGuide, &QPushButton::clicked, this, [this, uvGuideVisible] {
         const QString path = QFileDialog::getOpenFileName(
             this, tr("Generate UV Guide from OBJ"), QString(),
             tr("Wavefront OBJ Mesh (*.obj)"));
