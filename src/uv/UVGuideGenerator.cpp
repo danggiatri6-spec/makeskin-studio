@@ -6,6 +6,12 @@
 #include <QTextStream>
 #include <QVector2D>
 #include <QRegularExpression>
+#include <QObject>
+#include <QPen>
+#include <QPointF>
+#include <QSize>
+#include <QStringList>
+#include <QVector>
 
 #include <algorithm>
 #include <cmath>
