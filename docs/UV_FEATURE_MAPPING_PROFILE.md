@@ -28,8 +28,8 @@ Profiles are saved as JSON and are bound to the SHA-256 content hash of the load
 
 ## Important limitations
 
-- Rectangle coordinates are entered numerically; direct drag-to-draw and landmark snapping are not implemented yet.
-- The selected photo layer's original image is used as the source; its canvas transform is not baked into the source crop.
+- Source-photo crops and destination UV regions can be drawn by dragging in the 2D editor, then fine-tuned numerically. Landmark snapping is not implemented yet.
+- The selected photo layer's original image is used as the source. Drag selection is converted back through the layer transform to normalized source-image coordinates; the layer's visual transform is not baked into the sampled pixels.
 - The symmetry option records whether an eye pair should be linked or independent. Automatic mirrored counterpart generation is not implemented yet; apply the opposite eye as a separate feature mapping.
 - The active UV composite stores applied feature patches and subsequent feature applications build on that composite. Use **Clear Applied Patches** to discard the accumulated result and return to the editable base/photo-layer composite. Changes to a source photo layer do not retroactively alter patches already applied.
 - The feature overlay is a visual UV boundary aid, not part of the exported texture. The composed feature pixels are included in the active UV composite and exported skin texture.
