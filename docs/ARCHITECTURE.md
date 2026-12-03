@@ -35,8 +35,10 @@ The fusion engine accepts images and explicit masks, returns a new image and nev
 - Quick Access exposes existing base-texture, photo-layer, reset-layer and skin-export actions.
 - The Resource Library classifies filename-matched face/head/eye/nose/mouth/jaw/chin/cheek TARGET files under Face Morph Targets.
 - Selecting a face morph target uses the existing TARGET parser and 3D preview path. The app still requires the exact compatible base mesh and currently previews one direct target at a time.
-- Multi-target face morph blending, anatomical control-point validation, named semantic slider mappings and face preset persistence are not claimed as implemented by this update.
-- Filename-based grouping is a discovery aid only; it does not certify target semantics or topology compatibility.
+- FaceMorphDock provides 8 concise categories and 30 semantic controls sourced from the pinned MakeHuman CC0 TARGET collection. Each control loads a verified negative/positive target group and blends it around 50% neutral.
+- Preview3D combines multiple sparse TARGET groups from the immutable base vertex positions and rebuilds smooth normals after deformation. The face panel only enables controls for a mesh declaring hm08 with exactly 19,158 source positions; every TARGET must also declare hm08 and remain within the loaded vertex range.
+- The 30-control mapping is stored in `assets/makehuman/face-morph-mappings.json`. The current panel does not yet provide custom slider authoring, per-side asymmetry editing, undo/redo for face values or persistent face presets.
+- Filename-based resource grouping remains a discovery aid; it does not independently certify target semantics or topology compatibility.
 
 
 ## Official MakeHuman face morph assets
