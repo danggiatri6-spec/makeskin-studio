@@ -23,9 +23,60 @@ bool isSha256(const std::string& value) {
             return std::isxdigit(c) != 0;
         });
 }
-double distanceSquared(const SeamVec3& a, const SeamVec3& b) {
-    const double x=a.x-b.x, y=a.y-b.y, z=a.z-b.z;
-    return x*x+y*y+z*z;
+struct Point2 { double x=0.0, y=0.0; };
+Point2 project(const SeamVec3& p, SeamAxis axis) {
+    switch (axis) {
+        case SeamAxis::X: return {p.y, p.z};
+        case SeamAxis::Y: return {p.x, p.z};
+        case SeamAxis::Z: return {p.x, p.y};
+    }
+    return {p.x, p.z};
+}
+double cross(const Point2& a, const Point2& b, const Point2& c) {
+    return (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+}
+bool onSegment(const Point2& a, const Point2& b, const Point2& p, double eps) {
+    return std::abs(cross(a,b,p)) <= eps*eps &&
+        p.x >= std::min(a.x,b.x)-eps && p.x <= std::max(a.x,b.x)+eps &&
+        p.y >= std::min(a.y,b.y)-eps && p.y <= std::max(a.y,b.y)+eps;
+}
+bool segmentsIntersect(const Point2& a, const Point2& b,
+                       const Point2& c, const Point2& d, double eps) {
+    const double abC=cross(a,b,c), abD=cross(a,b,d);
+    const double cdA=cross(c,d,a), cdB=cross(c,d,b);
+    const auto sign=[eps](double value) { return value>eps*eps?1:(value< -eps*eps?-1:0); };
+    const int s1=sign(abC), s2=sign(abD), s3=sign(cdA), s4=sign(cdB);
+    if (s1*s2<0 && s3*s4<0) return true;
+    return (s1==0 && onSegment(a,b,c,eps)) ||
+           (s2==0 && onSegment(a,b,d,eps)) ||
+           (s3==0 && onSegment(c,d,a,eps)) ||
+           (s4==0 && onSegment(c,d,b,eps));
+}
+bool isSimpleNonZeroLoop(const std::vector<SeamVec3>& loop,
+                         SeamAxis axis, double tolerance) {
+    const std::size_t count=loop.size();
+    std::vector<Point2> points;
+    points.reserve(count);
+    for (const auto& p:loop) points.push_back(project(p,axis));
+    double twiceArea=0.0;
+    for (std::size_t i=0;i<count;++i) {
+        const auto& a=points[i];
+        const auto& b=points[(i+1)%count];
+        twiceArea += a.x*b.y-b.x*a.y;
+    }
+    if (!std::isfinite(twiceArea) || std::abs(twiceArea)<=tolerance*tolerance)
+        return false;
+    for (std::size_t i=0;i<count;++i) {
+        const std::size_t iNext=(i+1)%count;
+        for (std::size_t j=i+1;j<count;++j) {
+            const std::size_t jNext=(j+1)%count;
+            if (i==j || iNext==j || jNext==i) continue;
+            if (segmentsIntersect(points[i],points[iNext],
+                                  points[j],points[jNext],tolerance))
+                return false;
+        }
+    }
+    return true;
 }
 SeamProfileValidation invalid(const char* message) {
     return {false, message};
@@ -47,6 +98,8 @@ SeamProfileValidation HeadBodySeamProfileValidator::validate(
         return invalid("Seam coordinate must be finite and tolerance must be positive.");
     if (profile.seamLoop.size() < 3)
         return invalid("A seam contour requires at least three ordered points.");
+    if (!isSimpleNonZeroLoop(profile.seamLoop, profile.axis, profile.tolerance))
+        return invalid("Seam contour must be a simple, non-self-intersecting loop with non-zero area.");
 
     const double toleranceSquared = profile.tolerance * profile.tolerance;
     for (std::size_t i=0; i<profile.seamLoop.size(); ++i) {
