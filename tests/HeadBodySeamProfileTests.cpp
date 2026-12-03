@@ -8,6 +8,24 @@
 using namespace makeskin::uv;
 
 int main() {
+    // The candidate factory extracts a deterministic closed contour and exact
+    // source identity, but deliberately leaves the profile unapproved.
+    const std::string candidateObj =
+        "v -1 -1 -1\\nv 1 -1 -1\\nv 1 1 -1\\nv -1 1 -1\\n"
+        "v -1 -1 1\\nv 1 -1 1\\nv 1 1 1\\nv -1 1 1\\n"
+        "g body\\nf 1 2 3 4\\nf 5 6 7 8\\nf 1 4 8 5\\nf 2 3 7 6\\n";
+    HeadBodySeamProfile generatedCandidate;
+    std::string factoryError;
+    assert(HeadBodySeamProfileFactory::createCandidateFromObj(
+        candidateObj, "body", SeamAxis::Y, 0.0, 1e-6, true,
+        generatedCandidate, &factoryError));
+    assert(generatedCandidate.reviewStatus == SeamReviewStatus::Candidate);
+    assert(generatedCandidate.reviewedBy.empty());
+    assert(generatedCandidate.reviewRecord.empty());
+    assert(generatedCandidate.sourceGroup == "body");
+    assert(generatedCandidate.seamLoop.size() == 4);
+    assert(HeadBodySeamProfileValidator::validate(generatedCandidate).valid);
+
     HeadBodySeamProfile profile;
     profile.sourceMeshSha256 = std::string(64, 'a');
     profile.sourceVertexCount = 19158;
