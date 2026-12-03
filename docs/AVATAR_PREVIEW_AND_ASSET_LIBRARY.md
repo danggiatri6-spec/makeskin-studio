@@ -35,7 +35,7 @@ Double-click activation is supported only for asset types that the application c
 ## Bundled startup workspace and resource activation
 
 - On startup, the application generates a transparent UV overlay from the bundled hm08 base OBJ. The overlay is a separate display-only layer; it is not merged into the exported skin texture.
-- The initial one-piece atlas skin is selected deterministically from the first existing entry in the bundled official CC0 female-skin catalog. If no valid catalog entry exists, the application reports the missing default instead of silently loading an unrelated image.
+- The initial one-piece atlas skin is selected deterministically from the first existing entry in the active gender's bundled official CC0 skin catalog. If no valid catalog entry exists, the application reports the missing default instead of silently loading an unrelated image.
 - The inventory exposes active checkboxes for skin materials, skin textures, and full model OBJ files, which currently have defined activation and reset behavior. Double-click toggles the checkbox. Unchecking a skin restores the bundled default skin; unchecking a model restores the bundled full-body avatar.
 - Other resource types remain browsable and can use their existing activation actions, but are not given visibility checkboxes until they have a safe unload/restore implementation.
 
