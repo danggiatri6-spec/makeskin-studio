@@ -40,6 +40,19 @@ int main()
             "map options and complete texture reference are preserved as raw value");
     require(body->value("map_Bump") == "-bm 0.35 textures/body_normal.png",
             "normal map options are preserved");
+    require(makeskin::MtlDocument::extractTextureReference(body->value("map_Kd")) ==
+                "textures/body albedo.png", "unquoted paths with spaces are extracted");
+    require(makeskin::MtlDocument::extractTextureReference(body->value("map_Bump")) ==
+                "textures/body_normal.png", "bump multiplier is skipped");
+    require(makeskin::MtlDocument::extractTextureReference(
+                "-clamp on -o 1 0 0 \"textures/head skin.png\"") ==
+                "textures/head skin.png", "quoted filenames and transform options parse");
+    require(makeskin::MtlDocument::extractTextureReference(
+                "-s 1 1 1 -mm 0 1 body.png") == "body.png",
+            "multiple map option groups parse");
+    std::string mapError;
+    require(makeskin::MtlDocument::extractTextureReference("-bm", &mapError).empty() &&
+                !mapError.empty(), "malformed map options return a diagnostic");
     require(body->value("vendorProperty") == "preserve this value",
             "unknown properties are preserved");
     require(document.material("missing") == nullptr, "unknown material returns null");
