@@ -33,6 +33,9 @@ int main()
                "zero height is rejected")) return 1;
     if (!check(!PhotoMeasurement::normalizedRatio(10.0, 0.0),
                "zero reference dimension is rejected")) return 1;
+    if (!check(!PhotoMeasurement::centimetresPerPixel(
+                   180.0, {0.0, 100.0}, {0.0, 20.0}),
+               "floor above crown is rejected")) return 1;
 
     const Observation photo{72.0, MeasurementSource::PhotoLandmark, Confidence::Medium};
     const Observation tape{70.0, MeasurementSource::UserEntered, Confidence::High};
