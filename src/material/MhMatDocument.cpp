@@ -41,7 +41,8 @@ std::string lower(std::string value)
     std::transform(value.begin(), value.end(), value.begin(),
         [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     return value;
-}\nbool isTextureKey(const std::string& key)
+}
+bool isTextureKey(const std::string& key)
 {
     const auto k = MhMatDocument::normalizeKey(key);
     return k.find("texture") != std::string::npos ||
