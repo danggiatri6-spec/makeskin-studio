@@ -15,6 +15,8 @@
 #include <QVector3D>
 #include <QWheelEvent>
 #include <QMatrix4x4>
+#include <QVector4D>
+#include <QPolygonF>
 #include <QSurfaceFormat>
 #include <QDebug>
 #include <cmath>
@@ -279,6 +281,9 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
     m_morphTargetName.clear();
     m_morphWeight = 0.0f;
     m_meshName = QFileInfo(path).fileName();
+    m_meshPath = QFileInfo(path).canonicalFilePath();
+    if (m_meshPath.isEmpty()) m_meshPath = QFileInfo(path).absoluteFilePath();
+    m_seamCandidatePoints.clear();
     m_meshBaseMesh = meshBaseMesh;
 
     if (m_glReady) {
@@ -293,6 +298,32 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
     }
     update();
     return true;
+}
+
+bool Preview3D::setSeamCandidateOverlay(const QString &sourceObjPath,
+                                                const QVector<QVector3D> &points,
+                                                QString *error)
+{
+    QString requested = QFileInfo(sourceObjPath).canonicalFilePath();
+    if (requested.isEmpty()) requested = QFileInfo(sourceObjPath).absoluteFilePath();
+    if (m_meshPath.isEmpty() || requested.compare(m_meshPath, Qt::CaseInsensitive) != 0) {
+        if (error) *error = tr("The seam profile source OBJ is not the mesh currently loaded in the 3D preview. Load that exact OBJ first.");
+        return false;
+    }
+    if (points.size() < 3) {
+        if (error) *error = tr("A seam candidate overlay requires at least three contour points.");
+        return false;
+    }
+    m_seamCandidatePoints = points;
+    update();
+    if (error) error->clear();
+    return true;
+}
+
+void Preview3D::clearSeamCandidateOverlay()
+{
+    m_seamCandidatePoints.clear();
+    update();
 }
 
 bool Preview3D::fitProxyComponent(const QString &proxyPath,
@@ -752,6 +783,41 @@ void Preview3D::paintGL()
     glBindTexture(GL_TEXTURE_2D, 0);
     m_vao.release();
     m_program.release();
+
+    if (m_seamCandidatePoints.size() >= 3) {
+        const QMatrix4x4 mvp = projection * view * model;
+        QPolygonF screenContour;
+        bool allVisible = true;
+        for (const QVector3D &point : m_seamCandidatePoints) {
+            const QVector4D clip = mvp * QVector4D(point, 1.0f);
+            if (qFuzzyIsNull(clip.w()) || clip.w() <= 0.0f) {
+                allVisible = false;
+                break;
+            }
+            const float ndcX = clip.x() / clip.w();
+            const float ndcY = clip.y() / clip.w();
+            const float ndcZ = clip.z() / clip.w();
+            if (ndcZ < -1.0f || ndcZ > 1.0f) {
+                allVisible = false;
+                break;
+            }
+            screenContour << QPointF((ndcX + 1.0f) * 0.5f * width(),
+                                     (1.0f - ndcY) * 0.5f * height());
+        }
+        if (allVisible && screenContour.size() >= 3) {
+            QPainter seamPainter(this);
+            seamPainter.setRenderHint(QPainter::Antialiasing, true);
+            QPen seamPen(QColor(255, 70, 55), 3.0);
+            seamPen.setCosmetic(true);
+            seamPainter.setPen(seamPen);
+            seamPainter.setBrush(Qt::NoBrush);
+            seamPainter.drawPolygon(screenContour);
+            seamPainter.setPen(QColor(255, 235, 225));
+            seamPainter.drawText(QRect(12, 34, width() - 24, 20),
+                                 Qt::AlignLeft | Qt::AlignVCenter,
+                                 tr("UNAPPROVED SEAM CANDIDATE"));
+        }
+    }
 
     QPainter label(this);
     label.setPen(QColor(205, 215, 225));

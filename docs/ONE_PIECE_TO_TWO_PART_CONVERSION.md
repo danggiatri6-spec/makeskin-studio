@@ -162,3 +162,10 @@ The seam analyzer now returns an ordered contour point list when (and only when)
 `HeadBodySeamProfileFactory::createCandidateFromObj` binds the contour to the exact OBJ SHA-256, global valid vertex count, selected group's raw polygon face count, axis/plane/tolerance, and side convention. It refuses open, disconnected, branched, ambiguous, or degenerate contour results. The factory always creates `Candidate`, clears reviewer/audit fields, validates the result, and never grants approval.
 
 The hm08 CI asset scan now uses the factory at the selected diagnostic coordinate and reports the generated profile's source hash, counts, and ordered contour size. This verifies extraction against the bundled hm08 source asset, but it does not persist a profile file, inspect the seam visually, test gender/body morph stability, or approve the anatomy. The current hm08 result remains a machine-generated Candidate only.
+
+
+### 3D Candidate contour overlay
+
+The seam Candidate generation dialog now attempts to draw the generated ordered contour in the existing 3D preview. The overlay is accepted only when the currently loaded preview OBJ path matches the selected profile source path; it does not silently replace the user's current mesh. A red contour and explicit `UNAPPROVED SEAM CANDIDATE` label are shown.
+
+This first pass is a projected painter overlay rather than a depth-tested GL line pass. Consequently, the far-side contour may be visible through the avatar. Treat it as a placement aid only; rotate the avatar and inspect the contour from multiple angles. Depth-aware rendering, point editing, review annotations, and morph-variant validation remain future work.
