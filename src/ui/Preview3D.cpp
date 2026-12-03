@@ -283,6 +283,7 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
     m_meshPath = QFileInfo(path).canonicalFilePath();
     if (m_meshPath.isEmpty()) m_meshPath = QFileInfo(path).absoluteFilePath();
     m_seamCandidatePoints.clear();
+    m_seamVertexData.clear();
     m_meshBaseMesh = meshBaseMesh;
 
     if (m_glReady) {
@@ -311,6 +312,10 @@ bool Preview3D::setSeamCandidateOverlay(const QString &sourceObjPath,
     }
     if (points.size() < 3) {
         if (error) *error = tr("A seam candidate overlay requires at least three contour points.");
+        return false;
+    }
+    if (m_glReady && !m_seamGlReady) {
+        if (error) *error = tr("The OpenGL seam overlay could not be initialized on this graphics context.");
         return false;
     }
     m_seamCandidatePoints = points;
