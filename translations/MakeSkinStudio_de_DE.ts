@@ -322,5 +322,9 @@
    <source>%1 resources listed from %2 scanned files. Double-click an item to open supported assets.</source>
    <translation>%1 Ressourcen aus %2 durchsuchten Dateien aufgelistet. Doppelklicken Sie auf ein Element, um unterstützte Assets zu öffnen.</translation>
   </message>
+   <message>
+   <source>Face Morph Targets</source>
+   <translation>Gesichts-Morph-Ziele</translation>
+  </message>
  </context>
 </TS>
