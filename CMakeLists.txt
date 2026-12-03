@@ -40,6 +40,8 @@ qt_add_executable(MakeSkinStudio
     src/material/MorphTargetDocument.h
     src/material/MorphTargetBlend.cpp
     src/material/MorphTargetBlend.h
+    src/autofit/FaceLandmarkMeasurements.cpp
+    src/autofit/FaceLandmarkMeasurements.h
     src/autofit/PhotoMeasurement.cpp
     src/autofit/PhotoMeasurement.h
     src/autofit/MorphParameterSolver.cpp
@@ -115,12 +117,15 @@ if(BUILD_TESTING)
 
     add_executable(OfflineAutoFitCoreTests
         tests/OfflineAutoFitCoreTests.cpp
+        src/autofit/FaceLandmarkMeasurements.cpp
+        src/autofit/FaceLandmarkMeasurements.h
         src/autofit/PhotoMeasurement.cpp
         src/autofit/PhotoMeasurement.h
         src/autofit/MorphParameterSolver.cpp
         src/autofit/MorphParameterSolver.h
     )
     target_include_directories(OfflineAutoFitCoreTests PRIVATE src)
+    target_link_libraries(OfflineAutoFitCoreTests PRIVATE Qt6::Core)
     add_test(NAME OfflineAutoFitCoreTests COMMAND OfflineAutoFitCoreTests)
 
     add_executable(UVGuideGeneratorTests
