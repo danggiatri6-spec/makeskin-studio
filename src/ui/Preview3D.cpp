@@ -50,22 +50,11 @@ int resolveObjIndex(int index, int count)
 
 Preview3D::Preview3D(QWidget *parent) : QOpenGLWidget(parent)
 {
-    // Clean base avatar: body plus standard teeth/tongue; all optional helpers off.
-    m_hm08ComponentVisibility.insert(QStringLiteral("eyes"), false);
-    m_hm08ComponentVisibility.insert(QStringLiteral("hair"), false);
-    m_hm08ComponentVisibility.insert(QStringLiteral("eyelashes"), false);
-    m_hm08ComponentVisibility.insert(QStringLiteral("clothing"), false);
-    m_hm08ComponentVisibility.insert(QStringLiteral("genital"), false);
-    m_hm08ComponentVisibility.insert(QStringLiteral("teeth"), true);
-    m_hm08ComponentVisibility.insert(QStringLiteral("tongue"), true);
+    // hm08 helper and joint groups are fitting/rigging guides, not visible avatar parts.
+    // The default base preview is therefore body-only; real proxy parts are assembled separately.
     setMinimumSize(320, 320);
     setFocusPolicy(Qt::StrongFocus);
     setUpdateBehavior(QOpenGLWidget::NoPartialUpdate);
-}
-
-void Preview3D::setHm08ComponentVisible(const QString &component, bool visible)
-{
-    m_hm08ComponentVisibility.insert(component.trimmed().toLower(), visible);
 }
 
 Preview3D::~Preview3D()
@@ -95,19 +84,8 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
     QHash<QString, QVector<quint32>> materialIndices;
     QString activeMaterial = QStringLiteral("default");
     QString activeGroup;
-    const auto hm08GroupVisible = [this](const QString &group) {
-        if (group == QStringLiteral("body")) return true;
-        if (!group.startsWith(QStringLiteral("helper-"))) return false;
-        if (group.contains(QStringLiteral("eyelash"))) return m_hm08ComponentVisibility.value(QStringLiteral("eyelashes"), false);
-        if (group.contains(QStringLiteral("eye"))) return m_hm08ComponentVisibility.value(QStringLiteral("eyes"), false);
-        if (group.contains(QStringLiteral("teeth"))) return m_hm08ComponentVisibility.value(QStringLiteral("teeth"), false);
-        if (group.contains(QStringLiteral("tongue"))) return m_hm08ComponentVisibility.value(QStringLiteral("tongue"), false);
-        if (group.contains(QStringLiteral("genital"))) return m_hm08ComponentVisibility.value(QStringLiteral("genital"), false);
-        if (group.contains(QStringLiteral("hair"))) return m_hm08ComponentVisibility.value(QStringLiteral("hair"), false);
-        if (group.contains(QStringLiteral("skirt")) || group.contains(QStringLiteral("tights")))
-            return m_hm08ComponentVisibility.value(QStringLiteral("clothing"), false);
-        return false;
-    };
+    // The official hm08 topology contains visible body faces plus hidden
+    // helper/joint guides. Only the body group is part of the visible basemesh.
     materialOrder.append(activeMaterial);
     materialIndices.insert(activeMaterial, QVector<quint32>());
     QHash<QString, quint32> vertexMap;
@@ -175,11 +153,11 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
                 materialIndices.insert(activeMaterial, QVector<quint32>());
             }
         } else if (values[0] == "f" && values.size() >= 4) {
-            // The full hm08 OBJ embeds helper geometry as named OBJ groups.
-            // Filter those groups instead of treating hair/skirt/genitals as body.
+            // The official hm08 topology contains visible body faces plus hidden
+            // helper/joint guides. Render only the body group, never helper geometry.
             const bool fullHm08 = meshBaseMesh.compare(QStringLiteral("hm08"), Qt::CaseInsensitive) == 0
                 && positions.size() == 19158;
-            if (fullHm08 && !hm08GroupVisible(activeGroup)) continue;
+            if (fullHm08 && activeGroup != QStringLiteral("body")) continue;
             QVector<quint32> polygon;
             for (int i = 1; i < values.size(); ++i) {
                 if (values[i].startsWith('#')) break;
