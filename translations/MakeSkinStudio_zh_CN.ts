@@ -195,7 +195,51 @@
    <source>Fusion settings changed; production fusion is not connected yet.</source>
    <translation>融合设置已更改；生产级融合功能尚未接入。</translation>
   </message>
- </context>
+   <message>
+   <source>&Edit</source>
+   <translation>编辑(&E)</translation>
+  </message>
+  <message>
+   <source>&View</source>
+   <translation>视图(&V)</translation>
+  </message>
+  <message>
+   <source>&Avatar</source>
+   <translation>角色(&A)</translation>
+  </message>
+  <message>
+   <source>&Skin</source>
+   <translation>皮肤(&S)</translation>
+  </message>
+  <message>
+   <source>&Resources</source>
+   <translation>资源(&R)</translation>
+  </message>
+  <message>
+   <source>&Settings</source>
+   <translation>设置(&T)</translation>
+  </message>
+  <message>
+   <source>Show Status Bar</source>
+   <translation>显示状态栏</translation>
+  </message>
+  <message>
+   <source>Reset Selected Photo Layer</source>
+   <translation>重置所选照片图层</translation>
+  </message>
+  <message>
+   <source>Browse Face Morph Targets</source>
+   <translation>浏览面部形态目标</translation>
+  </message>
+  <message>
+   <source>Choose a face morph target in the resource library. A matching base mesh is required.</source>
+   <translation>请在资源库中选择面部形态目标。必须加载匹配的基础网格。</translation>
+  </message>
+  <message>
+   <source>Quick Access</source>
+   <translation>快捷工具栏</translation>
+  </message>
+</context>
  <context>
   <name>FusionPanel</name>
   <message>
