@@ -196,28 +196,28 @@
    <translation>Paramètres de fusion modifiés ; la fusion finale n&apos;est pas encore connectée.</translation>
   </message>
    <message>
-   <source>&Edit</source>
-   <translation>&Édition</translation>
+   <source>&amp;Edit</source>
+   <translation>&amp;Édition</translation>
   </message>
   <message>
-   <source>&View</source>
-   <translation>&Affichage</translation>
+   <source>&amp;View</source>
+   <translation>&amp;Affichage</translation>
   </message>
   <message>
-   <source>&Avatar</source>
-   <translation>&Avatar</translation>
+   <source>&amp;Avatar</source>
+   <translation>&amp;Avatar</translation>
   </message>
   <message>
-   <source>&Skin</source>
-   <translation>&Peau</translation>
+   <source>&amp;Skin</source>
+   <translation>&amp;Peau</translation>
   </message>
   <message>
-   <source>&Resources</source>
+   <source>&amp;Resources</source>
    <translation>&Ressources</translation>
   </message>
   <message>
-   <source>&Settings</source>
-   <translation>&Paramètres</translation>
+   <source>&amp;Settings</source>
+   <translation>&amp;Paramètres</translation>
   </message>
   <message>
    <source>Show Status Bar</source>
