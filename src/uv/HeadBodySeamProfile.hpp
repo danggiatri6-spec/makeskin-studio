@@ -11,11 +11,14 @@ namespace makeskin::uv {
 enum class SeamReviewStatus { Candidate, Approved };
 
 struct HeadBodySeamProfile {
-    unsigned int schemaVersion = 1;
+    // Schema v2 records the OBJ group used for source face counting.
+    unsigned int schemaVersion = 2;
     // SHA-256 of the exact source OBJ bytes; never use a filename as identity.
     std::string sourceMeshSha256;
     std::size_t sourceVertexCount = 0;
+    // Raw OBJ polygon face count before fan triangulation, scoped to sourceGroup.
     std::size_t sourceFaceCount = 0;
+    std::string sourceGroup = "body";
 
     SeamAxis axis = SeamAxis::Y;
     double coordinate = 0.0;
@@ -35,6 +38,7 @@ struct SeamSourceIdentity {
     std::string sha256;
     std::size_t vertexCount = 0;
     std::size_t faceCount = 0;
+    std::string group;
 };
 
 struct SeamProfileValidation {

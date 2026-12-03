@@ -58,6 +58,8 @@ qt_add_executable(MakeSkinStudio
     src/main.cpp
     src/app/MainWindow.cpp
     src/app/MainWindow.h
+    src/app/HeadBodySeamProfileJsonStore.cpp
+    src/app/HeadBodySeamProfileJsonStore.h
     src/ui/UVEditor.cpp
     src/ui/UVEditor.h
     src/uv/UVGuideGenerator.cpp
@@ -88,7 +90,7 @@ qt_add_executable(MakeSkinStudio
     src/material/MorphTargetBlend.h
 )
 
-target_link_libraries(MakeSkinStudio PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets makeskin_uv_core)
+target_link_libraries(MakeSkinStudio PRIVATE Qt6::Core Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets makeskin_uv_core)
 if(MAKESKIN_HAS_UVW)
     target_link_libraries(MakeSkinStudio PRIVATE makeskin_rig_core)
 endif()
@@ -134,6 +136,15 @@ if(BUILD_TESTING)
     add_executable(ObjSourceIdentityReaderTests tests/ObjSourceIdentityReaderTests.cpp)
     target_link_libraries(ObjSourceIdentityReaderTests PRIVATE makeskin_uv_core)
     add_test(NAME ObjSourceIdentityReaderTests COMMAND ObjSourceIdentityReaderTests)
+
+    add_executable(HeadBodySeamProfileJsonStoreTests
+        tests/HeadBodySeamProfileJsonStoreTests.cpp
+        src/app/HeadBodySeamProfileJsonStore.cpp
+        src/app/HeadBodySeamProfileJsonStore.h
+    )
+    target_include_directories(HeadBodySeamProfileJsonStoreTests PRIVATE src)
+    target_link_libraries(HeadBodySeamProfileJsonStoreTests PRIVATE Qt6::Core makeskin_uv_core)
+    add_test(NAME HeadBodySeamProfileJsonStoreTests COMMAND HeadBodySeamProfileJsonStoreTests)
 
     add_executable(Hm08SeamCandidateScanTests tests/Hm08SeamCandidateScanTests.cpp)
     target_link_libraries(Hm08SeamCandidateScanTests PRIVATE makeskin_uv_core)
