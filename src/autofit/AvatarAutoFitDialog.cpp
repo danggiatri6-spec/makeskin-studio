@@ -40,6 +40,10 @@ QJsonObject serializeLandmarks(
     if (includePhotoPath && !widget->imagePath().isEmpty())
         result.insert("photoPath", widget->imagePath());
 
+    const QSize imageSize = widget->imagePixelSize();
+    result.insert("imageWidth", imageSize.width());
+    result.insert("imageHeight", imageSize.height());
+
     QJsonObject points;
     const auto landmarks = widget->normalizedLandmarks();
     for (auto it = landmarks.cbegin(); it != landmarks.cend(); ++it) {
