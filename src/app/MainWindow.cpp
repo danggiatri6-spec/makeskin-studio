@@ -71,6 +71,19 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     m_targetExportWidth->setToolTip(tr("Export width for the active texture. Height is calculated to preserve the UV image aspect ratio."));
     textureLayoutBarLayout->addWidget(m_targetExportWidth);
     uvLayout->addWidget(textureLayoutBar);
+
+    auto *materialBindingBar = new QWidget(uvPane);
+    auto *materialBindingLayout = new QHBoxLayout(materialBindingBar);
+    materialBindingLayout->setContentsMargins(4, 0, 4, 2);
+    materialBindingLayout->addWidget(new QLabel(tr("Head material slot"), materialBindingBar));
+    m_headMaterialSlot = new QComboBox(materialBindingBar);
+    m_headMaterialSlot->addItem(tr("Not assigned"), QString());
+    materialBindingLayout->addWidget(m_headMaterialSlot, 1);
+    materialBindingLayout->addWidget(new QLabel(tr("Body material slot"), materialBindingBar));
+    m_bodyMaterialSlot = new QComboBox(materialBindingBar);
+    m_bodyMaterialSlot->addItem(tr("Not assigned"), QString());
+    materialBindingLayout->addWidget(m_bodyMaterialSlot, 1);
+    uvLayout->addWidget(materialBindingBar);
     m_uvEditorStack = new QStackedWidget(uvPane);
     m_atlasEditor = new UVEditor(m_uvEditorStack);
     m_headEditor = new UVEditor(m_uvEditorStack);
@@ -103,6 +116,16 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             this, [this](int width) {
         const QString target = m_textureTarget->currentData().toString();
         QSettings().setValue("textureLayout/resolution/" + target + "/width", width);
+    });
+    connect(m_headMaterialSlot, qOverload<int>(&QComboBox::currentIndexChanged),
+            this, [this](int) {
+        QSettings().setValue("textureLayout/material/head", m_headMaterialSlot->currentData().toString());
+        updatePreviewMaterialTextures();
+    });
+    connect(m_bodyMaterialSlot, qOverload<int>(&QComboBox::currentIndexChanged),
+            this, [this](int) {
+        QSettings().setValue("textureLayout/material/body", m_bodyMaterialSlot->currentData().toString());
+        updatePreviewMaterialTextures();
     });
     auto *layerPanel = new QWidget(uvPane);
     auto *layerPanelLayout = new QVBoxLayout(layerPanel);
@@ -300,7 +323,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 
     const auto connectEditor = [this](UVEditor *editor) {
         connect(editor, &UVEditor::compositeChanged, this, [this, editor](const QImage &image) {
-            if (editor == m_uvEditor) m_preview3D->setPreviewImage(image);
+            if (m_textureLayoutMode->currentData().toString() == "split")
+                updatePreviewMaterialTextures();
+            else if (editor == m_uvEditor)
+                m_preview3D->setPreviewImage(image);
         });
         connect(editor, &UVEditor::selectedLayerChanged, this,
                 [this, editor](bool hasLayer, qreal scale, qreal rotation, int opacity) {
@@ -1049,6 +1075,8 @@ void MainWindow::loadMakeHumanProxy()
         QMessageBox::warning(this, "Cannot load proxy mesh", error);
         return;
     }
+    refreshMaterialSlotSelectors();
+    updatePreviewMaterialTextures();
 
     m_morphWeight->setEnabled(false);
     m_morphWeight->setValue(50);
@@ -1132,6 +1160,56 @@ void MainWindow::switchTextureTarget()
                         m_uvEditor->selectedLayerScalePercent(),
                         m_uvEditor->selectedLayerRotation(),
                         m_uvEditor->selectedLayerOpacityPercent());
-    m_preview3D->setPreviewImage(m_uvEditor->compositeImage());
+    updatePreviewMaterialTextures();
     statusBar()->showMessage(tr("Editing texture target: %1").arg(m_textureTarget->currentText()), 4000);
+}
+
+void MainWindow::refreshMaterialSlotSelectors()
+{
+    const QStringList discovered = m_preview3D->materialSlotNames();
+    const QString savedHead = QSettings().value("textureLayout/material/head").toString();
+    const QString savedBody = QSettings().value("textureLayout/material/body").toString();
+    const QSignalBlocker headBlocker(m_headMaterialSlot);
+    const QSignalBlocker bodyBlocker(m_bodyMaterialSlot);
+    m_headMaterialSlot->clear();
+    m_bodyMaterialSlot->clear();
+    m_headMaterialSlot->addItem(tr("Not assigned"), QString());
+    m_bodyMaterialSlot->addItem(tr("Not assigned"), QString());
+    for (const QString &name : discovered) {
+        m_headMaterialSlot->addItem(name, name);
+        m_bodyMaterialSlot->addItem(name, name);
+    }
+    const int headIndex = m_headMaterialSlot->findData(savedHead);
+    const int bodyIndex = m_bodyMaterialSlot->findData(savedBody);
+    m_headMaterialSlot->setCurrentIndex(headIndex >= 0 ? headIndex : 0);
+    m_bodyMaterialSlot->setCurrentIndex(bodyIndex >= 0 ? bodyIndex : 0);
+    const bool split = m_textureLayoutMode->currentData().toString() == "split";
+    m_headMaterialSlot->setEnabled(split);
+    m_bodyMaterialSlot->setEnabled(split);
+}
+
+void MainWindow::updatePreviewMaterialTextures()
+{
+    const bool split = m_textureLayoutMode->currentData().toString() == "split";
+    m_headMaterialSlot->setEnabled(split);
+    m_bodyMaterialSlot->setEnabled(split);
+    if (!split) {
+        m_preview3D->setMaterialPreviewImages({});
+        m_preview3D->setPreviewImage(m_uvEditor->compositeImage());
+        return;
+    }
+
+    QHash<QString, QImage> images;
+    const QString headSlot = m_headMaterialSlot->currentData().toString();
+    const QString bodySlot = m_bodyMaterialSlot->currentData().toString();
+    if (!headSlot.isEmpty() && !m_headEditor->compositeImage().isNull())
+        images.insert(headSlot, m_headEditor->compositeImage());
+    if (!bodySlot.isEmpty() && bodySlot != headSlot &&
+        !m_bodyEditor->compositeImage().isNull())
+        images.insert(bodySlot, m_bodyEditor->compositeImage());
+
+    m_preview3D->setPreviewImage(QImage());
+    m_preview3D->setMaterialPreviewImages(images);
+    if (!headSlot.isEmpty() && headSlot == bodySlot)
+        statusBar()->showMessage(tr("Head and Body must use different material slots."), 6000);
 }
