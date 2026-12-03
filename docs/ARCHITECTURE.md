@@ -28,7 +28,7 @@ The fusion engine accepts images and explicit masks, returns a new image and nev
 
 ## Current limitations
 
-- Preview3D renders OBJ meshes with named `usemtl` draw ranges. In Split Head + Body mode, users can explicitly map each texture target to an OBJ material group; each group then receives its own texture. This does not discover semantic head/body regions automatically.
+- Preview3D renders OBJ meshes with named `usemtl` draw ranges. In Split Head + Body mode, users can explicitly map each texture target to a distinct OBJ material group; each group then receives its own texture. This does not discover semantic head/body regions automatically. The OBJ format's face UV references are used as supplied; named independent UV channels are not yet supported.
 - Photo layers currently support drag positioning and opacity; transform handles and rotation are pending.
 - SkinFusion currently contains only a masked alpha-blend baseline. Lab color transfer, luminance adaptation and multiscale detail preservation are pending.
 
