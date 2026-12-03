@@ -8,7 +8,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets OpenGL OpenGLWidgets)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets OpenGL OpenGLWidgets LinguistTools)
 
 qt_add_executable(MakeSkinStudio
     src/main.cpp
@@ -91,3 +91,14 @@ add_custom_command(TARGET MakeSkinStudio POST_BUILD
 install(DIRECTORY "${CMAKE_SOURCE_DIR}/assets/makehuman/"
         DESTINATION bin/assets/makehuman
         OPTIONAL)
+
+
+qt_add_translations(TARGETS MakeSkinStudio
+    TS_FILES
+        translations/MakeSkinStudio_zh_CN.ts
+        translations/MakeSkinStudio_ja_JP.ts
+        translations/MakeSkinStudio_ko_KR.ts
+        translations/MakeSkinStudio_de_DE.ts
+        translations/MakeSkinStudio_fr_FR.ts
+    RESOURCE_PREFIX "/i18n"
+)
