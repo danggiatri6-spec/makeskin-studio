@@ -15,7 +15,7 @@ The first implementation extracts a user-selected central face rectangle from a 
 
 A smoothstep alpha ramp is calculated from each patch pixel's distance to the nearest patch edge. The ramp is multiplied by user opacity and the source pixel alpha. The original template is retained underneath. Feather width is a fraction of the patch's shorter dimension.
 
-This is a deterministic first-stage feathered alpha composite. It does not yet perform Lab color transfer, illumination correction, Poisson blending, or Gaussian/Laplacian multiband blending. Those are separate follow-up stages and must be evaluated on real skin textures before being enabled by default.
+The current composer also estimates a restrained sRGB-to-CIE-Lab mean color offset from the patch edge ring and corresponding template pixels. That correction is strongest at the boundary and fades toward the center, with bounded L/a/b offsets to avoid aggressive recoloring. It is optional and can be disabled with colorMatchStrength = 0. This is not illumination reconstruction, Poisson blending, or Gaussian/Laplacian multiband blending; those remain separate future stages and must be evaluated on real skin textures.
 
 ## Safety and quality constraints
 
