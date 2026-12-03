@@ -209,8 +209,8 @@ void AssetLibraryDock::scanAssets()
             auto *item = new QTreeWidgetItem(categoryItem, QStringList{info.fileName()});
             item->setData(0, PathRole, path);
             item->setData(0, KindRole, kind);
-            item->setToolTip(0, tr("Source: %1\nRelative path: %2\nFormat: %3\nCompatibility: Unknown — inspect before applying")
-                                  .arg(provider, relative, suffix.toUpper()));
+            item->setToolTip(0, tr("Source: %1\nRelative path: %2\nFormat: %3\nAsset ID: %4\\nLicense: %5\\nCompatibility: %6")
+                                  .arg(provider, relative, suffix.toUpper(), stableId,\n                                       record.licenseId, record.compatibilityStatus));
             ++counts[category];
             ++listed;
         }
