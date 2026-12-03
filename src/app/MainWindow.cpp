@@ -2,6 +2,7 @@
 #include "material/MhMatDocument.h"
 #include "material/MhProxyDocument.h"
 #include "ui/FusionPanel.h"
+#include "ui/AssetLibraryDock.h"
 #include "ui/Preview3D.h"
 #include "ui/SkinAssetBrowserDialog.h"
 #include "ui/UVEditor.h"
@@ -167,6 +168,15 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     layout->addWidget(m_fusionPanel);
     setCentralWidget(central);
 
+    QString assetRoot = QDir(QCoreApplication::applicationDirPath())
+                            .filePath("assets/makehuman");
+    if (!QDir(assetRoot).exists())
+        assetRoot = QDir::current().filePath("assets/makehuman");
+    auto *assetLibrary = new AssetLibraryDock(assetRoot, this);
+    addDockWidget(Qt::RightDockWidgetArea, assetLibrary);
+    connect(assetLibrary, &AssetLibraryDock::assetActivated,
+            this, &MainWindow::activateLibraryAsset);
+
     createMenus();
     connect(loadMorph, &QPushButton::clicked, this, &MainWindow::loadMusclePreset);
     connect(m_chestWeight, &QSlider::valueChanged, this, [this](int value) {
@@ -309,6 +319,96 @@ void MainWindow::updateLayerControls(bool hasLayer, qreal scalePercent,
     m_resetLayer->setEnabled(hasLayer);
     m_layerMaskShape->setEnabled(hasLayer);
     m_layerFeather->setEnabled(hasLayer);
+}
+
+
+void MainWindow::activateLibraryAsset(const QString &path, const QString &kind)
+{
+    if (kind == "skin_material") {
+        makeskin::MhMatDocument material;
+        std::string error;
+        if (!material.loadFromFile(path.toStdString(), &error)) {
+            QMessageBox::warning(this, tr("Cannot read material"), QString::fromStdString(error));
+            return;
+        }
+        const auto diffuse = material.value("diffuseTexture");
+        if (diffuse.empty()) {
+            QMessageBox::information(this, tr("Skin material"), tr("This material has no diffuse texture."));
+            return;
+        }
+        const QString texturePath = QString::fromStdString(
+            makeskin::MhMatDocument::resolveTexturePath(path.toStdString(), diffuse));
+        if (!QFileInfo::exists(texturePath) || !m_uvEditor->setBaseTexture(texturePath)) {
+            QMessageBox::warning(this, tr("Cannot load skin"),
+                                 tr("The material's diffuse texture could not be loaded: %1").arg(texturePath));
+            return;
+        }
+        statusBar()->showMessage(
+            tr("Skin texture loaded. UV compatibility is not verified: %1").arg(QFileInfo(path).fileName()), 7000);
+        return;
+    }
+
+    if (kind == "skin_texture") {
+        if (!m_uvEditor->setBaseTexture(path)) {
+            QMessageBox::warning(this, tr("Cannot load skin"), tr("The selected image could not be loaded."));
+            return;
+        }
+        statusBar()->showMessage(
+            tr("Skin texture loaded. UV compatibility is not verified: %1").arg(QFileInfo(path).fileName()), 7000);
+        return;
+    }
+
+    if (kind == "model") {
+        QString error;
+        if (!m_preview3D->loadObjMesh(path, &error)) {
+            QMessageBox::warning(this, tr("Cannot load 3D mesh"), error);
+            return;
+        }
+        m_morphWeight->setEnabled(false);
+        m_chestWeight->setEnabled(false);
+        m_backWeight->setEnabled(false);
+        m_morphWeight->setValue(50);
+        m_chestWeight->setValue(50);
+        m_backWeight->setValue(50);
+        m_morphTargetLabel->setText(tr("No muscle preset loaded"));
+        statusBar()->showMessage(tr("3D model loaded: %1").arg(QFileInfo(path).fileName()), 6000);
+        return;
+    }
+
+    if (kind == "muscle_target" || kind == "morph_target") {
+        if (!m_preview3D->hasMesh()) {
+            QMessageBox::information(this, tr("Load Base Mesh First"),
+                tr("Load the exact matching MakeHuman base OBJ before loading a morph target."));
+            return;
+        }
+        const auto answer = QMessageBox::warning(
+            this, tr("Verify Base Mesh Compatibility"),
+            tr("Morph targets depend on the exact base mesh topology and vertex order. "
+               "The application cannot prove this file matches the loaded model. Continue only if you have verified the pair."),
+            QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel);
+        if (answer != QMessageBox::Yes)
+            return;
+        QString error;
+        if (!m_preview3D->loadMorphTarget(path, &error)) {
+            QMessageBox::warning(this, tr("Cannot load morph target"), error);
+            return;
+        }
+        m_morphWeight->setValue(0);
+        m_morphWeight->setEnabled(true);
+        m_morphTargetLabel->setText(QFileInfo(path).completeBaseName() + " (0%)");
+        statusBar()->showMessage(tr("Morph target loaded: %1").arg(QFileInfo(path).fileName()), 6000);
+        return;
+    }
+
+    if (kind == "proxy") {
+        QMessageBox::information(this, tr("MakeHuman Proxy"),
+            tr("This proxy or clothing definition is indexed in the library. Automatic proxy fitting and assembly are not implemented yet.\n\n%1")
+                .arg(path));
+        return;
+    }
+
+    statusBar()->showMessage(
+        tr("Resource indexed but not directly applicable as a base skin: %1").arg(QFileInfo(path).fileName()), 5000);
 }
 
 void MainWindow::createMenus()
