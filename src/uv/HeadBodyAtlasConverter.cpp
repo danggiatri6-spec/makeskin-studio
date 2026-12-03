@@ -6,38 +6,8 @@
 namespace makeskin::uv {
 
 namespace {
-struct AtlasUvBounds {
-    float minX = 0.0f, minY = 0.0f, maxX = 0.0f, maxY = 0.0f;
-    bool initialized = false;
-    void include(const UvVec2& uv) {
-        if (!initialized) {
-            minX = maxX = uv.x;
-            minY = maxY = uv.y;
-            initialized = true;
-            return;
-        }
-        minX = std::min(minX, uv.x);
-        minY = std::min(minY, uv.y);
-        maxX = std::max(maxX, uv.x);
-        maxY = std::max(maxY, uv.y);
-    }
-};
-bool validAtlasBounds(const AtlasUvBounds& b) {
-    return b.initialized && std::isfinite(b.minX) && std::isfinite(b.minY) &&
-        std::isfinite(b.maxX) && std::isfinite(b.maxY) &&
-        b.maxX - b.minX > 1e-7f && b.maxY - b.minY > 1e-7f;
-}
-UvVec2 mapAtlasUv(const UvVec2& uv, const AtlasUvBounds& b, float padding) {
-    const float usable = 1.0f - 2.0f * padding;
-    const float width = b.maxX - b.minX;
-    const float height = b.maxY - b.minY;
-    const float scale = usable / std::max(width, height);
-    const float usedW = width * scale;
-    const float usedH = height * scale;
-    const float offsetX = (1.0f - usedW) * 0.5f;
-    const float offsetY = (1.0f - usedH) * 0.5f;
-    return {offsetX + (uv.x - b.minX) * scale,
-            offsetY + (uv.y - b.minY) * scale};
+bool finiteAtlasUv(const UvVec2& uv) {
+    return std::isfinite(uv.x) && std::isfinite(uv.y);
 }
 } // namespace
 
@@ -56,28 +26,24 @@ bool HeadBodyAtlasConverter::convertClipped(
     if (clipped.triangles.empty())
         return fail("No clipped Head/Body triangles were supplied.");
 
-    AtlasUvBounds headBounds, bodyBounds;
     for (const auto& triangle : clipped.triangles) {
-        AtlasUvBounds& bounds = triangle.region == SkinRegion::Head ? headBounds : bodyBounds;
         for (const auto& uv : triangle.atlasUv) {
-            if (!std::isfinite(uv.x) || !std::isfinite(uv.y))
+            if (!finiteAtlasUv(uv))
                 return fail("Clipped geometry contains non-finite atlas UV coordinates.");
-            bounds.include(uv);
         }
     }
-    if (!validAtlasBounds(headBounds) || !validAtlasBounds(bodyBounds))
-        return fail("Both clipped regions need non-degenerate atlas UV bounds.");
 
     std::vector<RemapTriangle> remapTriangles;
     remapTriangles.reserve(clipped.triangles.size());
     for (const auto& triangle : clipped.triangles) {
         const bool isHead = triangle.region == SkinRegion::Head;
-        const AtlasUvBounds& bounds = isHead ? headBounds : bodyBounds;
         RemapTriangle remap;
         remap.isHead = isHead;
         for (int i = 0; i < 3; ++i) {
+            // Keep the source atlas UVs unchanged so the split images remain
+            // aligned with the clipped meshes, which retain these UV coordinates.
             remap.srcUv[i] = triangle.atlasUv[i];
-            remap.dstUv[i] = mapAtlasUv(triangle.atlasUv[i], bounds, 0.02f);
+            remap.dstUv[i] = triangle.atlasUv[i];
         }
         remapTriangles.push_back(remap);
     }
