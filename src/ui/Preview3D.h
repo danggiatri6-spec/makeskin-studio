@@ -17,7 +17,6 @@
 
 class QMouseEvent;
 class QWheelEvent;
-class QKeyEvent;
 
 class Preview3D final : public QOpenGLWidget, protected QOpenGLFunctions_3_3_Core
 {
@@ -67,7 +66,6 @@ protected:
     void mouseMoveEvent(QMouseEvent *event) override;
     void mouseReleaseEvent(QMouseEvent *event) override;
     void wheelEvent(QWheelEvent *event) override;
-    void keyPressEvent(QKeyEvent *event) override;
 
 private:
     struct MaterialRange { QString name; int firstIndex = 0; int indexCount = 0; };
