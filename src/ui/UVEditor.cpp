@@ -13,6 +13,7 @@
 #include <QVariant>
 #include <QFileInfo>
 #include <QtMath>
+#include <limits>
 
 namespace {
 constexpr int OriginalScaleData = 0;
@@ -484,13 +485,22 @@ void UVEditor::finishSelection()
     }
     auto *item = selectedPhotoLayer();
     if (!item) return;
-    const QPointF localA = item->mapFromScene(sceneRect.topLeft());
-    const QPointF localB = item->mapFromScene(sceneRect.bottomRight());
-    const QRectF localRect(localA, localB);
-    const QRectF normalized(localRect.normalized().x() / item->boundingRect().width(),
-                            localRect.normalized().y() / item->boundingRect().height(),
-                            localRect.normalized().width() / item->boundingRect().width(),
-                            localRect.normalized().height() / item->boundingRect().height());
+    const QPointF sceneCorners[] = {sceneRect.topLeft(), sceneRect.topRight(),
+                                      sceneRect.bottomLeft(), sceneRect.bottomRight()};
+    qreal minX = std::numeric_limits<qreal>::max();
+    qreal minY = std::numeric_limits<qreal>::max();
+    qreal maxX = std::numeric_limits<qreal>::lowest();
+    qreal maxY = std::numeric_limits<qreal>::lowest();
+    for (const QPointF &corner : sceneCorners) {
+        const QPointF local = item->mapFromScene(corner);
+        minX = qMin(minX, local.x()); minY = qMin(minY, local.y());
+        maxX = qMax(maxX, local.x()); maxY = qMax(maxY, local.y());
+    }
+    const QRectF localRect(QPointF(minX, minY), QPointF(maxX, maxY));
+    const QRectF normalized(localRect.x() / item->boundingRect().width(),
+                            localRect.y() / item->boundingRect().height(),
+                            localRect.width() / item->boundingRect().width(),
+                            localRect.height() / item->boundingRect().height());
     const QRectF clipped = normalized.intersected(QRectF(0.0, 0.0, 1.0, 1.0));
     if (clipped.width() > 0.001 && clipped.height() > 0.001)
         emit photoCropSelected(clipped);
