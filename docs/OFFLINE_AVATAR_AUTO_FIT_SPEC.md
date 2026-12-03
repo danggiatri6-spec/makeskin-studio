@@ -109,7 +109,7 @@ The solver must report:
 
 Existing face mappings can be used as the first fitting target after compatibility validation.
 
-Current body morph coverage is limited to overall muscularity and chest/back volume channels. Before promising automatic shoulder/waist/hip/limb fitting, audit and add official compatible CC0 MakeHuman TARGET pairs for those regions. Every target must declare the expected base mesh and pass topology/index validation. A vertex-count match alone is not proof of vertex-order identity.
+Official CC0 body TARGET resources are staged from the pinned MakeHuman revision in the armslegs, bodyshapes, buttocks, stomach, torso, and generic breast categories. The selected subset contains 202 files; the candidate mapping catalog references a smaller set of measurement-driven pairs. Before enabling any mapping, every target must declare the expected base mesh and pass topology/index validation. A vertex-count match alone is not proof of vertex-order identity. These mappings remain unverified until loaded and visually calibrated on the official hm08 mesh.
 
 ## UI
 
