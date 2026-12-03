@@ -1,0 +1,374 @@
+{
+  "schemaVersion": 1,
+  "provider": "MakeHuman Community",
+  "sourceRevision": "a8bc2d54ff0ac92e78ff71431b1023eda42bf482",
+  "license": "CC0-1.0",
+  "requiredBaseMesh": "hm08",
+  "neutralValue": 50,
+  "categories": [
+    {
+      "id": "head",
+      "label": "Head Shape",
+      "sliders": [
+        {
+          "id": "head_width",
+          "label": "Head width",
+          "negativeTargets": [
+            "head/head-scale-horiz-decr.target"
+          ],
+          "positiveTargets": [
+            "head/head-scale-horiz-incr.target"
+          ]
+        },
+        {
+          "id": "head_height",
+          "label": "Head height",
+          "negativeTargets": [
+            "head/head-scale-vert-decr.target"
+          ],
+          "positiveTargets": [
+            "head/head-scale-vert-incr.target"
+          ]
+        },
+        {
+          "id": "head_depth",
+          "label": "Head depth",
+          "negativeTargets": [
+            "head/head-scale-depth-decr.target"
+          ],
+          "positiveTargets": [
+            "head/head-scale-depth-incr.target"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "forehead_brow",
+      "label": "Forehead & Brow",
+      "sliders": [
+        {
+          "id": "forehead_height",
+          "label": "Forehead height",
+          "negativeTargets": [
+            "forehead/forehead-scale-vert-decr.target"
+          ],
+          "positiveTargets": [
+            "forehead/forehead-scale-vert-incr.target"
+          ]
+        },
+        {
+          "id": "forehead_bulge",
+          "label": "Forehead projection",
+          "negativeTargets": [
+            "forehead/forehead-trans-backward.target"
+          ],
+          "positiveTargets": [
+            "forehead/forehead-trans-forward.target"
+          ]
+        },
+        {
+          "id": "temple_fullness",
+          "label": "Temple fullness",
+          "negativeTargets": [
+            "forehead/forehead-temple-decr.target"
+          ],
+          "positiveTargets": [
+            "forehead/forehead-temple-incr.target"
+          ]
+        },
+        {
+          "id": "brow_height",
+          "label": "Eyebrow height",
+          "negativeTargets": [
+            "eyebrows/eyebrows-trans-down.target"
+          ],
+          "positiveTargets": [
+            "eyebrows/eyebrows-trans-up.target"
+          ]
+        },
+        {
+          "id": "brow_angle",
+          "label": "Eyebrow angle",
+          "negativeTargets": [
+            "eyebrows/eyebrows-angle-down.target"
+          ],
+          "positiveTargets": [
+            "eyebrows/eyebrows-angle-up.target"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eyes",
+      "label": "Eyes & Eye Shape",
+      "sliders": [
+        {
+          "id": "eye_size",
+          "label": "Eye size",
+          "negativeTargets": [
+            "eyes/l-eye-scale-decr.target",
+            "eyes/r-eye-scale-decr.target"
+          ],
+          "positiveTargets": [
+            "eyes/l-eye-scale-incr.target",
+            "eyes/r-eye-scale-incr.target"
+          ]
+        },
+        {
+          "id": "eye_spacing",
+          "label": "Eye spacing",
+          "negativeTargets": [
+            "eyes/l-eye-trans-in.target",
+            "eyes/r-eye-trans-in.target"
+          ],
+          "positiveTargets": [
+            "eyes/l-eye-trans-out.target",
+            "eyes/r-eye-trans-out.target"
+          ]
+        },
+        {
+          "id": "outer_eye_corner",
+          "label": "Outer eye corner tilt",
+          "negativeTargets": [
+            "eyes/l-eye-corner1-down.target",
+            "eyes/r-eye-corner1-down.target"
+          ],
+          "positiveTargets": [
+            "eyes/l-eye-corner1-up.target",
+            "eyes/r-eye-corner1-up.target"
+          ]
+        },
+        {
+          "id": "inner_eye_corner",
+          "label": "Inner eye corner height",
+          "negativeTargets": [
+            "eyes/l-eye-corner2-down.target",
+            "eyes/r-eye-corner2-down.target"
+          ],
+          "positiveTargets": [
+            "eyes/l-eye-corner2-up.target",
+            "eyes/r-eye-corner2-up.target"
+          ]
+        },
+        {
+          "id": "eye_opening",
+          "label": "Eye opening height",
+          "negativeTargets": [
+            "eyes/l-eye-height2-decr.target",
+            "eyes/r-eye-height2-decr.target"
+          ],
+          "positiveTargets": [
+            "eyes/l-eye-height2-incr.target",
+            "eyes/r-eye-height2-incr.target"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nose",
+      "label": "Nose",
+      "sliders": [
+        {
+          "id": "nose_width",
+          "label": "Nose width",
+          "negativeTargets": [
+            "nose/nose-scale-horiz-decr.target"
+          ],
+          "positiveTargets": [
+            "nose/nose-scale-horiz-incr.target"
+          ]
+        },
+        {
+          "id": "nose_height",
+          "label": "Nose height",
+          "negativeTargets": [
+            "nose/nose-scale-vert-decr.target"
+          ],
+          "positiveTargets": [
+            "nose/nose-scale-vert-incr.target"
+          ]
+        },
+        {
+          "id": "nostril_width",
+          "label": "Nostril width",
+          "negativeTargets": [
+            "nose/nose-nostrils-width-decr.target"
+          ],
+          "positiveTargets": [
+            "nose/nose-nostrils-width-incr.target"
+          ]
+        },
+        {
+          "id": "nose_tip_angle",
+          "label": "Nose tip angle",
+          "negativeTargets": [
+            "nose/nose-point-down.target"
+          ],
+          "positiveTargets": [
+            "nose/nose-point-up.target"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cheeks",
+      "label": "Cheeks & Cheekbones",
+      "sliders": [
+        {
+          "id": "cheek_volume",
+          "label": "Cheek fullness",
+          "negativeTargets": [
+            "cheek/l-cheek-volume-decr.target",
+            "cheek/r-cheek-volume-decr.target"
+          ],
+          "positiveTargets": [
+            "cheek/l-cheek-volume-incr.target",
+            "cheek/r-cheek-volume-incr.target"
+          ]
+        },
+        {
+          "id": "cheekbone",
+          "label": "Cheekbone prominence",
+          "negativeTargets": [
+            "cheek/l-cheek-bones-decr.target",
+            "cheek/r-cheek-bones-decr.target"
+          ],
+          "positiveTargets": [
+            "cheek/l-cheek-bones-incr.target",
+            "cheek/r-cheek-bones-incr.target"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mouth",
+      "label": "Mouth & Philtrum",
+      "sliders": [
+        {
+          "id": "mouth_width",
+          "label": "Mouth width",
+          "negativeTargets": [
+            "mouth/mouth-scale-horiz-decr.target"
+          ],
+          "positiveTargets": [
+            "mouth/mouth-scale-horiz-incr.target"
+          ]
+        },
+        {
+          "id": "upper_lip_fullness",
+          "label": "Upper lip fullness",
+          "negativeTargets": [
+            "mouth/mouth-upperlip-volume-decr.target"
+          ],
+          "positiveTargets": [
+            "mouth/mouth-upperlip-volume-incr.target"
+          ]
+        },
+        {
+          "id": "lower_lip_fullness",
+          "label": "Lower lip fullness",
+          "negativeTargets": [
+            "mouth/mouth-lowerlip-volume-decr.target"
+          ],
+          "positiveTargets": [
+            "mouth/mouth-lowerlip-volume-incr.target"
+          ]
+        },
+        {
+          "id": "philtrum_fullness",
+          "label": "Philtrum fullness",
+          "negativeTargets": [
+            "mouth/mouth-philtrum-volume-decr.target"
+          ],
+          "positiveTargets": [
+            "mouth/mouth-philtrum-volume-incr.target"
+          ]
+        },
+        {
+          "id": "mouth_corner_angle",
+          "label": "Mouth corner angle",
+          "negativeTargets": [
+            "mouth/mouth-angles-down.target"
+          ],
+          "positiveTargets": [
+            "mouth/mouth-angles-up.target"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jaw_chin",
+      "label": "Jaw & Chin",
+      "sliders": [
+        {
+          "id": "chin_width",
+          "label": "Chin width",
+          "negativeTargets": [
+            "chin/chin-width-decr.target"
+          ],
+          "positiveTargets": [
+            "chin/chin-width-incr.target"
+          ]
+        },
+        {
+          "id": "chin_height",
+          "label": "Chin height",
+          "negativeTargets": [
+            "chin/chin-height-decr.target"
+          ],
+          "positiveTargets": [
+            "chin/chin-height-incr.target"
+          ]
+        },
+        {
+          "id": "chin_projection",
+          "label": "Chin projection",
+          "negativeTargets": [
+            "chin/chin-prognathism-decr.target"
+          ],
+          "positiveTargets": [
+            "chin/chin-prognathism-incr.target"
+          ]
+        },
+        {
+          "id": "jaw_drop",
+          "label": "Jaw / chin drop",
+          "negativeTargets": [
+            "chin/chin-jaw-drop-decr.target"
+          ],
+          "positiveTargets": [
+            "chin/chin-jaw-drop-incr.target"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "details",
+      "label": "Facial Details",
+      "sliders": [
+        {
+          "id": "under_eye_bag",
+          "label": "Under-eye bag",
+          "negativeTargets": [
+            "eyes/l-eye-bag-decr.target",
+            "eyes/r-eye-bag-decr.target"
+          ],
+          "positiveTargets": [
+            "eyes/l-eye-bag-incr.target",
+            "eyes/r-eye-bag-incr.target"
+          ]
+        },
+        {
+          "id": "smile_lines",
+          "label": "Smile line prominence",
+          "negativeTargets": [
+            "mouth/mouth-laugh-lines-in.target"
+          ],
+          "positiveTargets": [
+            "mouth/mouth-laugh-lines-out.target"
+          ]
+        }
+      ]
+    }
+  ]
+}
