@@ -10,6 +10,7 @@
 #include <QPainter>
 #include <QOpenGLShader>
 #include <QMouseEvent>
+#include <QKeyEvent>
 #include <QOpenGLContext>
 #include <QVector2D>
 #include <QVector3D>
@@ -340,7 +341,90 @@ void Preview3D::clearSeamCandidateOverlay()
 {
     m_seamCandidatePoints.clear();
     m_seamVertexData.clear();
+    m_seamUndoStack.clear();
+    m_seamRedoStack.clear();
+    m_draggedSeamPoint = -1;
     update();
+}
+
+void Preview3D::setSeamCandidateEditingEnabled(bool enabled)
+{
+    m_seamEditingEnabled = enabled && m_seamCandidatePoints.size() >= 3;
+    m_draggedSeamPoint = -1;
+    setCursor(m_seamEditingEnabled ? Qt::CrossCursor : Qt::ArrowCursor);
+    update();
+}
+
+void Preview3D::refreshSeamCandidateBuffer()
+{
+    m_seamVertexData.clear();
+    m_seamVertexData.reserve(m_seamCandidatePoints.size() * 3);
+    for (const QVector3D &point : m_seamCandidatePoints) {
+        m_seamVertexData.append(point.x());
+        m_seamVertexData.append(point.y());
+        m_seamVertexData.append(point.z());
+    }
+    if (m_glReady && m_seamGlReady) {
+        makeCurrent();
+        uploadSeamCandidate();
+        doneCurrent();
+    }
+    update();
+}
+
+int Preview3D::seamPointAt(const QPoint &screenPoint, float *clipDepth) const
+{
+    if (m_seamCandidatePoints.isEmpty() || width() <= 0 || height() <= 0)
+        return -1;
+    QMatrix4x4 projection, view, model;
+    projection.perspective(35.0f, float(width()) / float(qMax(1, height())), 0.01f, 100.0f);
+    view.lookAt(m_cameraPan + QVector3D(0, 0, m_distance), m_cameraPan, QVector3D(0, 1, 0));
+    model.rotate(m_yaw, 0, 1, 0);
+    model.rotate(m_pitch, 1, 0, 0);
+    model.scale(m_modelScale);
+    model.translate(-m_center);
+    const QMatrix4x4 mvp = projection * view * model;
+    int nearest = -1;
+    float nearestDistance = 144.0f;
+    float nearestDepth = 0.0f;
+    for (int i = 0; i < m_seamCandidatePoints.size(); ++i) {
+        const QVector4D clip = mvp * QVector4D(m_seamCandidatePoints[i], 1.0f);
+        if (clip.w() <= 0.0f) continue;
+        const float z = clip.z() / clip.w();
+        if (z < -1.0f || z > 1.0f) continue;
+        const QPointF p((clip.x() / clip.w() + 1.0f) * 0.5f * width(),
+                        (1.0f - clip.y() / clip.w()) * 0.5f * height());
+        const float dx = float(p.x() - screenPoint.x());
+        const float dy = float(p.y() - screenPoint.y());
+        const float d2 = dx * dx + dy * dy;
+        if (d2 < nearestDistance) {
+            nearestDistance = d2;
+            nearest = i;
+            nearestDepth = z;
+        }
+    }
+    if (nearest >= 0 && clipDepth) *clipDepth = nearestDepth;
+    return nearest;
+}
+
+bool Preview3D::undoSeamCandidateEdit()
+{
+    if (m_seamUndoStack.isEmpty()) return false;
+    m_seamRedoStack.append(m_seamCandidatePoints);
+    m_seamCandidatePoints = m_seamUndoStack.takeLast();
+    refreshSeamCandidateBuffer();
+    emit seamCandidatePointsCommitted(m_seamCandidatePoints);
+    return true;
+}
+
+bool Preview3D::redoSeamCandidateEdit()
+{
+    if (m_seamRedoStack.isEmpty()) return false;
+    m_seamUndoStack.append(m_seamCandidatePoints);
+    m_seamCandidatePoints = m_seamRedoStack.takeLast();
+    refreshSeamCandidateBuffer();
+    emit seamCandidatePointsCommitted(m_seamCandidatePoints);
+    return true;
 }
 
 bool Preview3D::fitProxyComponent(const QString &proxyPath,
