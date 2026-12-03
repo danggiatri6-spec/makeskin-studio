@@ -558,5 +558,17 @@
    <source>Eyelid fold angle</source>
    <translation>Winkel der Lidfalte</translation>
   </message>
+   <message>
+   <source>Reset All Face Controls</source>
+   <translation>Alle Gesichtsregler zurücksetzen</translation>
+  </message>
+  <message>
+   <source>Return every face slider to its neutral value (50).</source>
+   <translation>Alle Gesichtsregler auf den neutralen Wert (50) zurücksetzen.</translation>
+  </message>
+  <message>
+   <source>All face controls have been reset to neutral.</source>
+   <translation>Alle Gesichtsregler wurden auf neutral zurückgesetzt.</translation>
+  </message>
  </context>
 </TS>
