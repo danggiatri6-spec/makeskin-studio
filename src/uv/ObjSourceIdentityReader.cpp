@@ -71,6 +71,8 @@ bool validFace(const std::string& line) {
 }
 }
 
+std::string ObjSourceIdentityReader::computeSha256(const std::string& exactBytes) { return sha256(exactBytes); }
+
 bool ObjSourceIdentityReader::inspect(const std::string& objBytes,
                                       const ObjSourceIdentityOptions& options,
                                       SeamSourceIdentity& output,
@@ -98,7 +100,7 @@ bool ObjSourceIdentityReader::inspect(const std::string& objBytes,
     }
     if (vertices==0 || faces==0) return fail("OBJ source identity requires at least one vertex and one selected polygon face.");
     SeamSourceIdentity result;
-    result.sha256=sha256(objBytes);
+    result.sha256=computeSha256(objBytes);
     result.vertexCount=vertices;
     result.faceCount=faces;
     output=std::move(result);
