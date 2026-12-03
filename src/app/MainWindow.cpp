@@ -576,13 +576,13 @@ void MainWindow::chooseAvatarGender()
     heading->setAlignment(Qt::AlignCenter);
     layout->addWidget(heading);
     auto *description = new QLabel(
-        tr("Choose the body profile and the standard anatomy included in every base avatar."),
+        tr("Choose the body profile. Required mouth components and optional add-ons are tracked in the avatar profile; separate component meshes are assembled in a later stage."),
         &dialog);
     description->setWordWrap(true);
     description->setAlignment(Qt::AlignCenter);
     layout->addWidget(description);
 
-    auto *standardGroup = new QGroupBox(tr("Standard components — always included"), &dialog);
+    auto *standardGroup = new QGroupBox(tr("Required for a complete avatar — assembly pending"), &dialog);
     auto *standardLayout = new QVBoxLayout(standardGroup);
     const QStringList standardComponents = {
         tr("Teeth"), tr("Tongue")
@@ -617,7 +617,7 @@ void MainWindow::chooseAvatarGender()
         optionalChecks.insert(component.second, check);
     }
     auto *optionalNote = new QLabel(
-        tr("Built-in hm08 helper groups appear immediately when selected. Separate proxy assets still require fitting and assembly support."),
+        tr("Selections are saved to the avatar profile. Separate proxy meshes require fitting and multi-part assembly before they can appear in the 3D preview. Genital anatomy is always optional."),
         optionalGroup);
     optionalNote->setWordWrap(true);
     optionalLayout->addWidget(optionalNote);
@@ -677,15 +677,6 @@ bool MainWindow::loadGenderAvatar(const QString &gender, QString *error, bool lo
             .arg(normalized, target);
         return false;
     }
-    // Apply the saved component profile before parsing hm08's embedded helper groups.
-    const QSettings componentSettings;
-    m_preview3D->setHm08ComponentVisible(QStringLiteral("eyes"), componentSettings.value(QStringLiteral("avatar/components/eyes"), false).toBool());
-    m_preview3D->setHm08ComponentVisible(QStringLiteral("hair"), componentSettings.value(QStringLiteral("avatar/components/hair"), false).toBool());
-    m_preview3D->setHm08ComponentVisible(QStringLiteral("eyelashes"), componentSettings.value(QStringLiteral("avatar/components/eyelashes"), false).toBool());
-    m_preview3D->setHm08ComponentVisible(QStringLiteral("clothing"), componentSettings.value(QStringLiteral("avatar/components/clothing"), false).toBool());
-    m_preview3D->setHm08ComponentVisible(QStringLiteral("genital"), componentSettings.value(QStringLiteral("avatar/components/genital"), false).toBool());
-    m_preview3D->setHm08ComponentVisible(QStringLiteral("teeth"), true);
-    m_preview3D->setHm08ComponentVisible(QStringLiteral("tongue"), true);
     if (!m_preview3D->loadObjMesh(mesh, error)) return false;
     if (!m_preview3D->loadMorphTarget(target, error)) return false;
     m_activeModelAssetPath = mesh;
