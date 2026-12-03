@@ -27,10 +27,19 @@ std::vector<std::string> tokenizeMapValue(const std::string& value, std::string*
     std::vector<std::string> tokens;
     std::string token;
     char quote = 0;
-    bool escaped = false;
-    for (char ch : value) {
-        if (escaped) { token.push_back(ch); escaped = false; continue; }
-        if (ch == '\\' && quote != '\'') { escaped = true; continue; }
+    for (std::size_t i = 0; i < value.size(); ++i) {
+        const char ch = value[i];
+        if (ch == '\\' && i + 1 < value.size()) {
+            const char next = value[i + 1];
+            if (std::isspace(static_cast<unsigned char>(next)) ||
+                next == '"' || next == '\'' || next == '\\') {
+                token.push_back(next);
+                ++i;
+                continue;
+            }
+            token.push_back(ch);
+            continue;
+        }
         if (quote) {
             if (ch == quote) quote = 0;
             else token.push_back(ch);
@@ -43,8 +52,10 @@ std::vector<std::string> tokenizeMapValue(const std::string& value, std::string*
         }
         token.push_back(ch);
     }
-    if (escaped) token.push_back('\\');
-    if (quote) { if (error) *error = "Unterminated quote in texture map value."; return {}; }
+    if (quote) {
+        if (error) *error = "Unterminated quote in texture map value.";
+        return {};
+    }
     if (!token.empty()) tokens.push_back(token);
     return tokens;
 }
