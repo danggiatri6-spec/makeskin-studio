@@ -40,6 +40,10 @@ qt_add_executable(MakeSkinStudio
     src/material/MorphTargetDocument.h
     src/material/MorphTargetBlend.cpp
     src/material/MorphTargetBlend.h
+    src/autofit/PhotoMeasurement.cpp
+    src/autofit/PhotoMeasurement.h
+    src/autofit/MorphParameterSolver.cpp
+    src/autofit/MorphParameterSolver.h
 )
 
 target_link_libraries(MakeSkinStudio PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets)
@@ -104,6 +108,16 @@ if(BUILD_TESTING)
     target_include_directories(TextureLayoutProfileTests PRIVATE src)
     target_link_libraries(TextureLayoutProfileTests PRIVATE Qt6::Core)
     add_test(NAME TextureLayoutProfileTests COMMAND TextureLayoutProfileTests)
+
+    add_executable(OfflineAutoFitCoreTests
+        tests/OfflineAutoFitCoreTests.cpp
+        src/autofit/PhotoMeasurement.cpp
+        src/autofit/PhotoMeasurement.h
+        src/autofit/MorphParameterSolver.cpp
+        src/autofit/MorphParameterSolver.h
+    )
+    target_include_directories(OfflineAutoFitCoreTests PRIVATE src)
+    add_test(NAME OfflineAutoFitCoreTests COMMAND OfflineAutoFitCoreTests)
 
     add_executable(UVGuideGeneratorTests
         tests/UVGuideGeneratorTests.cpp
