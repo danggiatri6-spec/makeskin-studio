@@ -195,7 +195,51 @@
    <source>Fusion settings changed; production fusion is not connected yet.</source>
    <translation>融合設定が変更されました。高度な融合処理はまだ接続されていません。</translation>
   </message>
- </context>
+   <message>
+   <source>&Edit</source>
+   <translation>編集(&E)</translation>
+  </message>
+  <message>
+   <source>&View</source>
+   <translation>表示(&V)</translation>
+  </message>
+  <message>
+   <source>&Avatar</source>
+   <translation>アバター(&A)</translation>
+  </message>
+  <message>
+   <source>&Skin</source>
+   <translation>スキン(&S)</translation>
+  </message>
+  <message>
+   <source>&Resources</source>
+   <translation>リソース(&R)</translation>
+  </message>
+  <message>
+   <source>&Settings</source>
+   <translation>設定(&T)</translation>
+  </message>
+  <message>
+   <source>Show Status Bar</source>
+   <translation>ステータスバーを表示</translation>
+  </message>
+  <message>
+   <source>Reset Selected Photo Layer</source>
+   <translation>選択した写真レイヤーをリセット</translation>
+  </message>
+  <message>
+   <source>Browse Face Morph Targets</source>
+   <translation>顔のモーフターゲットを参照</translation>
+  </message>
+  <message>
+   <source>Choose a face morph target in the resource library. A matching base mesh is required.</source>
+   <translation>リソースライブラリで顔のモーフターゲットを選択してください。一致するベースメッシュが必要です。</translation>
+  </message>
+  <message>
+   <source>Quick Access</source>
+   <translation>クイックアクセス</translation>
+  </message>
+</context>
  <context>
   <name>FusionPanel</name>
   <message>
