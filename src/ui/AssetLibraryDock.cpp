@@ -29,6 +29,40 @@ QString packDisplayName(const QString &packId)
     return packId;
 }
 
+QString kindDisplayName(const QString &kind)
+{
+    static const QHash<QString, QString> names = {
+        {"skin_material", QObject::tr("Skin material")},
+        {"skin_texture", QObject::tr("Skin texture")},
+        {"model", QObject::tr("Avatar base mesh")},
+        {"proxy_mesh", QObject::tr("Component mesh")},
+        {"teeth_proxy", QObject::tr("Teeth component")},
+        {"tongue_proxy", QObject::tr("Tongue component")},
+        {"genital_proxy", QObject::tr("Anatomy component")},
+        {"hair_proxy", QObject::tr("Hair component")},
+        {"eyebrow_proxy", QObject::tr("Eyebrow component")},
+        {"eyelash_proxy", QObject::tr("Eyelash component")},
+        {"eye_proxy", QObject::tr("Eye component")},
+        {"clothing_proxy", QObject::tr("Clothing component")},
+        {"muscle_target", QObject::tr("Muscle morph")},
+        {"face_target", QObject::tr("Facial morph")},
+        {"morph_target", QObject::tr("Body morph")},
+        {"eye_texture", QObject::tr("Eye texture")},
+        {"hair_texture", QObject::tr("Hair texture")},
+        {"eyebrow_texture", QObject::tr("Eyebrow texture")},
+        {"eyelash_texture", QObject::tr("Eyelash texture")},
+        {"teeth_texture", QObject::tr("Teeth texture")},
+        {"tongue_texture", QObject::tr("Tongue texture")},
+        {"genital_texture", QObject::tr("Anatomy texture")},
+        {"clothing_texture", QObject::tr("Clothing texture")},
+        {"metadata", QObject::tr("Pose / catalog")},
+        {"material", QObject::tr("Material")},
+        {"texture", QObject::tr("Texture")},
+        {"proxy", QObject::tr("Proxy definition")}
+    };
+    return names.value(kind, kind);
+}
+
 QString categoryFor(const QString &relativePath, const QString &suffix, QString *kind)
 {
     const QString lower = relativePath.toLower();
@@ -241,7 +275,7 @@ void AssetLibraryDock::scanAssets()
         auto *item = new QTreeWidgetItem(categoryNode, QStringList{info.fileName()});
         item->setData(0, PathRole, path);
         item->setData(0, KindRole, kind);
-        item->setText(1, kind);
+        item->setText(1, kindDisplayName(kind));
         // Only types with a defined load/unload path expose active checkboxes.
         if (kind == "skin_material" || kind == "skin_texture" || kind == "model") {
             item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
