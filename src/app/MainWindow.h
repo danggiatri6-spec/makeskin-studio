@@ -38,6 +38,7 @@ private:
     UVEditor *m_uvEditor = nullptr;
     Preview3D *m_preview3D = nullptr;
     FusionPanel *m_fusionPanel = nullptr;
+    AssetLibraryDock *m_assetLibrary = nullptr;
     QDoubleSpinBox *m_layerScale = nullptr;
     QDoubleSpinBox *m_layerRotation = nullptr;
     QSlider *m_layerOpacity = nullptr;
