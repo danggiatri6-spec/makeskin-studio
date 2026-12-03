@@ -558,5 +558,17 @@
    <source>Eyelid fold angle</source>
    <translation>Angle du pli palpébral</translation>
   </message>
+   <message>
+   <source>Reset All Face Controls</source>
+   <translation>Tous les réglages du visage</translation>
+  </message>
+  <message>
+   <source>Return every face slider to its neutral value (50).</source>
+   <translation>Ramener tous les curseurs du visage à leur valeur neutre (50).</translation>
+  </message>
+  <message>
+   <source>All face controls have been reset to neutral.</source>
+   <translation>Tous les réglages du visage ont été réinitialisés.</translation>
+  </message>
  </context>
 </TS>
