@@ -926,6 +926,23 @@ void MainWindow::createMenus()
         tr("Generate Head / Body Seam Candidate Profile..."));
     connect(generateSeamCandidate, &QAction::triggered,
             this, &MainWindow::generateSeamCandidateProfile);
+
+    auto *editSeam = makeHumanMenu->addAction(tr("Edit Seam Candidate Control Points"));
+    editSeam->setCheckable(true);
+    connect(editSeam, &QAction::toggled, this, [this, editSeam](bool enabled) {
+        m_preview3D->setSeamCandidateEditingEnabled(enabled);
+        editSeam->setChecked(m_preview3D->seamCandidateEditingEnabled());
+        if (enabled && !m_preview3D->seamCandidateEditingEnabled())
+            statusBar()->showMessage(tr("Generate or load a seam Candidate profile before editing."), 5000);
+        else
+            statusBar()->showMessage(enabled ? tr("Seam point editing enabled.") : tr("Seam point editing disabled."), 4000);
+    });
+    auto *undoSeam = makeHumanMenu->addAction(tr("Undo Seam Point Edit"));
+    undoSeam->setShortcut(QKeySequence::Undo);
+    connect(undoSeam, &QAction::triggered, m_preview3D, &Preview3D::undoSeamCandidateEdit);
+    auto *redoSeam = makeHumanMenu->addAction(tr("Redo Seam Point Edit"));
+    redoSeam->setShortcut(QKeySequence::Redo);
+    connect(redoSeam, &QAction::triggered, m_preview3D, &Preview3D::redoSeamCandidateEdit);
     makeHumanMenu->addSeparator();
     auto *assetFolder = makeHumanMenu->addAction(tr("Open MakeHuman Asset Folder..."));
     connect(assetFolder, &QAction::triggered, this, [this] {
