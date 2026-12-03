@@ -386,7 +386,7 @@ void Preview3D::refreshSeamCandidateBuffer()
     update();
 }
 
-int Preview3D::seamPointAt(const QPoint &screenPoint, float *clipDepth) const
+int Preview3D::seamPointAt(const QPoint &screenPoint, float sceneDepth) const
 {
     if (m_seamCandidatePoints.isEmpty() || width() <= 0 || height() <= 0)
         return -1;
@@ -400,12 +400,11 @@ int Preview3D::seamPointAt(const QPoint &screenPoint, float *clipDepth) const
     const QMatrix4x4 mvp = projection * view * model;
     int nearest = -1;
     float nearestDistance = 144.0f;
-    float nearestDepth = 0.0f;
     for (int i = 0; i < m_seamCandidatePoints.size(); ++i) {
         const QVector4D clip = mvp * QVector4D(m_seamCandidatePoints[i], 1.0f);
         if (clip.w() <= 0.0f) continue;
         const float z = clip.z() / clip.w();
-        if (z < -1.0f || z > 1.0f) continue;
+        if (z < -1.0f || z > 1.0f || (z * 0.5f + 0.5f) > sceneDepth + 0.003f) continue;
         const QPointF p((clip.x() / clip.w() + 1.0f) * 0.5f * width(),
                         (1.0f - clip.y() / clip.w()) * 0.5f * height());
         const float dx = float(p.x() - screenPoint.x());
@@ -414,10 +413,8 @@ int Preview3D::seamPointAt(const QPoint &screenPoint, float *clipDepth) const
         if (d2 < nearestDistance) {
             nearestDistance = d2;
             nearest = i;
-            nearestDepth = z;
         }
     }
-    if (nearest >= 0 && clipDepth) *clipDepth = nearestDepth;
     return nearest;
 }
 
@@ -994,7 +991,15 @@ void Preview3D::mousePressEvent(QMouseEvent *event)
     m_lastMouse = event->pos();
     m_panGesture = event->button() == Qt::RightButton || event->button() == Qt::MiddleButton;
     if (m_seamEditingEnabled && event->button() == Qt::LeftButton) {
-        const int selected = seamPointAt(event->pos(), nullptr);
+        float sceneDepth = 1.0f;
+        makeCurrent();
+        const qreal dpr = devicePixelRatioF();
+        const int px = qBound(0, qRound(event->pos().x() * dpr), qRound(width() * dpr) - 1);
+        const int py = qBound(0, qRound((height() - 1 - event->pos().y()) * dpr),
+                              qRound(height() * dpr) - 1);
+        glReadPixels(px, py, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &sceneDepth);
+        doneCurrent();
+        const int selected = seamPointAt(event->pos(), sceneDepth);
         if (selected >= 0) {
             m_draggedSeamPoint = selected;
             m_seamDragStart = m_seamCandidatePoints;
