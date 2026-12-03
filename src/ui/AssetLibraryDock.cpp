@@ -17,47 +17,94 @@
 namespace {
 enum DataRole { PathRole = Qt::UserRole, KindRole = Qt::UserRole + 1 };
 
-QString categoryFor(const QString &path, const QString &suffix, QString *kind)
+QString packDisplayName(const QString &packId)
 {
-    const QString lower = path.toLower();
+    if (packId == "makehuman-system-assets") return QObject::tr("MakeHuman System Assets");
+    if (packId == "makehuman-skins-female") return QObject::tr("Natural Female Skins");
+    if (packId == "makehuman-skins-male") return QObject::tr("Natural Male Skins");
+    return packId;
+}
+
+QString categoryFor(const QString &relativePath, const QString &suffix, QString *kind)
+{
+    const QString lower = relativePath.toLower();
+    const auto has = [&lower](const QStringList &terms) {
+        for (const QString &term : terms) if (lower.contains(term)) return true;
+        return false;
+    };
+
     if (suffix == "mhmat") {
-        if (lower.contains("skin") || lower.contains("skins")) {
-            *kind = "skin_material";
-            return QCoreApplication::translate("AssetLibraryDock", "Skin Materials");
+        if (has({"skin"})) { *kind = "skin_material"; return QObject::tr("Skin Materials"); }
+        if (has({"eye"})) { *kind = "eye_material"; return QObject::tr("Eye Materials"); }
+        if (has({"hair"})) { *kind = "hair_material"; return QObject::tr("Hair Materials"); }
+        if (has({"cloth", "dress", "shirt", "trouser", "shoe"})) {
+            *kind = "clothing_material"; return QObject::tr("Clothing Materials");
         }
-        *kind = "material";
-        return QCoreApplication::translate("AssetLibraryDock", "Other Materials");
+        *kind = "material"; return QObject::tr("Other Materials");
     }
+
     if (suffix == "obj") {
-        *kind = "model";
-        return QCoreApplication::translate("AssetLibraryDock", "Body and Head Models");
-    }
-    if (suffix == "proxy" || suffix == "mhclo") {
-        *kind = "proxy";
-        return QCoreApplication::translate("AssetLibraryDock", "Proxies, Clothes and Parts");
-    }
-    if (suffix == "target") {
-        if (lower.contains("muscle") || lower.contains("chest") || lower.contains("back")) {
-            *kind = "muscle_target";
-            return QCoreApplication::translate("AssetLibraryDock", "Muscle Targets");
+        if (has({"proxy", "proxymesh", "clothes", "hair", "eyebrow", "eyelash"})) {
+            *kind = "proxy_mesh"; return QObject::tr("Proxy and Component Meshes");
         }
-        *kind = "morph_target";
-        return QCoreApplication::translate("AssetLibraryDock", "Other Morph Targets");
+        *kind = "model"; return QObject::tr("Avatar Base Meshes");
     }
+
+    if (suffix == "proxy" || suffix == "mhclo") {
+        if (has({"hair"})) { *kind = "hair_proxy"; return QObject::tr("Hair"); }
+        if (has({"eyebrow"})) { *kind = "eyebrow_proxy"; return QObject::tr("Eyebrows"); }
+        if (has({"eyelash"})) { *kind = "eyelash_proxy"; return QObject::tr("Eyelashes"); }
+        if (has({"eye"})) { *kind = "eye_proxy"; return QObject::tr("Eyes"); }
+        if (has({"teeth"})) { *kind = "teeth_proxy"; return QObject::tr("Teeth"); }
+        if (has({"cloth", "dress", "shirt", "trouser", "shoe"})) {
+            *kind = "clothing_proxy"; return QObject::tr("Clothing and Shoes");
+        }
+        *kind = "proxy"; return QObject::tr("Body and Other Proxies");
+    }
+
+    if (suffix == "target") {
+        if (has({"muscle", "chest", "pectoral", "back", "latissimus"})) {
+            *kind = "muscle_target"; return QObject::tr("Muscle and Body Definition");
+        }
+        if (has({"face", "nose", "mouth", "eye", "brow", "cheek", "chin"})) {
+            *kind = "face_target"; return QObject::tr("Facial Morph Targets");
+        }
+        *kind = "morph_target"; return QObject::tr("Body Morph Targets");
+    }
+
     if (suffix == "png" || suffix == "jpg" || suffix == "jpeg" ||
         suffix == "bmp" || suffix == "tif" || suffix == "tiff") {
-        if (lower.contains("skin")) {
-            *kind = "skin_texture";
-            return QCoreApplication::translate("AssetLibraryDock", "Skin Textures");
+        if (has({"skin"})) { *kind = "skin_texture"; return QObject::tr("Skin Textures"); }
+        if (has({"eye"})) { *kind = "eye_texture"; return QObject::tr("Eye Textures"); }
+        if (has({"hair"})) { *kind = "hair_texture"; return QObject::tr("Hair Textures"); }
+        if (has({"eyebrow"})) { *kind = "eyebrow_texture"; return QObject::tr("Eyebrow Textures"); }
+        if (has({"eyelash"})) { *kind = "eyelash_texture"; return QObject::tr("Eyelash Textures"); }
+        if (has({"teeth"})) { *kind = "teeth_texture"; return QObject::tr("Teeth Textures"); }
+        if (has({"cloth", "dress", "shirt", "trouser", "shoe"})) {
+            *kind = "clothing_texture"; return QObject::tr("Clothing Textures");
         }
-        *kind = "texture";
-        return QCoreApplication::translate("AssetLibraryDock", "Other Textures");
+        *kind = "texture"; return QObject::tr("Other Textures");
     }
+
     if (suffix == "mhpose" || suffix == "json") {
-        *kind = "metadata";
-        return QCoreApplication::translate("AssetLibraryDock", "Poses and Catalogs");
+        *kind = "metadata"; return QObject::tr("Poses and Catalogs");
     }
     return {};
+}
+
+QString sourceGroupFor(const QString &relativePath)
+{
+    if (relativePath.startsWith("packs/")) return QObject::tr("MakeHuman Official Asset Packs");
+    if (relativePath.startsWith("morphs/")) return QObject::tr("Bundled Morph Targets");
+    if (relativePath.startsWith("models/")) return QObject::tr("Base Avatar Models");
+    return QObject::tr("Other Bundled Resources");
+}
+
+QString packIdFor(const QString &relativePath)
+{
+    if (!relativePath.startsWith("packs/")) return {};
+    const QStringList parts = relativePath.split('/');
+    return parts.size() > 1 ? parts[1] : QString();
 }
 }
 
@@ -66,7 +113,8 @@ AssetLibraryDock::AssetLibraryDock(const QString &assetRoot, QWidget *parent)
       m_assetRoot(assetRoot)
 {
     setObjectName("MakeHumanAssetLibraryDock");
-    setMinimumWidth(250);
+    setMinimumWidth(320);
+    resize(380, 700);
     setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
 
     auto *panel = new QWidget(this);
@@ -76,7 +124,7 @@ AssetLibraryDock::AssetLibraryDock(const QString &assetRoot, QWidget *parent)
 
     auto *searchRow = new QHBoxLayout();
     m_search = new QLineEdit(panel);
-    m_search->setPlaceholderText(tr("Search resources..."));
+    m_search->setPlaceholderText(tr("Search by name, type or source..."));
     auto *refresh = new QPushButton(tr("Rescan"), panel);
     searchRow->addWidget(m_search, 1);
     searchRow->addWidget(refresh);
@@ -85,6 +133,8 @@ AssetLibraryDock::AssetLibraryDock(const QString &assetRoot, QWidget *parent)
     m_tree = new QTreeWidget(panel);
     m_tree->setHeaderHidden(true);
     m_tree->setUniformRowHeights(true);
+    m_tree->setAnimated(true);
+    m_tree->setIndentation(16);
     layout->addWidget(m_tree, 1);
 
     m_status = new QLabel(panel);
@@ -96,8 +146,7 @@ AssetLibraryDock::AssetLibraryDock(const QString &assetRoot, QWidget *parent)
     connect(m_search, &QLineEdit::textChanged, this, &AssetLibraryDock::filterItems);
     connect(m_tree, &QTreeWidget::itemDoubleClicked, this,
             [this](QTreeWidgetItem *item, int) {
-        if (!item || item->data(0, PathRole).isNull())
-            return;
+        if (!item || item->data(0, PathRole).isNull()) return;
         emit assetActivated(item->data(0, PathRole).toString(),
                             item->data(0, KindRole).toString());
     });
@@ -107,7 +156,9 @@ AssetLibraryDock::AssetLibraryDock(const QString &assetRoot, QWidget *parent)
 void AssetLibraryDock::scanAssets()
 {
     m_tree->clear();
-    QHash<QString, QTreeWidgetItem *> categories;
+    QHash<QString, QTreeWidgetItem *> sourceNodes;
+    QHash<QString, QTreeWidgetItem *> packNodes;
+    QHash<QString, QTreeWidgetItem *> categoryNodes;
     QHash<QString, int> counts;
     int scanned = 0;
     int listed = 0;
@@ -121,34 +172,63 @@ void AssetLibraryDock::scanAssets()
     while (it.hasNext()) {
         const QString path = it.next();
         const QFileInfo info(path);
+        const QString relative = QDir(m_assetRoot).relativeFilePath(path).replace('\\', '/');
         const QString suffix = info.suffix().toLower();
         QString kind;
-        const QString category = categoryFor(path, suffix, &kind);
+        const QString category = categoryFor(relative, suffix, &kind);
         ++scanned;
-        if (category.isEmpty())
-            continue;
+        if (category.isEmpty()) continue;
 
-        QTreeWidgetItem *parent = categories.value(category, nullptr);
-        if (!parent) {
-            parent = new QTreeWidgetItem(m_tree, QStringList{category});
-            parent->setExpanded(true);
-            categories.insert(category, parent);
+        const QString sourceName = sourceGroupFor(relative);
+        QTreeWidgetItem *source = sourceNodes.value(sourceName, nullptr);
+        if (!source) {
+            source = new QTreeWidgetItem(m_tree, QStringList{sourceName});
+            source->setExpanded(true);
+            sourceNodes.insert(sourceName, source);
         }
-        const QString relative = QDir(m_assetRoot).relativeFilePath(path);
-        auto *item = new QTreeWidgetItem(parent, QStringList(info.fileName()));
+
+        const QString packId = packIdFor(relative);
+        QTreeWidgetItem *parent = source;
+        if (!packId.isEmpty()) {
+            const QString packKey = sourceName + "/" + packId;
+            parent = packNodes.value(packKey, nullptr);
+            if (!parent) {
+                parent = new QTreeWidgetItem(source, QStringList{packDisplayName(packId)});
+                parent->setExpanded(true);
+                parent->setToolTip(0, packId);
+                packNodes.insert(packKey, parent);
+            }
+        }
+
+        const QString categoryKey = sourceName + "/" + packId + "/" + category;
+        QTreeWidgetItem *categoryNode = categoryNodes.value(categoryKey, nullptr);
+        if (!categoryNode) {
+            categoryNode = new QTreeWidgetItem(parent, QStringList{category});
+            categoryNode->setExpanded(true);
+            categoryNodes.insert(categoryKey, categoryNode);
+        }
+
+        auto *item = new QTreeWidgetItem(categoryNode, QStringList{info.fileName()});
         item->setData(0, PathRole, path);
         item->setData(0, KindRole, kind);
-        item->setToolTip(0, relative);
-        ++counts[category];
+        item->setToolTip(0, tr("Type: %1\nSource path: %2").arg(kind, relative));
+        ++counts[categoryKey];
         ++listed;
     }
 
-    for (auto it = categories.begin(); it != categories.end(); ++it) {
-        it.value()->setText(0, QString("%1 (%2)").arg(it.key()).arg(counts.value(it.key())));
-        it.value()->sortChildren(0, Qt::AscendingOrder);
+    for (auto it = categoryNodes.begin(); it != categoryNodes.end(); ++it) {
+        auto *node = it.value();
+        const QString key = it.key();
+        node->setText(0, QString("%1 (%2)").arg(node->text(0)).arg(counts.value(key)));
+        node->sortChildren(0, Qt::AscendingOrder);
     }
+    for (auto it = packNodes.begin(); it != packNodes.end(); ++it)
+        it.value()->sortChildren(0, Qt::AscendingOrder);
+    for (auto it = sourceNodes.begin(); it != sourceNodes.end(); ++it)
+        it.value()->sortChildren(0, Qt::AscendingOrder);
     m_tree->sortItems(0, Qt::AscendingOrder);
-    m_status->setText(tr("%1 resources listed from %2 scanned files. Double-click an item to open supported assets.")
+
+    m_status->setText(tr("%1 resources listed from %2 scanned files. Expand source > pack > category; double-click a supported item to load it.")
                           .arg(listed).arg(scanned));
     filterItems(m_search->text());
 }
@@ -156,17 +236,18 @@ void AssetLibraryDock::scanAssets()
 void AssetLibraryDock::filterItems(const QString &query)
 {
     const QString needle = query.trimmed();
-    for (int i = 0; i < m_tree->topLevelItemCount(); ++i) {
-        auto *category = m_tree->topLevelItem(i);
-        bool anyVisible = false;
-        for (int j = 0; j < category->childCount(); ++j) {
-            auto *item = category->child(j);
-            const bool visible = needle.isEmpty() ||
-                item->text(0).contains(needle, Qt::CaseInsensitive) ||
-                item->toolTip(0).contains(needle, Qt::CaseInsensitive);
-            item->setHidden(!visible);
-            anyVisible = anyVisible || visible;
-        }
-        category->setHidden(!anyVisible);
-    }
+    std::function<bool(QTreeWidgetItem *)> apply = [&](QTreeWidgetItem *item) {
+        bool childVisible = false;
+        for (int i = 0; i < item->childCount(); ++i)
+            childVisible = apply(item->child(i)) || childVisible;
+        const bool selfMatch = needle.isEmpty() ||
+            item->text(0).contains(needle, Qt::CaseInsensitive) ||
+            item->toolTip(0).contains(needle, Qt::CaseInsensitive);
+        const bool visible = selfMatch || childVisible;
+        item->setHidden(!visible);
+        if (!needle.isEmpty() && childVisible) item->setExpanded(true);
+        return visible;
+    };
+    for (int i = 0; i < m_tree->topLevelItemCount(); ++i)
+        apply(m_tree->topLevelItem(i));
 }
