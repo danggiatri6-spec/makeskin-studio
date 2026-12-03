@@ -488,27 +488,105 @@ void MainWindow::loadBundledDefaultSkin(const QString &gender)
 
 void MainWindow::loadBundledDefaultAvatar()
 {
-    const QString mesh = QDir(QCoreApplication::applicationDirPath())
-        .filePath("assets/makehuman/models/makehuman_base_reference.obj");
-    if (!QFileInfo::exists(mesh)) {
-        statusBar()->showMessage(tr("Bundled default avatar mesh is missing."), 6000);
+    QString error;
+    const QString gender = m_currentGender.isEmpty() ? QStringLiteral("female") : m_currentGender;
+    if (!loadGenderAvatar(gender, &error))
+        statusBar()->showMessage(tr("Could not restore default avatar: %1").arg(error), 8000);
+}
+
+void MainWindow::chooseAvatarGender()
+{
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Choose Your Base Avatar"));
+    dialog.setModal(true);
+    dialog.setMinimumWidth(440);
+    auto *layout = new QVBoxLayout(&dialog);
+    auto *heading = new QLabel(tr("Choose a starting body model"), &dialog);
+    QFont headingFont = heading->font();
+    headingFont.setPointSize(16);
+    headingFont.setBold(true);
+    heading->setFont(headingFont);
+    heading->setAlignment(Qt::AlignCenter);
+    layout->addWidget(heading);
+    auto *description = new QLabel(
+        tr("The matching full-body model, body shape and one-piece skin will load automatically."),
+        &dialog);
+    description->setWordWrap(true);
+    description->setAlignment(Qt::AlignCenter);
+    layout->addWidget(description);
+    auto *buttons = new QHBoxLayout();
+    auto *female = new QPushButton(tr("Female"), &dialog);
+    auto *male = new QPushButton(tr("Male"), &dialog);
+    female->setMinimumHeight(72);
+    male->setMinimumHeight(72);
+    female->setMinimumWidth(160);
+    male->setMinimumWidth(160);
+    buttons->addWidget(female);
+    buttons->addWidget(male);
+    layout->addLayout(buttons);
+    QString selectedGender;
+    connect(female, &QPushButton::clicked, &dialog, [&] {
+        selectedGender = QStringLiteral("female");
+        dialog.accept();
+    });
+    connect(male, &QPushButton::clicked, &dialog, [&] {
+        selectedGender = QStringLiteral("male");
+        dialog.accept();
+    });
+    if (dialog.exec() != QDialog::Accepted || selectedGender.isEmpty()) {
+        close();
         return;
     }
     QString error;
-    if (m_preview3D->loadObjMesh(mesh, &error)) {
-        m_morphWeight->setEnabled(false);
-        m_chestWeight->setEnabled(false);
-        m_backWeight->setEnabled(false);
-        m_morphWeight->setValue(50);
-        m_chestWeight->setValue(50);
-        m_backWeight->setValue(50);
-        m_morphTargetLabel->setText(tr("No muscle preset loaded"));
-        refreshMaterialSlotSelectors();
-        updatePreviewMaterialTextures();
-        statusBar()->showMessage(tr("Default full-body avatar restored."), 5000);
-    } else {
-        statusBar()->showMessage(tr("Could not restore default avatar: %1").arg(error), 8000);
+    if (!loadGenderAvatar(selectedGender, &error)) {
+        QMessageBox::critical(this, tr("Avatar Loading Failed"), error);
+        chooseAvatarGender();
     }
+}
+
+bool MainWindow::loadGenderAvatar(const QString &gender, QString *error)
+{
+    const QString normalized = gender.compare("male", Qt::CaseInsensitive) == 0
+        ? QStringLiteral("male") : QStringLiteral("female");
+    const QString root = QDir(QCoreApplication::applicationDirPath())
+        .filePath("assets/makehuman");
+    const QString mesh = QDir(root).filePath("models/makehuman_base_reference.obj");
+    const QString target = QDir(root).filePath(
+        QString("morphs/gender/caucasian-%1-young.target").arg(normalized));
+    if (!QFileInfo::exists(mesh)) {
+        if (error) *error = tr("The bundled full-body hm08 base model is missing: %1").arg(mesh);
+        return false;
+    }
+    if (!QFileInfo::exists(target)) {
+        if (error) *error = tr("The bundled %1 body-shape target is missing: %2")
+            .arg(normalized, target);
+        return false;
+    }
+    if (!m_preview3D->loadObjMesh(mesh, error)) return false;
+    if (!m_preview3D->loadMorphTarget(target, error)) return false;
+
+    // Apply the official CC0 macrodetails target to the matching hm08 base topology.
+    m_preview3D->setMorphWeight(1.0f);
+    m_currentGender = normalized;
+    {
+        const QSignalBlocker genderBlocker(m_muscleGender);
+        m_muscleGender->setCurrentIndex(m_muscleGender->findData(normalized));
+    }
+    m_morphWeight->setValue(100);
+    m_morphWeight->setEnabled(false);
+    m_chestWeight->setValue(50);
+    m_backWeight->setValue(50);
+    m_chestWeight->setEnabled(false);
+    m_backWeight->setEnabled(false);
+    m_morphTargetLabel->setText(tr("%1 base body shape loaded")
+        .arg(normalized == "male" ? tr("Male") : tr("Female")));
+    refreshMaterialSlotSelectors();
+    loadBundledDefaultSkin(normalized);
+    updatePreviewMaterialTextures();
+    statusBar()->showMessage(
+        tr("%1 full-body model and matching one-piece skin loaded.")
+            .arg(normalized == "male" ? tr("Male") : tr("Female")), 7000);
+    return true;
 }
 
 void MainWindow::refreshLayerList()
