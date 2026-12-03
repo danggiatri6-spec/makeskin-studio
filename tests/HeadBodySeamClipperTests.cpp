@@ -27,6 +27,20 @@ int main() {
         }
     }
     assert(sawInterpolated);
+
+    // A triangle with an edge exactly on the seam but entirely on the
+    // positive side must be emitted once, not duplicated into both regions.
+    GeometricUvTriangle touching;
+    touching.sourceFaceId=43;
+    touching.position[0]={0.0,0.0,0.0}; touching.atlasUv[0]={0.0f,0.0f};
+    touching.position[1]={0.0,1.0,0.0}; touching.atlasUv[1]={0.0f,1.0f};
+    touching.position[2]={1.0,0.5,0.0}; touching.atlasUv[2]={1.0f,0.5f};
+    SeamClipResult touchingResult;
+    assert(HeadBodySeamClipper::clip({touching},cfg,touchingResult,&error));
+    assert(touchingResult.outputTriangleCount==1);
+    assert(touchingResult.headTriangleCount==1);
+    assert(touchingResult.bodyTriangleCount==0);
+
     SeamClipResult invalid;
     assert(!HeadBodySeamClipper::clip({tri},SeamClipConfig{SeamAxis::X,0.0,0.0,true},invalid,&error));
     GeometricUvTriangle coplanar=tri;
