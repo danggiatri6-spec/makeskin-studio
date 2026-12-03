@@ -8,6 +8,7 @@
 class QLabel;
 class Preview3D;
 class QSlider;
+class QPushButton;
 
 class FaceMorphDock final : public QDockWidget
 {
@@ -31,9 +32,11 @@ private:
 
     bool buildFromMapping();
     void setAllSlidersEnabled(bool enabled);
+    void resetAllControls();
 
     Preview3D *m_preview = nullptr;
     QString m_assetRoot;
     QLabel *m_status = nullptr;
+    QPushButton *m_resetAll = nullptr;
     QVector<SliderBinding> m_bindings;
 };
