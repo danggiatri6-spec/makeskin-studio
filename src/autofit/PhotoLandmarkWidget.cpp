@@ -132,6 +132,11 @@ bool PhotoLandmarkWidget::setImagePath(const QString &path)
     return true;
 }
 
+QSize PhotoLandmarkWidget::imagePixelSize() const
+{
+    return m_imageItem ? m_imageItem->pixmap().size() : QSize();
+}
+
 void PhotoLandmarkWidget::setNormalizedLandmarks(
     const QMap<QString, QPointF> &landmarks)
 {
