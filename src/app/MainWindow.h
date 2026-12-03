@@ -37,6 +37,7 @@ private:
     void openMakeHumanSkin();
     void browseMakeHumanSkins();
     void inspectMakeHumanBaseMesh();
+    void generateSeamCandidateProfile();
     void loadAvatarMesh();
     void loadMakeHumanProxy();
     void loadMorphTarget();
