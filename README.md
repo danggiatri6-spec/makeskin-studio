@@ -9,6 +9,7 @@ A split workspace with a 2D UV editor on one side and a real-time 3D avatar prev
 ## Current implementation
 
 - Qt 6 desktop application and CMake build.
+- Independent UV guide display layer: load a transparent PNG, toggle visibility with a checkbox, preserve alpha, align it to the active base atlas, and keep it out of the skin composite/export. Visibility is persisted with QSettings; automated composite-isolation test added. Windows CI and manual desktop verification are pending.
 - Side-by-side 2D UV workspace and OpenGL 3.3 3D OBJ mesh preview.
 - Base UV texture loading and non-destructive photo overlays with move, scale, rotate and opacity controls; a layer manager supports selection, visibility, locking and stack ordering; each photo layer can also use a None/Ellipse alpha mask with adjustable 0–128 px edge feathering. Transforms and visibility are included in the UV composite and live 3D preview.
 - Native C++ MHMAT text parser/writer baseline, preserving comments, entry order, repeated keys and unknown keys.
