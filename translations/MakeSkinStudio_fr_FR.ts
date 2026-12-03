@@ -195,7 +195,35 @@
    <source>Fusion settings changed; production fusion is not connected yet.</source>
    <translation>Paramètres de fusion modifiés ; la fusion finale n&apos;est pas encore connectée.</translation>
   </message>
- </context>
+   <message>
+   <source>Layers (check to show/hide)</source>
+   <translation>Calques (cocher pour afficher/masquer)</translation>
+  </message>
+  <message>
+   <source>UV Guide Layer</source>
+   <translation>Calque guide UV</translation>
+  </message>
+  <message>
+   <source>Load Transparent UV PNG...</source>
+   <translation>Charger un PNG UV transparent…</translation>
+  </message>
+  <message>
+   <source>Load Transparent UV Guide</source>
+   <translation>Charger le guide UV transparent</translation>
+  </message>
+  <message>
+   <source>Cannot load UV guide</source>
+   <translation>Impossible de charger le guide UV</translation>
+  </message>
+  <message>
+   <source>The selected image could not be loaded.</source>
+   <translation>L’image sélectionnée n’a pas pu être chargée.</translation>
+  </message>
+  <message>
+   <source>UV guide loaded as a separate display-only layer.</source>
+   <translation>Guide UV chargé comme calque d’affichage indépendant.</translation>
+  </message>
+</context>
  <context>
   <name>FusionPanel</name>
   <message>
