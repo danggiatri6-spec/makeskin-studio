@@ -1,6 +1,7 @@
 #include "MainWindow.h"
 #include "material/MhMatDocument.h"
 #include "material/MhProxyDocument.h"
+#include "material/AvatarMaterialProfile.h"
 #include "ui/FusionPanel.h"
 #include "ui/AssetLibraryDock.h"
 #include "ui/Preview3D.h"
@@ -1056,19 +1057,36 @@ void MainWindow::loadMakeHumanProxy()
     m_morphWeight->setValue(50);
     m_morphTargetLabel->setText(tr("No muscle preset loaded"));
 
+    makeskin::MhMatDocument material;
+    bool hasMaterial = false;
+    QString materialPath;
+    if (!proxy.materialFile().empty()) {
+        materialPath = QString::fromStdString(
+            makeskin::MhProxyDocument::resolveReferencePath(
+                path.toStdString(), proxy.materialFile(), ".mhmat"));
+        std::string parseError;
+        hasMaterial = QFileInfo::exists(materialPath) &&
+            material.loadFromFile(materialPath.toStdString(), &parseError);
+    }
+
+    const auto profile = makeskin::AvatarMaterialProfile::fromMakeHuman(
+        proxy.name(), proxy.baseMesh(), hasMaterial ? &material : nullptr,
+        [&]() {
+            std::vector<std::string> names;
+            for (const auto& name : m_preview3D->materialSlotNames())
+                names.push_back(name.toStdString());
+            return names;
+        }());
+
     QString report = "Proxy: " + QFileInfo(path).fileName() +
-                     "\nMesh: " + QFileInfo(objPath).fileName();
+                     "\nMesh: " + QFileInfo(objPath).fileName() +
+                     "\nDetected material role: " +
+                     QString::fromLatin1(makeskin::AvatarMaterialProfile::roleName(profile.detectedRole));
     if (!proxy.baseMesh().empty())
         report += "\nDeclared basemesh: " + QString::fromStdString(proxy.baseMesh());
 
     if (!proxy.materialFile().empty()) {
-        const QString materialPath = QString::fromStdString(
-            makeskin::MhProxyDocument::resolveReferencePath(
-                path.toStdString(), proxy.materialFile(), ".mhmat"));
-        makeskin::MhMatDocument material;
-        std::string parseError;
-        if (QFileInfo::exists(materialPath) &&
-            material.loadFromFile(materialPath.toStdString(), &parseError)) {
+        if (hasMaterial) {
             const auto diffuse = material.value("diffuseTexture");
             if (!diffuse.empty()) {
                 const QString texturePath = QString::fromStdString(
@@ -1085,6 +1103,36 @@ void MainWindow::loadMakeHumanProxy()
     } else {
         report += "\nNo material entry; choose a skin separately from MakeHuman Assets.";
     }
+
+    // Only apply unambiguous role-name matches. Generic slots remain manual.
+    QString suggestedHead;
+    QString suggestedBody;
+    for (const auto& suggestion : profile.suggestions) {
+        if (suggestion.confidence < 80) continue;
+        if (suggestion.role == makeskin::AvatarMaterialRole::Head && suggestedHead.isEmpty())
+            suggestedHead = QString::fromStdString(suggestion.slotName);
+        if (suggestion.role == makeskin::AvatarMaterialRole::Body && suggestedBody.isEmpty())
+            suggestedBody = QString::fromStdString(suggestion.slotName);
+    }
+    if (!suggestedHead.isEmpty() && suggestedHead != suggestedBody) {
+        const int index = m_headMaterialSlot->findData(suggestedHead);
+        if (index > 0) {
+            m_headMaterialSlot->setCurrentIndex(index);
+            QSettings().setValue("textureLayout/material/head", suggestedHead);
+            report += "\nSuggested Head slot: " + suggestedHead + " (high-confidence name match)";
+        }
+    }
+    if (!suggestedBody.isEmpty() && suggestedBody != suggestedHead) {
+        const int index = m_bodyMaterialSlot->findData(suggestedBody);
+        if (index > 0) {
+            m_bodyMaterialSlot->setCurrentIndex(index);
+            QSettings().setValue("textureLayout/material/body", suggestedBody);
+            report += "\nSuggested Body slot: " + suggestedBody + " (high-confidence name match)";
+        }
+    }
+    if (profile.suggestions.empty())
+        report += "\nNo reliable Head/Body slot names found; manual mapping is required.";
+
 
     if (proxy.hasFittingData())
         report += "\nProxy fitting metadata detected (not applied to this static preview).";
