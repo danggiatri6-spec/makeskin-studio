@@ -1,5 +1,7 @@
 #pragma once
 
+#include "HeadBodyUvPartitioner.hpp"
+
 #include <cstddef>
 #include <string>
 
