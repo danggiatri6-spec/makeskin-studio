@@ -156,3 +156,13 @@ The 3D preview keeps an undeformed vertex buffer and applies the selected target
 
 **Scope note:** the first resource browser is an index and launch surface, not a claim that every MakeHuman asset type is already editable. Proxy/clothing definitions and non-skin texture maps are listed but not applied automatically. Morph targets remain topology/order-sensitive; the application cannot infer compatibility from a filename alone.
 
+
+
+## Face editor milestone — native MakeHuman TARGET integration
+
+- Added the pinned MakeHuman Community CC0 face/head TARGET acquisition pipeline for cheek, chin, ears, eyebrows, eyes, forehead, head, mouth, nose and asymmetry categories.
+- Added a curated `face-morph-mappings.json` with 30 user-facing controls grouped into eight categories.
+- Added the FaceMorphDock UI and grouped TARGET blending in Preview3D. Multiple sparse target groups are composed from the immutable base positions; 50% is neutral.
+- Face controls are enabled only for the official hm08 base-mesh declaration and 19,158 source positions, and each target must declare hm08 with all referenced vertex indices in range.
+- Remaining validation: Windows CI build/tests for this milestone, visual verification against the official hm08 base OBJ, and a test matrix for each slider at 0/50/100.
+- Follow-up work: face preset save/load, face-parameter undo/redo, optional left/right asymmetry, and independent custom TARGET authoring. These are not part of the current milestone.
