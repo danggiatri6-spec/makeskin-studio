@@ -40,6 +40,7 @@ bool UVEditor::setBaseTexture(const QString &path)
     QImage image(path);
     if (image.isNull()) return false;
     m_baseImage = image.convertToFormat(QImage::Format_ARGB32);
+    m_uvGuideItem = nullptr; // QGraphicsScene::clear() owns and deletes scene items.
     m_scene->clear();
     m_photoLayers.clear();
     m_baseItem = m_scene->addPixmap(QPixmap::fromImage(m_baseImage));
