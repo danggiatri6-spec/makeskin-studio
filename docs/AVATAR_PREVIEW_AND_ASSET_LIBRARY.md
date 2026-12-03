@@ -83,3 +83,25 @@ The startup profile dialog separates mandatory anatomy from optional add-ons:
 - Gender selection remains the first required profile dimension. The selected gender loads the shared hm08 base mesh, its matching gender macrodetails target, and the matching one-piece skin.
 
 **Implementation boundary:** the current Preview3D accepts one OBJ mesh at a time. MakeHuman teeth, tongue, and genital assets are commonly separate proxy/component assets, and the current proxy activation path replaces the preview mesh rather than assembling multiple fitted components. Therefore this startup change records the mandatory/optional profile policy and optional preferences, but does **not** claim that separate anatomical meshes are already fitted or rendered. A subsequent component-assembly milestone must resolve proxy transforms, basemesh compatibility, material slots, and multi-mesh preview before those separate assets can be shown together with the body. The mandatory components must not be silently omitted from a final exported avatar.
+
+
+## Anatomy asset discovery milestone (2026-12-03)
+
+The asset staging/catalog path now indexes both MakeHuman `.proxy` and legacy `.mhclo` definitions. Previously the generated proxy catalog only enumerated `.proxy`, which could omit legacy component definitions.
+
+The resource library now gives filename/path-matched component definitions dedicated categories:
+- Standard anatomy: teeth, tongue, and genital components.
+- Optional: eyes, hair, eyebrows, and eyelashes.
+- Clothing remains a separate optional category.
+
+This is a discovery/classification improvement, not a claim of automatic assembly. Category assignment is a heuristic based on asset path/name, and each definition still requires parsing and verification of its referenced OBJ, material, basemesh, and fitting data. The current Preview3D remains a single-mesh renderer; it cannot yet render the body plus several fitted proxy meshes as one assembled avatar.
+
+**Next assembly gates:**
+1. Build a verified component manifest from the generated proxy catalog, not filename guesses alone.
+2. Resolve each proxy's referenced OBJ and MHMAT and confirm the files exist.
+3. Verify basemesh identity/topology and fitting data; reject incompatible assets.
+4. Implement MakeHuman proxy fitting against the selected base mesh.
+5. Add a multi-part preview renderer that shares one avatar transform/scale and supports per-part materials.
+6. Require the standard anatomy component set before marking an avatar complete or allowing final avatar export.
+
+The startup dialog's locked standard-component checkboxes express the product requirement. Until steps 1–5 are implemented and validated, they must not be interpreted as proof that those parts are already present in the rendered mesh.
