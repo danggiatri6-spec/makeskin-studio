@@ -617,7 +617,7 @@ void MainWindow::chooseAvatarGender()
         optionalChecks.insert(component.second, check);
     }
     auto *optionalNote = new QLabel(
-        tr("Optional assets are selected for this profile. They become visible in the avatar when compatible asset fitting and assembly are available."),
+        tr("Built-in hm08 helper groups appear immediately when selected. Separate proxy assets still require fitting and assembly support."),
         optionalGroup);
     optionalNote->setWordWrap(true);
     optionalLayout->addWidget(optionalNote);
