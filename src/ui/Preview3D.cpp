@@ -965,11 +965,49 @@ void Preview3D::mousePressEvent(QMouseEvent *event)
 {
     m_lastMouse = event->pos();
     m_panGesture = event->button() == Qt::RightButton || event->button() == Qt::MiddleButton;
+    if (m_seamEditingEnabled && event->button() == Qt::LeftButton) {
+        float depth = 0.0f;
+        const int selected = seamPointAt(event->pos(), &depth);
+        if (selected >= 0) {
+            m_draggedSeamPoint = selected;
+            m_draggedSeamDepth = depth;
+            m_seamDragStart = m_seamCandidatePoints;
+            event->accept();
+            return;
+        }
+    }
     event->accept();
 }
 
 void Preview3D::mouseMoveEvent(QMouseEvent *event)
 {
+    if (m_seamEditingEnabled && m_draggedSeamPoint >= 0 &&
+        m_draggedSeamPoint < m_seamCandidatePoints.size()) {
+        QMatrix4x4 projection, view, model;
+        projection.perspective(35.0f, float(width()) / float(qMax(1, height())),
+                               0.01f, 100.0f);
+        view.lookAt(m_cameraPan + QVector3D(0, 0, m_distance),
+                    m_cameraPan, QVector3D(0, 1, 0));
+        model.rotate(m_yaw, 0, 1, 0);
+        model.rotate(m_pitch, 1, 0, 0);
+        model.scale(m_modelScale);
+        model.translate(-m_center);
+        bool invertible = false;
+        const QMatrix4x4 inverse = (projection * view * model).inverted(&invertible);
+        if (invertible && width() > 0 && height() > 0) {
+            const float x = 2.0f * float(event->pos().x()) / float(width()) - 1.0f;
+            const float y = 1.0f - 2.0f * float(event->pos().y()) / float(height());
+            QVector4D world = inverse * QVector4D(x, y, m_draggedSeamDepth, 1.0f);
+            if (!qFuzzyIsNull(world.w())) {
+                world /= world.w();
+                m_seamCandidatePoints[m_draggedSeamPoint] = world.toVector3D();
+                refreshSeamCandidateBuffer();
+            }
+        }
+        m_lastMouse = event->pos();
+        event->accept();
+        return;
+    }
     const QPoint delta = event->pos() - m_lastMouse;
     if (m_panGesture || (event->buttons() & (Qt::RightButton | Qt::MiddleButton))) {
         const float worldPerPixel = m_distance / float(qMax(1, height())) * 1.8f;
@@ -987,8 +1025,31 @@ void Preview3D::mouseMoveEvent(QMouseEvent *event)
 
 void Preview3D::mouseReleaseEvent(QMouseEvent *event)
 {
+    if (m_draggedSeamPoint >= 0) {
+        if (m_seamCandidatePoints != m_seamDragStart) {
+            m_seamUndoStack.append(m_seamDragStart);
+            if (m_seamUndoStack.size() > 100) m_seamUndoStack.removeFirst();
+            m_seamRedoStack.clear();
+            emit seamCandidatePointsCommitted(m_seamCandidatePoints);
+        }
+        m_seamDragStart.clear();
+        m_draggedSeamPoint = -1;
+    }
     m_panGesture = false;
     event->accept();
+}
+
+void Preview3D::keyPressEvent(QKeyEvent *event)
+{
+    if (event->matches(QKeySequence::Undo) && undoSeamCandidateEdit()) {
+        event->accept();
+        return;
+    }
+    if (event->matches(QKeySequence::Redo) && redoSeamCandidateEdit()) {
+        event->accept();
+        return;
+    }
+    QOpenGLWidget::keyPressEvent(event);
 }
 
 void Preview3D::wheelEvent(QWheelEvent *event)
