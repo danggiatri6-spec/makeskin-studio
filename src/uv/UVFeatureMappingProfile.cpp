@@ -21,7 +21,7 @@ bool rectFromJson(const QJsonValue &v, QRectF *r) {
     return validRect(*r);
 }
 }
-bool UVFeatureMappingProfile::validate(const UVFeatureMapping &m, QString *error) {
+void UVFeatureMappingProfile::setTargetBinding(const QString &modelId, const QString &uvSetId, const QString &textureTargetId) {\n    m_modelId=modelId.trimmed(); m_uvSetId=uvSetId.trimmed(); m_textureTargetId=textureTargetId.trimmed();\n}\nbool UVFeatureMappingProfile::validate(const UVFeatureMapping &m, QString *error) {
     const bool sym=m.symmetry==FeatureSymmetryMode::LinkedMirror ||
                    m.symmetry==FeatureSymmetryMode::Independent;
     if (m.featureId.trimmed().isEmpty() || !validRect(m.photoSourceRect) ||
@@ -72,15 +72,15 @@ QJsonObject UVFeatureMappingProfile::toJson() const {
           {"featherFraction",m.featherFraction},
           {"symmetry",m.symmetry==FeatureSymmetryMode::LinkedMirror?"linked-mirror":"independent"}});
     }
-    return {{"schemaVersion",CurrentSchemaVersion},{"profileType","make-skin-uv-feature-mapping"},{"features",features}};
+    return {{"schemaVersion",CurrentSchemaVersion},{"profileType","make-skin-uv-feature-mapping"},\n            {"modelId",m_modelId},{"uvSetId",m_uvSetId},{"textureTargetId",m_textureTargetId},\n            {"features",features}};
 }
 bool UVFeatureMappingProfile::fromJson(const QJsonObject &json, UVFeatureMappingProfile *profile, QString *error) {
     if(!profile || json.value("schemaVersion").toInt(-1)!=CurrentSchemaVersion ||
        json.value("profileType").toString()!="make-skin-uv-feature-mapping" ||
-       !json.value("features").isArray()) {
+       !json.value("features").isArray() ||\n       json.value("modelId").toString().trimmed().isEmpty() ||\n       json.value("uvSetId").toString().trimmed().isEmpty() ||\n       json.value("textureTargetId").toString().trimmed().isEmpty()) {
         if(error)*error="Unsupported or malformed UV feature mapping profile."; return false;
     }
-    UVFeatureMappingProfile parsed;
+    UVFeatureMappingProfile parsed;\n    parsed.setTargetBinding(json.value("modelId").toString(), json.value("uvSetId").toString(),\n                            json.value("textureTargetId").toString());
     for(const auto &v:json.value("features").toArray()) {
         if(!v.isObject()){if(error)*error="Feature mapping entry must be an object.";return false;}
         const auto o=v.toObject(); UVFeatureMapping m; m.featureId=o.value("featureId").toString();
