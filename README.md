@@ -79,6 +79,10 @@ Configure with the Qt installation path:
     cmake --build build --config Release
     ctest --test-dir build -C Release --output-on-failure
 
+## Languages
+
+The Language menu supports English (default), Simplified Chinese, Japanese, Korean, German and French. The selected language is saved in application settings and takes effect after restarting the application. Qt translation catalogs are compiled into the executable resources.
+
 ## Controls
 
 - File > Open Base Texture: load the combined Head + Body UV skin image.
