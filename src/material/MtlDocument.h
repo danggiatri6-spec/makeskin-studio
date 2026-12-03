@@ -24,7 +24,7 @@ public:
     bool loadFromFile(const std::string& path, std::string* error = nullptr);
 
     const std::vector<MtlMaterial>& materials() const noexcept { return m_materials; }
-    const MtlMaterial* material(const std::string& name) const noexcept;
+    const MtlMaterial* material(const std::string& name) const;
     static std::string normalizeKey(const std::string& key);
     static std::string resolveTexturePath(const std::string& materialFile,
                                           const std::string& textureReference);
