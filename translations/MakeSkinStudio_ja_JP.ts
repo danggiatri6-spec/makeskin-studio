@@ -371,4 +371,188 @@
    <translation>顔のモーフターゲット</translation>
   </message>
  </context>
+
+ <context>
+  <name>FaceMorphDock</name>
+  <message>
+   <source>Face Editor</source>
+   <translation>顔型エディター</translation>
+  </message>
+  <message>
+   <source>Head Shape</source>
+   <translation>頭部形状</translation>
+  </message>
+  <message>
+   <source>Forehead &amp; Brow</source>
+   <translation>額と眉骨</translation>
+  </message>
+  <message>
+   <source>Eyes &amp; Eye Shape</source>
+   <translation>目と目の形</translation>
+  </message>
+  <message>
+   <source>Nose</source>
+   <translation>鼻</translation>
+  </message>
+  <message>
+   <source>Cheeks &amp; Cheekbones</source>
+   <translation>頬と頬骨</translation>
+  </message>
+  <message>
+   <source>Mouth &amp; Philtrum</source>
+   <translation>口と人中</translation>
+  </message>
+  <message>
+   <source>Jaw &amp; Chin</source>
+   <translation>顎とあご先</translation>
+  </message>
+  <message>
+   <source>Facial Details</source>
+   <translation>顔の細部</translation>
+  </message>
+  <message>
+   <source>Head width</source>
+   <translation>頭部の幅</translation>
+  </message>
+  <message>
+   <source>Head height</source>
+   <translation>頭部の高さ</translation>
+  </message>
+  <message>
+   <source>Head depth</source>
+   <translation>頭部の奥行き</translation>
+  </message>
+  <message>
+   <source>Forehead height</source>
+   <translation>額の高さ</translation>
+  </message>
+  <message>
+   <source>Forehead projection</source>
+   <translation>額の突出</translation>
+  </message>
+  <message>
+   <source>Temple fullness</source>
+   <translation>こめかみのふくらみ</translation>
+  </message>
+  <message>
+   <source>Eyebrow height</source>
+   <translation>眉の高さ</translation>
+  </message>
+  <message>
+   <source>Eyebrow angle</source>
+   <translation>眉の角度</translation>
+  </message>
+  <message>
+   <source>Eye size</source>
+   <translation>目の大きさ</translation>
+  </message>
+  <message>
+   <source>Eye spacing</source>
+   <translation>目の間隔</translation>
+  </message>
+  <message>
+   <source>Outer eye corner tilt</source>
+   <translation>目尻の傾き</translation>
+  </message>
+  <message>
+   <source>Inner eye corner height</source>
+   <translation>目頭の高さ</translation>
+  </message>
+  <message>
+   <source>Eye opening height</source>
+   <translation>目の開きの高さ</translation>
+  </message>
+  <message>
+   <source>Nose width</source>
+   <translation>鼻の幅</translation>
+  </message>
+  <message>
+   <source>Nose height</source>
+   <translation>鼻の高さ</translation>
+  </message>
+  <message>
+   <source>Nostril width</source>
+   <translation>小鼻の幅</translation>
+  </message>
+  <message>
+   <source>Nose tip angle</source>
+   <translation>鼻先の角度</translation>
+  </message>
+  <message>
+   <source>Cheek fullness</source>
+   <translation>頬のふくらみ</translation>
+  </message>
+  <message>
+   <source>Cheekbone prominence</source>
+   <translation>頬骨の突出</translation>
+  </message>
+  <message>
+   <source>Mouth width</source>
+   <translation>口の幅</translation>
+  </message>
+  <message>
+   <source>Upper lip fullness</source>
+   <translation>上唇の厚み</translation>
+  </message>
+  <message>
+   <source>Lower lip fullness</source>
+   <translation>下唇の厚み</translation>
+  </message>
+  <message>
+   <source>Philtrum fullness</source>
+   <translation>人中の立体感</translation>
+  </message>
+  <message>
+   <source>Mouth corner angle</source>
+   <translation>口角の角度</translation>
+  </message>
+  <message>
+   <source>Chin width</source>
+   <translation>あご先の幅</translation>
+  </message>
+  <message>
+   <source>Chin height</source>
+   <translation>あご先の高さ</translation>
+  </message>
+  <message>
+   <source>Chin projection</source>
+   <translation>あご先の突出</translation>
+  </message>
+  <message>
+   <source>Jaw / chin drop</source>
+   <translation>顎・あご先の下方移動</translation>
+  </message>
+  <message>
+   <source>Under-eye bag</source>
+   <translation>目の下のたるみ</translation>
+  </message>
+  <message>
+   <source>Smile line prominence</source>
+   <translation>ほうれい線の目立ち</translation>
+  </message>
+  <message>
+   <source>Load a compatible MakeHuman hm08 base mesh to enable face sliders.</source>
+   <translation>顔型スライダーを有効にするには、互換性のある MakeHuman hm08 ベースメッシュを読み込んでください。</translation>
+  </message>
+  <message>
+   <source>Face slider mapping file is missing or invalid. Install the MakeHuman face TARGET assets.</source>
+   <translation>顔型スライダーのマッピングファイルがないか無効です。MakeHuman の顔 TARGET アセットをインストールしてください。</translation>
+  </message>
+  <message>
+   <source>50 = neutral; lower and higher values blend the paired MakeHuman TARGET files.</source>
+   <translation>50 = 中立値。低い値と高い値で対応する MakeHuman TARGET ファイルをブレンドします。</translation>
+  </message>
+  <message>
+   <source>50 = neutral. This control blends verified MakeHuman TARGET groups.</source>
+   <translation>50 = 中立値。このコントロールは検証済みの MakeHuman TARGET グループをブレンドします。</translation>
+  </message>
+  <message>
+   <source>%1 face controls ready. All mapped TARGET groups passed hm08 compatibility checks.</source>
+   <translation>顔型コントロール %1 個が使用可能です。すべての TARGET グループが hm08 互換性チェックに合格しました。</translation>
+  </message>
+  <message>
+   <source>%1 of %2 face controls ready. %3 unavailable. %4</source>
+   <translation>顔型コントロール %2 個中 %1 個が使用可能です。%3 個は利用できません。%4</translation>
+  </message>
+ </context>
 </TS>
