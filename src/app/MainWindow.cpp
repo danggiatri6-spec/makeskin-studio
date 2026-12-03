@@ -317,7 +317,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             return;
         }
         if (kind == "skin_material" || kind == "skin_texture")
-            loadBundledDefaultSkin();
+            loadBundledDefaultSkin(m_currentGender.isEmpty() ? QStringLiteral("female") : m_currentGender);
         else if (kind == "model")
             loadBundledDefaultAvatar();
         statusBar()->showMessage(tr("Resource deactivated: %1").arg(QFileInfo(path).fileName()), 4000);
