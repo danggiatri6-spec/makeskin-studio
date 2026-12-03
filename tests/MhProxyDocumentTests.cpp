@@ -1,9 +1,11 @@
 #include "material/MhProxyDocument.h"
 
 #include <cassert>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <vector>
 
 int main()
 {
@@ -16,14 +18,16 @@ int main()
     {
         std::ofstream proxy(proxyPath);
         proxy << "# CC0 test proxy\n"
+              << "# author MakeHuman Community\n"
               << "name Female Base Proxy\n"
-              << "author MakeHuman Community\n"
-              << "license CC0\n"
-              << "basemesh alpha_7\n"
+              << "basemesh hm08\n"
               << "obj_file body\n"
               << "material materials/body.mhmat\n"
-              << "verts\n"
-              << "0 0 1.0\n";
+              << "x_scale 0 1 2.0\n"
+              << "verts 0\n"
+              << "0\n"
+              << "0 1 2 0.5 0.25 0.25 0.1 0.0 0.0\n"
+              << "2\n";
     }
 
     makeskin::MhProxyDocument document;
@@ -31,11 +35,11 @@ int main()
     assert(document.loadFromFile(proxyPath.string(), &error));
     assert(document.name() == "Female Base Proxy");
     assert(document.author() == "MakeHuman Community");
-    assert(document.license() == "CC0");
-    assert(document.baseMesh() == "alpha_7");
+    assert(document.baseMesh() == "hm08");
     assert(document.objFile() == "body");
     assert(document.materialFile() == "materials/body.mhmat");
     assert(document.hasFittingData());
+    assert(document.vertexMappings().size() == 3);
 
     const auto mesh = makeskin::MhProxyDocument::resolveReferencePath(
         proxyPath.string(), document.objFile(), ".obj");
@@ -44,6 +48,22 @@ int main()
     assert(std::filesystem::exists(mesh));
     assert(std::filesystem::exists(material));
 
+    const std::vector<makeskin::ProxyVector3> base = {
+        {{0.0, 0.0, 0.0}},
+        {{4.0, 0.0, 0.0}},
+        {{0.0, 4.0, 0.0}}
+    };
+    std::vector<makeskin::ProxyVector3> fitted;
+    assert(document.fitVertices(base, 3, &fitted, &error));
+    assert(fitted.size() == 3);
+    assert(std::abs(fitted[0][0] - 0.0) < 1e-9);
+    assert(std::abs(fitted[1][0] - 1.2) < 1e-9);
+    assert(std::abs(fitted[1][1] - 1.0) < 1e-9);
+    assert(std::abs(fitted[2][1] - 4.0) < 1e-9);
+
+    assert(!document.fitVertices(base, 2, &fitted, &error));
+    assert(error.find("mapping count") != std::string::npos);
+
     {
         std::ofstream invalid(root / "invalid.proxy");
         invalid << "name missing mesh\n";
@@ -51,7 +71,14 @@ int main()
     assert(!document.loadFromFile((root / "invalid.proxy").string(), &error));
     assert(!error.empty());
 
+    {
+        std::ofstream malformed(root / "malformed.proxy");
+        malformed << "obj_file body.obj\nverts 0\n0 1 2\n";
+    }
+    assert(!document.loadFromFile((root / "malformed.proxy").string(), &error));
+    assert(error.find("1 or at least 9") != std::string::npos);
+
     std::filesystem::remove_all(root);
-    std::cout << "MhProxyDocument tests passed\\n";
+    std::cout << "MhProxyDocument tests passed\n";
     return 0;
 }
