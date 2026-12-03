@@ -12,6 +12,9 @@ class UVEditor final : public QGraphicsView
 public:
     explicit UVEditor(QWidget *parent = nullptr);
     bool setBaseTexture(const QString &path);
+    bool setUvGuideImage(const QString &path);
+    void setUvGuideVisible(bool visible);
+    bool uvGuideVisible() const;
     bool addPhotoLayer(const QString &path);
     QImage compositeImage() const;
     bool hasSelectedPhotoLayer() const;
@@ -43,10 +46,14 @@ protected:
 private:
     QGraphicsPixmapItem *selectedPhotoLayer() const;
     void updateLayerStack();
+    void updateUvGuideItem();
     void updateComposite();
     void emitSelectedLayerChanged();
     QGraphicsScene *m_scene = nullptr;
     QGraphicsPixmapItem *m_baseItem = nullptr;
+    QGraphicsPixmapItem *m_uvGuideItem = nullptr;
+    QImage m_uvGuideImage;
+    bool m_uvGuideVisible = true;
     QList<QGraphicsPixmapItem *> m_photoLayers;
     QImage m_baseImage;
     qreal m_zoom = 1.0;
