@@ -1,4 +1,5 @@
 #include "uv/HeadBodySeamAnalyzer.hpp"
+#include "uv/HeadBodySeamProfile.hpp"
 
 #include <fstream>
 #include <iostream>
@@ -49,6 +50,23 @@ int main() {
               << ", segments=" << best.segmentCount
               << ", contour bounds=(" << best.minFirst << "," << best.maxFirst
               << ") x (" << best.minSecond << "," << best.maxSecond << ")\n";
+    HeadBodySeamProfile candidate;
+    std::string profileError;
+    if (!HeadBodySeamProfileFactory::createCandidateFromObj(
+            obj, "body", SeamAxis::Y, best.coordinate, 1e-6, true,
+            candidate, &profileError)) {
+        std::cerr << "Could not create hm08 Candidate profile: " << profileError << "\n";
+        return 6;
+    }
+    if (candidate.reviewStatus != SeamReviewStatus::Candidate ||
+        candidate.seamLoop.size() != best.seamLoop.size()) {
+        std::cerr << "Generated hm08 profile did not preserve Candidate contour data.\n";
+        return 7;
+    }
+    std::cout << "Generated hm08 Candidate profile: sha256=" << candidate.sourceMeshSha256
+              << ", vertices=" << candidate.sourceVertexCount
+              << ", body polygons=" << candidate.sourceFaceCount
+              << ", ordered contour points=" << candidate.seamLoop.size() << "\n";
     std::cout << "Candidate only: visual/anatomical review is still required.\n";
     return 0;
 }
