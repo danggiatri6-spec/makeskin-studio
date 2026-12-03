@@ -156,3 +156,10 @@ The 3D preview keeps an undeformed vertex buffer and applies the selected target
 
 **Scope note:** the first resource browser is an index and launch surface, not a claim that every MakeHuman asset type is already editable. Proxy/clothing definitions and non-skin texture maps are listed but not applied automatically. Morph targets remain topology/order-sensitive; the application cannot infer compatibility from a filename alone.
 
+
+
+## UVW 骨骼后端与头身双贴图集成（`feature/uvw-rig-two-part-skin`）
+- [x] 新增纯 C++17 `makeskin_uv_core`（`TwoPartSkinRemapper`）及 `TwoPartSkinRemapperTests`
+- [x] 新增可选 `makeskin_rig_core`（`IRigSession` / `UvwRigBackend`）及 `UvwRigBackendTests`（依赖 `MAKESKIN_UVW_SOURCE_DIR`）
+- [ ] 在 GitHub Actions Windows CI / Qt6 环境验证完整桌面程序与全部测试
+- [ ] 将 `IRigSession::skinMatrices()` 接入 `Preview3D` GPU 蒙皮着色器，并将 `TwoPartSkinRemapper` 接入导出菜单（详见 [UVW_INTEGRATION_NOTES.md](UVW_INTEGRATION_NOTES.md)）

@@ -46,3 +46,10 @@ UVEditor owns a dedicated transparent UV guide pixmap item. It is rendered above
 ### Avatar material profile inference
 
 `AvatarMaterialProfile` combines MakeHuman proxy/MHMAT metadata with OBJ material-slot names. It reports recognized material roles and provides conservative Head/Body selector suggestions only when the actual `usemtl` name contains explicit role keywords. Unknown or generic slot names remain unassigned; material order is never used as evidence. This first pass is name-based and does not inspect mesh topology or UV islands, and persistent profile serialization is not yet implemented.
+
+
+## UVW Skeleton & Two-Part Export Integration
+
+- `makeskin_uv_core` (`TwoPartSkinRemapper`) provides C++17 barycentric single-atlas → `HeadSkin` / `BodySkin` remapping and edge dilation; not yet wired to `MainWindow` export actions.
+- `makeskin_rig_core` (`IRigSession` / `UvwRigBackend`) optionally links `uvw::avatar_runtime` (`MAKESKIN_HAS_UVW`) to evaluate Canonical 64-bone `skinMatrices()`, `AnimationPlayer`, and `FacialAnimator`; **`Preview3D` does not yet consume `skinMatrices()` for GPU vertex skinning**.
+- See [UVW_INTEGRATION_NOTES.md](UVW_INTEGRATION_NOTES.md).

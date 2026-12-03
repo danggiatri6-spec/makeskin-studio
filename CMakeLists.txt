@@ -8,6 +8,36 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
+set(MAKESKIN_UVW_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../UVW/source" CACHE PATH "Path to UVW source directory")
+set(MAKESKIN_HAS_UVW FALSE)
+if(EXISTS "${MAKESKIN_UVW_SOURCE_DIR}/avatar_runtime/CMakeLists.txt")
+    set(UVW_AVATAR_CORE_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+    set(UVW_AVATAR_ASSET_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+    set(UVW_AVATAR_RUNTIME_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+    add_subdirectory("${MAKESKIN_UVW_SOURCE_DIR}/avatar_runtime" uvw_avatar_runtime_build EXCLUDE_FROM_ALL)
+    set(MAKESKIN_HAS_UVW TRUE)
+    message(STATUS "UVW runtime enabled from: ${MAKESKIN_UVW_SOURCE_DIR} (makeskin_rig_core active; requires C++20 on UVW-linked targets)")
+else()
+    message(STATUS "UVW runtime NOT found at '${MAKESKIN_UVW_SOURCE_DIR}': makeskin_rig_core and UvwRigBackendTests disabled.")
+endif()
+
+add_library(makeskin_uv_core STATIC
+    src/uv/TwoPartSkinRemapper.cpp
+    src/uv/TwoPartSkinRemapper.hpp
+)
+target_include_directories(makeskin_uv_core PUBLIC src)
+target_compile_features(makeskin_uv_core PUBLIC cxx_std_17)
+
+if(MAKESKIN_HAS_UVW)
+    add_library(makeskin_rig_core STATIC
+        src/rig/IRigSession.hpp
+        src/rig/UvwRigBackend.cpp
+        src/rig/UvwRigBackend.hpp
+    )
+    target_include_directories(makeskin_rig_core PUBLIC src)
+    target_link_libraries(makeskin_rig_core PUBLIC uvw::avatar_runtime)
+endif()
+
 find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets OpenGL OpenGLWidgets LinguistTools)
 
 qt_add_executable(MakeSkinStudio
@@ -44,7 +74,10 @@ qt_add_executable(MakeSkinStudio
     src/material/MorphTargetBlend.h
 )
 
-target_link_libraries(MakeSkinStudio PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets)
+target_link_libraries(MakeSkinStudio PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets makeskin_uv_core)
+if(MAKESKIN_HAS_UVW)
+    target_link_libraries(MakeSkinStudio PRIVATE makeskin_rig_core)
+endif()
 target_include_directories(MakeSkinStudio PRIVATE src)
 
 if(WIN32)
@@ -53,6 +86,16 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(TwoPartSkinRemapperTests tests/TwoPartSkinRemapperTests.cpp)
+    target_link_libraries(TwoPartSkinRemapperTests PRIVATE makeskin_uv_core)
+    add_test(NAME TwoPartSkinRemapperTests COMMAND TwoPartSkinRemapperTests)
+
+    if(MAKESKIN_HAS_UVW)
+        add_executable(UvwRigBackendTests tests/UvwRigBackendTests.cpp)
+        target_link_libraries(UvwRigBackendTests PRIVATE makeskin_rig_core)
+        add_test(NAME UvwRigBackendTests COMMAND UvwRigBackendTests)
+    endif()
+
     add_executable(MhMatDocumentTests
         tests/MhMatDocumentTests.cpp
         src/material/MhMatDocument.cpp
