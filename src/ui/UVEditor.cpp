@@ -1,6 +1,8 @@
 #include "UVEditor.h"
 #include <QGraphicsPixmapItem>
 #include <QGraphicsRectItem>
+#include <QPen>
+#include <QBrush>
 #include <QGraphicsScene>
 #include <QPainter>
 #include <QResizeEvent>
