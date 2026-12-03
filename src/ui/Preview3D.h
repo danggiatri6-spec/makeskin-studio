@@ -38,6 +38,7 @@ public:
     QString morphTargetName() const { return m_morphTargetName; }
     QStringList materialSlotNames() const { return m_materialSlotNames; }
     bool hasMesh() const { return !m_vertices.isEmpty(); }
+    QString meshName() const { return m_meshName; }
 
 public slots:
     void setPreviewImage(const QImage &image);
