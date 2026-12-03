@@ -75,6 +75,7 @@ int main() {
     objProfile.sourceMeshSha256 = parsedIdentity.sha256;
     objProfile.sourceVertexCount = parsedIdentity.vertexCount;
     objProfile.sourceFaceCount = parsedIdentity.faceCount;
+    objProfile.sourceGroup = "body";
     objProfile.axis = SeamAxis::Y;
     objProfile.coordinate = 6.0;
     objProfile.tolerance = 1e-6;
@@ -86,6 +87,8 @@ int main() {
         parsed, objProfile, obj, "body", clipped, &error));
     assert(!HeadBodySeamProfileApplier::clipApprovedProfileFromObj(
         parsed, objProfile, obj + "# changed\\n", "body", clipped, &error));
+    assert(!HeadBodySeamProfileApplier::clipApprovedProfileFromObj(
+        parsed, objProfile, obj, "other", clipped, &error));
 
     auto wrongHash = profile;
     wrongHash.sourceMeshSha256 = "hm08.obj";
