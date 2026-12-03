@@ -23,12 +23,12 @@ protected:
     void closeEvent(QCloseEvent *event) override;
 private:
     void createMenus();
-    void activateLibraryAsset(const QString &path, const QString &kind);
+    bool activateLibraryAsset(const QString &path, const QString &kind);
     QString bundledDefaultSkinTexture(const QString &gender) const;
     void loadBundledDefaultSkin(const QString &gender);
     void loadBundledDefaultAvatar();
     void chooseAvatarGender();
-    bool loadGenderAvatar(const QString &gender, QString *error = nullptr);
+    bool loadGenderAvatar(const QString &gender, QString *error = nullptr, bool loadDefaultSkin = true);
     void openBaseTexture();
     void addPhotoLayer();
     void openMaterialFile();
@@ -47,6 +47,9 @@ private:
     void updateLayerMaskControls(int index);
     void toggleSelectedLayerLock();
     QString m_currentGender;
+    AssetLibraryDock *m_assetLibraryDock = nullptr;
+    QString m_activeSkinAssetPath;
+    QString m_activeModelAssetPath;
     UVEditor *m_uvEditor = nullptr;
     Preview3D *m_preview3D = nullptr;
     FusionPanel *m_fusionPanel = nullptr;

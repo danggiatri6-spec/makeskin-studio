@@ -298,9 +298,53 @@ void AssetLibraryDock::scanAssets()
         it.value()->sortChildren(0, Qt::AscendingOrder);
     m_tree->sortItems(0, Qt::AscendingOrder);
 
+    // Preserve runtime activation indicators when the user rescans the catalog.
+    if (!m_activeSkinPath.isEmpty()) setAssetActive(m_activeSkinPath, m_activeSkinKind, true);
+    if (!m_activeModelPath.isEmpty()) setAssetActive(m_activeModelPath, QStringLiteral("model"), true);
     m_status->setText(tr("%1 resources listed from %2 scanned files. Expand source > pack > category; double-click a supported item to load it.")
                           .arg(listed).arg(scanned));
     filterItems(m_search->text());
+}
+
+void AssetLibraryDock::setAssetActive(const QString &path, const QString &kind, bool active)
+{
+    const auto family = [](const QString &value) {
+        if (value == "skin_material" || value == "skin_texture") return QStringLiteral("skin");
+        if (value == "model") return QStringLiteral("model");
+        return QString();
+    };
+    const QString targetFamily = family(kind);
+    if (targetFamily.isEmpty()) return;
+
+    if (active) {
+        if (targetFamily == QStringLiteral("skin")) {
+            m_activeSkinPath = path;
+            m_activeSkinKind = kind;
+        } else {
+            m_activeModelPath = path;
+        }
+    } else if (targetFamily == QStringLiteral("skin") && m_activeSkinPath == path) {
+        m_activeSkinPath.clear();
+        m_activeSkinKind.clear();
+    } else if (targetFamily == QStringLiteral("model") && m_activeModelPath == path) {
+        m_activeModelPath.clear();
+    }
+
+    const QSignalBlocker blocker(m_tree);
+    std::function<void(QTreeWidgetItem *)> visit = [&](QTreeWidgetItem *item) {
+        if (!item) return;
+        const QString itemPath = item->data(0, PathRole).toString();
+        const QString itemKind = item->data(0, KindRole).toString();
+        if (!itemPath.isEmpty() && family(itemKind) == targetFamily &&
+            item->flags().testFlag(Qt::ItemIsUserCheckable)) {
+            if (active)
+                item->setCheckState(0, itemPath == path ? Qt::Checked : Qt::Unchecked);
+            else if (itemPath == path)
+                item->setCheckState(0, Qt::Unchecked);
+        }
+        for (int i = 0; i < item->childCount(); ++i) visit(item->child(i));
+    };
+    for (int i = 0; i < m_tree->topLevelItemCount(); ++i) visit(m_tree->topLevelItem(i));
 }
 
 void AssetLibraryDock::filterItems(const QString &query)

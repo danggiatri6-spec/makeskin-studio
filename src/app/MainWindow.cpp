@@ -324,11 +324,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
                             .filePath("assets/makehuman");
     if (!QDir(assetRoot).exists())
         assetRoot = QDir::current().filePath("assets/makehuman");
-    auto *assetLibrary = new AssetLibraryDock(assetRoot, this);
-    assetLibrary->setObjectName("AssetLibraryDock");
-    assetLibrary->setMinimumWidth(320);
-    addDockWidget(Qt::RightDockWidgetArea, assetLibrary);
-    resizeDocks({toolsDock, assetLibrary}, {340, 380}, Qt::Horizontal);
+    m_assetLibraryDock = new AssetLibraryDock(assetRoot, this);
+    m_assetLibraryDock->setObjectName("AssetLibraryDock");
+    m_assetLibraryDock->setMinimumWidth(320);
+    addDockWidget(Qt::RightDockWidgetArea, m_assetLibraryDock);
+    resizeDocks({toolsDock, m_assetLibraryDock}, {340, 380}, Qt::Horizontal);
     auto *quickToolbar = addToolBar(tr("Quick Actions"));
     quickToolbar->setObjectName("QuickActionsToolbar");
     quickToolbar->setMovable(false);
@@ -348,25 +348,39 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     if (workspaceSettings.contains("workspace/windowGeometry"))
         restoreGeometry(workspaceSettings.value("workspace/windowGeometry").toByteArray());
 
-    connect(assetLibrary, &AssetLibraryDock::assetActivated,
-            this, &MainWindow::activateLibraryAsset);
-    connect(assetLibrary, &AssetLibraryDock::assetToggled, this,
+    connect(m_assetLibraryDock, &AssetLibraryDock::assetActivated,
+            this, [this](const QString &path, const QString &kind) {
+        activateLibraryAsset(path, kind);
+    });
+    connect(m_assetLibraryDock, &AssetLibraryDock::assetToggled, this,
             [this](const QString &path, const QString &kind, bool active) {
+        const bool isSkin = kind == "skin_material" || kind == "skin_texture";
         if (active) {
-            activateLibraryAsset(path, kind);
+            if (!activateLibraryAsset(path, kind)) {
+                // A failed load must never remain visually marked as active.
+                m_assetLibraryDock->setAssetActive(path, kind, false);
+                return;
+            }
+            if (isSkin) m_activeSkinAssetPath = path;
+            if (kind == "model") m_activeModelAssetPath = path;
+            m_assetLibraryDock->setAssetActive(path, kind, true);
             return;
         }
-        if (kind == "skin_material" || kind == "skin_texture")
+        // Unchecking an inactive catalog entry must not replace the current resource.
+        if (isSkin && path == m_activeSkinAssetPath) {
+            m_activeSkinAssetPath.clear();
             loadBundledDefaultSkin(m_currentGender.isEmpty() ? QStringLiteral("female") : m_currentGender);
-        else if (kind == "model")
+        } else if (kind == "model" && path == m_activeModelAssetPath) {
+            m_activeModelAssetPath.clear();
             loadBundledDefaultAvatar();
+        }
         statusBar()->showMessage(tr("Resource deactivated: %1").arg(QFileInfo(path).fileName()), 4000);
     });
 
     createMenus();
     auto *windowMenu = menuBar()->addMenu(tr("&Window"));
     windowMenu->addAction(toolsDock->toggleViewAction());
-    windowMenu->addAction(assetLibrary->toggleViewAction());
+    windowMenu->addAction(m_assetLibraryDock->toggleViewAction());
     connect(loadMorph, &QPushButton::clicked, this, &MainWindow::loadMusclePreset);
     connect(m_chestWeight, &QSlider::valueChanged, this, [this](int value) {
         m_preview3D->setMorphChannelWeight("chest", float(value) / 100.0f);
@@ -524,7 +538,13 @@ void MainWindow::loadBundledDefaultSkin(const QString &gender)
             7000);
         return;
     }
+    const int atlasMode = m_textureLayoutMode->findData(QStringLiteral("single"));
+    if (atlasMode >= 0 && m_textureLayoutMode->currentIndex() != atlasMode)
+        m_textureLayoutMode->setCurrentIndex(atlasMode);
     if (m_atlasEditor->setBaseTexture(texture)) {
+        m_activeSkinAssetPath = texture;
+        if (m_assetLibraryDock)
+            m_assetLibraryDock->setAssetActive(texture, QStringLiteral("skin_texture"), true);
         if (m_uvEditor == m_atlasEditor) updatePreviewMaterialTextures();
         statusBar()->showMessage(
             tr("Default one-piece skin texture loaded: %1").arg(QFileInfo(texture).fileName()),
@@ -536,7 +556,8 @@ void MainWindow::loadBundledDefaultAvatar()
 {
     QString error;
     const QString gender = m_currentGender.isEmpty() ? QStringLiteral("female") : m_currentGender;
-    if (!loadGenderAvatar(gender, &error))
+    // Restoring the base mesh must not discard a separately selected skin.
+    if (!loadGenderAvatar(gender, &error, false))
         statusBar()->showMessage(tr("Could not restore default avatar: %1").arg(error), 8000);
 }
 
@@ -635,7 +656,7 @@ void MainWindow::chooseAvatarGender()
     }
 }
 
-bool MainWindow::loadGenderAvatar(const QString &gender, QString *error)
+bool MainWindow::loadGenderAvatar(const QString &gender, QString *error, bool loadDefaultSkin)
 {
     const QString normalized = gender.compare("male", Qt::CaseInsensitive) == 0
         ? QStringLiteral("male") : QStringLiteral("female");
@@ -655,6 +676,9 @@ bool MainWindow::loadGenderAvatar(const QString &gender, QString *error)
     }
     if (!m_preview3D->loadObjMesh(mesh, error)) return false;
     if (!m_preview3D->loadMorphTarget(target, error)) return false;
+    m_activeModelAssetPath = mesh;
+    if (m_assetLibraryDock)
+        m_assetLibraryDock->setAssetActive(mesh, QStringLiteral("model"), true);
 
     // Apply the official CC0 macrodetails target to the matching hm08 base topology.
     m_preview3D->setMorphWeight(1.0f);
@@ -672,7 +696,7 @@ bool MainWindow::loadGenderAvatar(const QString &gender, QString *error)
     m_morphTargetLabel->setText(tr("%1 base body shape loaded")
         .arg(normalized == "male" ? tr("Male") : tr("Female")));
     refreshMaterialSlotSelectors();
-    loadBundledDefaultSkin(normalized);
+    if (loadDefaultSkin) loadBundledDefaultSkin(normalized);
     updatePreviewMaterialTextures();
     statusBar()->showMessage(
         tr("%1 full-body model and matching one-piece skin loaded.")
@@ -755,47 +779,53 @@ void MainWindow::updateLayerControls(bool hasLayer, qreal scalePercent,
 }
 
 
-void MainWindow::activateLibraryAsset(const QString &path, const QString &kind)
+bool MainWindow::activateLibraryAsset(const QString &path, const QString &kind)
 {
     if (kind == "skin_material") {
         makeskin::MhMatDocument material;
         std::string error;
         if (!material.loadFromFile(path.toStdString(), &error)) {
             QMessageBox::warning(this, tr("Cannot read material"), QString::fromStdString(error));
-            return;
+            return false;
         }
         const auto diffuse = material.value("diffuseTexture");
         if (diffuse.empty()) {
             QMessageBox::information(this, tr("Skin material"), tr("This material has no diffuse texture."));
-            return;
+            return false;
         }
         const QString texturePath = QString::fromStdString(
             makeskin::MhMatDocument::resolveTexturePath(path.toStdString(), diffuse));
+        const int atlasMode = m_textureLayoutMode->findData(QStringLiteral("single"));
+        if (atlasMode >= 0 && m_textureLayoutMode->currentIndex() != atlasMode)
+            m_textureLayoutMode->setCurrentIndex(atlasMode);
         if (!QFileInfo::exists(texturePath) || !m_uvEditor->setBaseTexture(texturePath)) {
             QMessageBox::warning(this, tr("Cannot load skin"),
                                  tr("The material's diffuse texture could not be loaded: %1").arg(texturePath));
-            return;
+            return false;
         }
         statusBar()->showMessage(
             tr("Skin texture loaded. UV compatibility is not verified: %1").arg(QFileInfo(path).fileName()), 7000);
-        return;
+        return true;
     }
 
     if (kind == "skin_texture") {
+        const int atlasMode = m_textureLayoutMode->findData(QStringLiteral("single"));
+        if (atlasMode >= 0 && m_textureLayoutMode->currentIndex() != atlasMode)
+            m_textureLayoutMode->setCurrentIndex(atlasMode);
         if (!m_uvEditor->setBaseTexture(path)) {
             QMessageBox::warning(this, tr("Cannot load skin"), tr("The selected image could not be loaded."));
-            return;
+            return false;
         }
         statusBar()->showMessage(
             tr("Skin texture loaded. UV compatibility is not verified: %1").arg(QFileInfo(path).fileName()), 7000);
-        return;
+        return true;
     }
 
     if (kind == "model") {
         QString error;
         if (!m_preview3D->loadObjMesh(path, &error)) {
             QMessageBox::warning(this, tr("Cannot load 3D mesh"), error);
-            return;
+            return false;
         }
         refreshMaterialSlotSelectors();
         updatePreviewMaterialTextures();
@@ -807,14 +837,14 @@ void MainWindow::activateLibraryAsset(const QString &path, const QString &kind)
         m_backWeight->setValue(50);
         m_morphTargetLabel->setText(tr("No muscle preset loaded"));
         statusBar()->showMessage(tr("3D model loaded: %1").arg(QFileInfo(path).fileName()), 6000);
-        return;
+        return true;
     }
 
     if (kind == "muscle_target" || kind == "morph_target") {
         if (!m_preview3D->hasMesh()) {
             QMessageBox::information(this, tr("Load Base Mesh First"),
                 tr("Load the exact matching MakeHuman base OBJ before loading a morph target."));
-            return;
+            return false;
         }
         const auto answer = QMessageBox::warning(
             this, tr("Verify Base Mesh Compatibility"),
@@ -822,28 +852,29 @@ void MainWindow::activateLibraryAsset(const QString &path, const QString &kind)
                "The application cannot prove this file matches the loaded model. Continue only if you have verified the pair."),
             QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel);
         if (answer != QMessageBox::Yes)
-            return;
+            return false;
         QString error;
         if (!m_preview3D->loadMorphTarget(path, &error)) {
             QMessageBox::warning(this, tr("Cannot load morph target"), error);
-            return;
+            return false;
         }
         m_morphWeight->setValue(0);
         m_morphWeight->setEnabled(true);
         m_morphTargetLabel->setText(QFileInfo(path).completeBaseName() + " (0%)");
         statusBar()->showMessage(tr("Morph target loaded: %1").arg(QFileInfo(path).fileName()), 6000);
-        return;
+        return true;
     }
 
     if (kind == "proxy") {
         QMessageBox::information(this, tr("MakeHuman Proxy"),
             tr("This proxy or clothing definition is indexed in the library. Automatic proxy fitting and assembly are not implemented yet.\n\n%1")
                 .arg(path));
-        return;
+        return false;
     }
 
     statusBar()->showMessage(
         tr("Resource indexed but not directly applicable as a base skin: %1").arg(QFileInfo(path).fileName()), 5000);
+    return false;
 }
 
 void MainWindow::createMenus()
