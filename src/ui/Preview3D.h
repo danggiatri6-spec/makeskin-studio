@@ -28,6 +28,7 @@ public:
     bool loadObjMesh(const QString &path, QString *error = nullptr);
     bool setSeamCandidateOverlay(const QString &sourceObjPath,
                                  const QVector<QVector3D> &points,
+                                 int planeAxis, float planeCoordinate,
                                  QString *error = nullptr);
     void clearSeamCandidateOverlay();
     void setSeamCandidateEditingEnabled(bool enabled);
@@ -105,6 +106,8 @@ private:
     QString m_meshPath;
     QVector<QVector3D> m_seamCandidatePoints;
     QVector<float> m_seamVertexData;
+    int m_seamPlaneAxis = 1;
+    float m_seamPlaneCoordinate = 0.0f;
     QString m_meshBaseMesh;
     QOpenGLShaderProgram m_program;
     QOpenGLShaderProgram m_seamProgram;
