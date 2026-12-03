@@ -10,6 +10,7 @@ class QPushButton;
 class QListWidget;
 class QComboBox;
 class QLabel;
+class QStackedWidget;
 class MainWindow final : public QMainWindow
 {
     Q_OBJECT
@@ -53,4 +54,11 @@ private:
     QSlider *m_backWeight = nullptr;
     QLabel *m_morphTargetLabel = nullptr;
     QComboBox *m_muscleGender = nullptr;
+    QComboBox *m_textureLayoutMode = nullptr;
+    QComboBox *m_textureTarget = nullptr;
+    QStackedWidget *m_uvEditorStack = nullptr;
+    UVEditor *m_atlasEditor = nullptr;
+    UVEditor *m_headEditor = nullptr;
+    UVEditor *m_bodyEditor = nullptr;
+    void switchTextureTarget();
 };
