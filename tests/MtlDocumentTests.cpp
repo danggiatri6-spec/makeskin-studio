@@ -1,0 +1,55 @@
+#include "material/MtlDocument.h"
+
+#include <cstdlib>
+#include <iostream>
+#include <string>
+
+namespace {
+void require(bool condition, const char* message)
+{
+    if (!condition) {
+        std::cerr << "FAIL: " << message << '\n';
+        std::exit(1);
+    }
+}
+}
+
+int main()
+{
+    const std::string source =
+        "# OBJ material library\n"
+        "newmtl Skin_Body\n"
+        "Ka 0.1 0.1 0.1\n"
+        "Kd 0.8 0.6 0.5\n"
+        "map_Kd textures/body albedo.png\n"
+        "map_Bump -bm 0.35 textures/body_normal.png\n"
+        "vendorProperty preserve this value\n"
+        "\n"
+        "newmtl Skin_Head\n"
+        "Kd 0.9 0.7 0.6\n"
+        "map_Kd textures/head.png\n";
+
+    makeskin::MtlDocument document;
+    std::string error;
+    require(document.parse(source, &error), "valid MTL parses");
+    require(document.materials().size() == 2, "all newmtl blocks are retained");
+    const auto* body = document.material("skin_body");
+    require(body != nullptr, "material lookup is case-insensitive");
+    require(body->value("kd") == "0.8 0.6 0.5", "Kd value retained");
+    require(body->value("map_Kd") == "textures/body albedo.png",
+            "map options and complete texture reference are preserved as raw value");
+    require(body->value("map_Bump") == "-bm 0.35 textures/body_normal.png",
+            "normal map options are preserved");
+    require(body->value("vendorProperty") == "preserve this value",
+            "unknown properties are preserved");
+    require(document.material("missing") == nullptr, "unknown material returns null");
+    require(makeskin::MtlDocument::resolveTexturePath(
+                "models/avatar/materials/avatar.mtl", "textures/skin.png") ==
+            "models/avatar/materials/textures/skin.png",
+            "relative texture path resolves against MTL directory");
+    require(!document.parse("Kd 1 1 1\n", &error),
+            "property before newmtl is rejected");
+    require(!error.empty(), "parse error includes a diagnostic");
+    std::cout << "All MtlDocument tests passed.\n";
+    return 0;
+}
