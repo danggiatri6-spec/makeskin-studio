@@ -170,7 +170,10 @@ foreach ($packRoot in (Get-ChildItem -LiteralPath $PacksRoot -Directory -ErrorAc
         }
     }
 
-    $proxyFiles = @(Get-ChildItem -LiteralPath $packRoot.FullName -File -Filter "*.proxy" -Recurse)
+    # MakeHuman distributes both newer .proxy and legacy .mhclo component definitions.
+    # Index both formats so standard anatomy assets are not silently omitted.
+    $proxyFiles = @(Get-ChildItem -LiteralPath $packRoot.FullName -File -Recurse |
+        Where-Object { $_.Extension -in @(".proxy", ".mhclo") })
     foreach ($proxyFile in $proxyFiles) {
         $obj = Get-MhMatValue -Path $proxyFile.FullName -Key "obj_file"
         $material = Get-MhMatValue -Path $proxyFile.FullName -Key "material"
