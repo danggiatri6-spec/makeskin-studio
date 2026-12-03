@@ -303,6 +303,33 @@ void AssetLibraryDock::scanAssets()
     filterItems(m_search->text());
 }
 
+void AssetLibraryDock::setAssetActive(const QString &path, const QString &kind, bool active)
+{
+    const auto family = [](const QString &value) {
+        if (value == "skin_material" || value == "skin_texture") return QStringLiteral("skin");
+        if (value == "model") return QStringLiteral("model");
+        return QString();
+    };
+    const QString targetFamily = family(kind);
+    if (targetFamily.isEmpty()) return;
+
+    const QSignalBlocker blocker(m_tree);
+    std::function<void(QTreeWidgetItem *)> visit = [&](QTreeWidgetItem *item) {
+        if (!item) return;
+        const QString itemPath = item->data(0, PathRole).toString();
+        const QString itemKind = item->data(0, KindRole).toString();
+        if (!itemPath.isEmpty() && family(itemKind) == targetFamily &&
+            item->flags().testFlag(Qt::ItemIsUserCheckable)) {
+            if (active)
+                item->setCheckState(0, itemPath == path ? Qt::Checked : Qt::Unchecked);
+            else if (itemPath == path)
+                item->setCheckState(0, Qt::Unchecked);
+        }
+        for (int i = 0; i < item->childCount(); ++i) visit(item->child(i));
+    };
+    for (int i = 0; i < m_tree->topLevelItemCount(); ++i) visit(m_tree->topLevelItem(i));
+}
+
 void AssetLibraryDock::filterItems(const QString &query)
 {
     const QString needle = query.trimmed();
