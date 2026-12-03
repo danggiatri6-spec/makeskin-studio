@@ -25,6 +25,7 @@ int main(int argc, char **argv)
     assert(hard.image.pixelColor(5, 5) == QColor(Qt::blue));
 
     settings.featherFraction = 0.15;
+    settings.colorMatchStrength = 0.0;
     const auto feathered = FacePatchComposer::compose(
         base, photo, QRectF(0.2, 0.2, 0.6, 0.6),
         QRectF(0.2, 0.2, 0.6, 0.6), settings);
@@ -33,6 +34,17 @@ int main(int argc, char **argv)
     assert(feathered.image.pixelColor(20, 50) == QColor(Qt::blue));
     const QColor transition = feathered.image.pixelColor(23, 50);
     assert(transition.blue() > 0 && transition.red() > 0);
+
+    settings.colorMatchStrength = 0.8;
+    const auto matched = FacePatchComposer::compose(
+        base, photo, QRectF(0.2, 0.2, 0.6, 0.6),
+        QRectF(0.2, 0.2, 0.6, 0.6), settings);
+    assert(matched.ok);
+    // Boundary color adaptation should move a red source pixel toward the
+    // blue template, without changing the red interior.
+    const QColor matchedEdge = matched.image.pixelColor(23, 50);
+    assert(matchedEdge.blue() >= feathered.image.pixelColor(23, 50).blue());
+    assert(matched.image.pixelColor(50, 50) == QColor(Qt::red));
 
     const auto invalid = FacePatchComposer::compose(
         base, photo, QRectF(-0.1, 0.2, 0.5, 0.5),
