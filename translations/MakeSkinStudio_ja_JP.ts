@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
+<TS version="2.1" language="ja_JP">
+ <context>
+  <name>MainWindow</name>
+  <message>
+   <source>&amp;File</source>
+   <translation>ファイル(&amp;F)</translation>
+  </message>
+  <message>
+   <source>Open Base Texture...</source>
+   <translation>ベーステクスチャを開く…</translation>
+  </message>
+  <message>
+   <source>Add Photo Layer...</source>
+   <translation>写真レイヤーを追加…</translation>
+  </message>
+  <message>
+   <source>Open MHMAT Material...</source>
+   <translation>MHMATマテリアルを開く…</translation>
+  </message>
+  <message>
+   <source>Export Skin Texture Only...</source>
+   <translation>スキンテクスチャのみを書き出す…</translation>
+  </message>
+  <message>
+   <source>Export Combined Skin + MHMAT...</source>
+   <translation>スキンテクスチャとMHMATを書き出す…</translation>
+  </message>
+  <message>
+   <source>&amp;MakeHuman Assets</source>
+   <translation>MakeHumanアセット(&amp;M)</translation>
+  </message>
+  <message>
+   <source>Load MakeHuman Skin...</source>
+   <translation>MakeHumanスキンを読み込む…</translation>
+  </message>
+  <message>
+   <source>Browse Installed Skin Library...</source>
+   <translation>インストール済みスキンライブラリを参照…</translation>
+  </message>
+  <message>
+   <source>Load MakeHuman Proxy Model + Skin...</source>
+   <translation>MakeHuman Proxyモデルとスキンを読み込む…</translation>
+  </message>
+  <message>
+   <source>Load MakeHuman OBJ into 3D Preview...</source>
+   <translation>MakeHuman OBJを3Dプレビューに読み込む…</translation>
+  </message>
+  <message>
+   <source>Load MakeHuman Morph Target (.target)...</source>
+   <translation>MakeHumanモーフターゲット（.target）を読み込む…</translation>
+  </message>
+  <message>
+   <source>Inspect MakeHuman Base Mesh...</source>
+   <translation>MakeHumanベースメッシュを検査…</translation>
+  </message>
+  <message>
+   <source>Open MakeHuman Asset Folder...</source>
+   <translation>MakeHumanアセットフォルダーを開く…</translation>
+  </message>
+  <message>
+   <source>Exit</source>
+   <translation>終了</translation>
+  </message>
+  <message>
+   <source>&amp;Help</source>
+   <translation>ヘルプ(&amp;H)</translation>
+  </message>
+  <message>
+   <source>About</source>
+   <translation>バージョン情報</translation>
+  </message>
+  <message>
+   <source>&amp;Language</source>
+   <translation>言語(&amp;L)</translation>
+  </message>
+  <message>
+   <source>Language</source>
+   <translation>言語</translation>
+  </message>
+  <message>
+   <source>The language setting has been saved. Restart MakeSkin Studio to apply it.</source>
+   <translation>言語設定を保存しました。MakeSkin Studioを再起動すると反映されます。</translation>
+  </message>
+  <message>
+   <source>Body Shape</source>
+   <translation>体型</translation>
+  </message>
+  <message>
+   <source>Amount</source>
+   <translation>量</translation>
+  </message>
+  <message>
+   <source>Chest</source>
+   <translation>胸部</translation>
+  </message>
+  <message>
+   <source>Back / Latissimus</source>
+   <translation>背中 / 広背筋</translation>
+  </message>
+  <message>
+   <source>Scale</source>
+   <translation>拡大率</translation>
+  </message>
+  <message>
+   <source>Rotation</source>
+   <translation>回転</translation>
+  </message>
+  <message>
+   <source>Opacity</source>
+   <translation>不透明度</translation>
+  </message>
+  <message>
+   <source>Mask</source>
+   <translation>マスク</translation>
+  </message>
+  <message>
+   <source>None</source>
+   <translation>なし</translation>
+  </message>
+  <message>
+   <source>Ellipse</source>
+   <translation>楕円</translation>
+  </message>
+  <message>
+   <source>Feather</source>
+   <translation>ぼかし</translation>
+  </message>
+  <message>
+   <source>Reset Layer</source>
+   <translation>レイヤーをリセット</translation>
+  </message>
+  <message>
+   <source>Lock</source>
+   <translation>ロック</translation>
+  </message>
+  <message>
+   <source>Unlock</source>
+   <translation>ロック解除</translation>
+  </message>
+  <message>
+   <source>Move Up</source>
+   <translation>上へ移動</translation>
+  </message>
+  <message>
+   <source>Move Down</source>
+   <translation>下へ移動</translation>
+  </message>
+  <message>
+   <source>Photo layer:</source>
+   <translation>写真レイヤー：</translation>
+  </message>
+  <message>
+   <source>Load Muscle Preset...</source>
+   <translation>筋肉プリセットを読み込む…</translation>
+  </message>
+  <message>
+   <source>Male</source>
+   <translation>男性</translation>
+  </message>
+  <message>
+   <source>Female</source>
+   <translation>女性</translation>
+  </message>
+  <message>
+   <source>No muscle preset loaded</source>
+   <translation>筋肉プリセットが読み込まれていません</translation>
+  </message>
+  <message>
+   <source>Layers (check to show/hide)</source>
+   <translation>レイヤー（チェックで表示/非表示）</translation>
+  </message>
+ </context>
+ <context>
+  <name>FusionPanel</name>
+  <message>
+   <source>Skin Fusion Controls</source>
+   <translation>スキン融合コントロール</translation>
+  </message>
+  <message>
+   <source>Skin color match</source>
+   <translation>肌の色合わせ</translation>
+  </message>
+  <message>
+   <source>Luminance match</source>
+   <translation>輝度合わせ</translation>
+  </message>
+  <message>
+   <source>Edge feather</source>
+   <translation>エッジぼかし</translation>
+  </message>
+  <message>
+   <source>Detail preservation</source>
+   <translation>ディテール保持</translation>
+  </message>
+ </context>
+ <context>
+  <name>SkinAssetBrowserDialog</name>
+  <message>
+   <source>MakeHuman Skin Library</source>
+   <translation>MakeHumanスキンライブラリ</translation>
+  </message>
+  <message>
+   <source>Select a skin to inspect its material and texture paths.</source>
+   <translation>スキンを選択してマテリアルとテクスチャのパスを確認してください。</translation>
+  </message>
+  <message>
+   <source>Apply Skin</source>
+   <translation>スキンを適用</translation>
+  </message>
+  <message>
+   <source>Close</source>
+   <translation>閉じる</translation>
+  </message>
+  <message>
+   <source>No usable MakeHuman skin materials were found.</source>
+   <translation>使用可能なMakeHumanスキンマテリアルが見つかりません。</translation>
+  </message>
+ </context>
+ <context>
+  <name>Preview3D</name>
+  <message>
+   <source>3D AVATAR PREVIEW</source>
+   <translation>3Dアバタープレビュー</translation>
+  </message>
+  <message>
+   <source>The preview will display the current UV composite on the mesh.</source>
+   <translation>プレビューには現在のUV合成テクスチャがメッシュに表示されます。</translation>
+  </message>
+ </context>
+ <context>
+  <name>UVEditor</name>
+  <message>
+   <source>Photo layer is locked.</source>
+   <translation>写真レイヤーはロックされています。</translation>
+  </message>
+  <message>
+   <source>Photo layer — drag to move.</source>
+   <translation>写真レイヤー — ドラッグして移動します。</translation>
+  </message>
+ </context>
+</TS>
