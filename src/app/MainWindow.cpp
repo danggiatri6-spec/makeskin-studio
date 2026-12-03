@@ -9,6 +9,11 @@
 #include "ui/UVEditor.h"
 #include "HeadBodySeamProfileJsonStore.h"
 #include "uv/HeadBodySeamProfile.hpp"
+#include "uv/HeadBodySeamClipper.hpp"
+#include "uv/HeadBodySeamVertexRegistry.hpp"
+#include "uv/HeadBodySeamAssembler.hpp"
+#include "uv/ObjSourceIdentityReader.hpp"
+#include "uv/ObjUvTriangleReader.hpp"
 #include "uv/UVGuideGenerator.h"
 
 #include <QAction>
@@ -928,6 +933,11 @@ void MainWindow::createMenus()
     connect(generateSeamCandidate, &QAction::triggered,
             this, &MainWindow::generateSeamCandidateProfile);
 
+    auto *previewSplit = makeHumanMenu->addAction(
+        tr("Preview Head / Body Split (Candidate Diagnostic)..."));
+    connect(previewSplit, &QAction::triggered,
+            this, &MainWindow::previewHeadBodySplitDiagnostic);
+
     auto *editSeam = makeHumanMenu->addAction(tr("Edit Seam Candidate Control Points"));
     editSeam->setCheckable(true);
     connect(editSeam, &QAction::toggled, this, [this, editSeam](bool enabled) {
@@ -1374,6 +1384,122 @@ void MainWindow::exportMaterialFile()
         "The currently selected texture target and its MHMAT material were exported.\n\n"
         "Texture: " + texturePath + "\nMaterial: " + path);
     statusBar()->showMessage("Current texture target material exported: " + path, 6000);
+}
+
+
+void MainWindow::previewHeadBodySplitDiagnostic()
+{
+    const QString objPath = QFileDialog::getOpenFileName(
+        this, tr("Select the exact source OBJ for this Candidate profile"),
+        m_activeModelAssetPath.isEmpty() ? QString() : QFileInfo(m_activeModelAssetPath).absolutePath(),
+        tr("Wavefront OBJ Mesh (*.obj)"));
+    if (objPath.isEmpty()) return;
+
+    const QString profilePath = QFileDialog::getOpenFileName(
+        this, tr("Select saved seam Candidate profile"), QFileInfo(objPath).absolutePath(),
+        tr("Seam Profile JSON (*.json)"));
+    if (profilePath.isEmpty()) return;
+
+    QFile objFile(objPath);
+    if (!objFile.open(QIODevice::ReadOnly)) {
+        QMessageBox::warning(this, tr("Cannot Read OBJ"), objFile.errorString());
+        return;
+    }
+    const QByteArray objBytes = objFile.readAll();
+    objFile.close();
+    const std::string exactObj(objBytes.constData(), static_cast<std::size_t>(objBytes.size()));
+
+    uv::HeadBodySeamProfile profile;
+    QString qtError;
+    if (!makeskin::app::HeadBodySeamProfileJsonStore::loadFile(profilePath, profile, &qtError)) {
+        QMessageBox::warning(this, tr("Invalid Seam Profile"), qtError);
+        return;
+    }
+    if (profile.reviewStatus != uv::SeamReviewStatus::Candidate) {
+        QMessageBox::warning(this, tr("Candidate Diagnostic Only"),
+            tr("This preview action accepts Candidate profiles only. Approved profiles use a separate production workflow."));
+        return;
+    }
+
+    uv::SeamSourceIdentity identity;
+    uv::ObjSourceIdentityOptions identityOptions;
+    identityOptions.requiredGroup = profile.sourceGroup;
+    std::string error;
+    if (!uv::ObjSourceIdentityReader::inspect(exactObj, identityOptions, identity, &error)) {
+        QMessageBox::warning(this, tr("Source Identity Failed"), QString::fromStdString(error));
+        return;
+    }
+    const auto sourceCheck = uv::HeadBodySeamProfileValidator::validateForSource(profile, identity);
+    if (!sourceCheck.valid) {
+        QMessageBox::warning(this, tr("Source OBJ Does Not Match"),
+            tr("The selected OBJ must exactly match the profile's SHA-256, vertex count, face count and group.\n\n%1")
+                .arg(QString::fromStdString(sourceCheck.error)));
+        return;
+    }
+
+    uv::ObjUvReadOptions readOptions;
+    readOptions.requiredGroup = profile.sourceGroup;
+    std::vector<uv::GeometricUvTriangle> sourceTriangles;
+    if (!uv::ObjUvTriangleReader::parseGeometric(exactObj, readOptions, sourceTriangles, &error)) {
+        QMessageBox::warning(this, tr("OBJ UV Read Failed"), QString::fromStdString(error));
+        return;
+    }
+
+    uv::SeamClipConfig clipConfig;
+    clipConfig.axis = profile.axis;
+    clipConfig.coordinate = profile.coordinate;
+    clipConfig.tolerance = profile.tolerance;
+    clipConfig.positiveSideIsHead = profile.positiveSideIsHead;
+    uv::SeamClipResult clipped;
+    if (!uv::HeadBodySeamClipper::clip(sourceTriangles, clipConfig, clipped, &error)) {
+        QMessageBox::warning(this, tr("Split Diagnostic Failed"), QString::fromStdString(error));
+        return;
+    }
+
+    uv::SeamVertexRegistryResult registry;
+    if (!uv::HeadBodySeamVertexRegistry::build(
+            clipped, profile.axis, profile.coordinate, profile.tolerance, registry, &error)) {
+        QMessageBox::warning(this, tr("Seam Registration Failed"), QString::fromStdString(error));
+        return;
+    }
+    uv::AssembledSeamMesh assembled;
+    uv::SeamAssemblyReport audit;
+    if (!uv::HeadBodySeamAssembler::assemble(
+            registry, profile.tolerance, assembled, audit, &error)) {
+        QMessageBox::warning(this, tr("Reassembly Failed"), QString::fromStdString(error));
+        return;
+    }
+
+    const QString auditText = audit.valid
+        ? tr("Clean for this planar seam audit")
+        : tr("Audit warnings found — do not use as a production conversion");
+    const QString report = tr(
+        "CANDIDATE DIAGNOSTIC ONLY — NOT APPROVED FOR EXPORT\n\n"
+        "Source: %1\nGroup: %2\nSHA-256: %3\n\n"
+        "Input triangles: %4\nHead triangles: %5\nBody triangles: %6\n"
+        "Split source triangles: %7\nShared seam positions: %8\n"
+        "Reassembled triangles: %9\nOutput render vertices: %10\n\n"
+        "Seam boundary edges: %11\nNon-manifold seam edges: %12\n"
+        "Duplicate faces: %13\nDegenerate triangles: %14\n\n"
+        "Result: %15\n\n"
+        "Important: this is an axis-aligned planar diagnostic. It does not prove anatomical correctness, "
+        "whole-model watertightness, morph stability, or texture-export readiness.")
+        .arg(QFileInfo(objPath).fileName(), QString::fromStdString(profile.sourceGroup),
+             QString::fromStdString(identity.sha256))
+        .arg(static_cast<qulonglong>(clipped.inputTriangleCount))
+        .arg(static_cast<qulonglong>(clipped.headTriangleCount))
+        .arg(static_cast<qulonglong>(clipped.bodyTriangleCount))
+        .arg(static_cast<qulonglong>(clipped.splitSourceTriangleCount))
+        .arg(static_cast<qulonglong>(registry.sharedVertices.size()))
+        .arg(static_cast<qulonglong>(audit.outputTriangles))
+        .arg(static_cast<qulonglong>(audit.outputVertices))
+        .arg(static_cast<qulonglong>(audit.seamBoundaryEdgeCount))
+        .arg(static_cast<qulonglong>(audit.seamNonManifoldEdgeCount))
+        .arg(static_cast<qulonglong>(audit.duplicateFaceCount))
+        .arg(static_cast<qulonglong>(audit.degenerateTriangleCount))
+        .arg(auditText);
+    QMessageBox::information(this, tr("Head / Body Split Diagnostic"), report);
+    statusBar()->showMessage(tr("Candidate split diagnostic completed. No model or texture was exported."), 8000);
 }
 
 void MainWindow::loadAvatarMesh()
