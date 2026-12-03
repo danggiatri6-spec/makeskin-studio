@@ -187,44 +187,33 @@ bool MhProxyDocument::loadFromFile(const std::string& path, std::string* error)
         }
 
         if (section == Section::DeleteVertices) {
-            std::size_t previous = 0;
-            bool expectRangeEnd = false;
-            std::size_t rangeStart = 0;
-            for (const std::string& token : words) {
-                if (token == "-") {
-                    if (expectRangeEnd) {
-                        if (error) *error = "Malformed delete_verts range at line " +
-                            std::to_string(lineNumber) + ".";
-                        return false;
-                    }
-                    rangeStart = previous;
-                    expectRangeEnd = true;
-                    continue;
-                }
-                std::size_t index = 0;
-                if (!parseIndex(token, &index)) {
+            for (std::size_t i = 0; i < words.size();) {
+                std::size_t first = 0;
+                if (!parseIndex(words[i], &first)) {
                     if (error) *error = "Malformed delete_verts index at line " +
                         std::to_string(lineNumber) + ".";
                     return false;
                 }
-                if (expectRangeEnd) {
-                    if (index < rangeStart || index - rangeStart > 10000000) {
+                if (i + 1 < words.size() && words[i + 1] == "-") {
+                    if (i + 2 >= words.size()) {
+                        if (error) *error = "Incomplete delete_verts range at line " +
+                            std::to_string(lineNumber) + ".";
+                        return false;
+                    }
+                    std::size_t last = 0;
+                    if (!parseIndex(words[i + 2], &last) || last < first ||
+                        last - first > 10000000) {
                         if (error) *error = "Invalid or excessively large delete_verts range at line " +
                             std::to_string(lineNumber) + ".";
                         return false;
                     }
-                    for (std::size_t v = rangeStart; v <= index; ++v)
+                    for (std::size_t v = first; v <= last; ++v)
                         m_deletedBaseVertices.push_back(v);
-                    expectRangeEnd = false;
+                    i += 3;
                 } else {
-                    m_deletedBaseVertices.push_back(index);
+                    m_deletedBaseVertices.push_back(first);
+                    ++i;
                 }
-                previous = index;
-            }
-            if (expectRangeEnd) {
-                if (error) *error = "Incomplete delete_verts range at line " +
-                    std::to_string(lineNumber) + ".";
-                return false;
             }
             continue;
         }
