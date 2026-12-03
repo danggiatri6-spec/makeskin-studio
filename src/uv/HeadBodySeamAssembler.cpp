@@ -41,7 +41,7 @@ struct EdgeKey {
 
 struct FaceKey {
     PositionKey p[3];
-    bool operator<(const FaceKey const& other) const noexcept {
+    bool operator<(const FaceKey& other) const noexcept {
         return std::tie(p[0].x,p[0].y,p[0].z,p[1].x,p[1].y,p[1].z,p[2].x,p[2].y,p[2].z) <
                std::tie(other.p[0].x,other.p[0].y,other.p[0].z,other.p[1].x,other.p[1].y,other.p[1].z,other.p[2].x,other.p[2].y,other.p[2].z);
     }
