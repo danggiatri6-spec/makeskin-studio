@@ -1,7 +1,11 @@
 #include "MorphCalibrationProfile.h"
 
+#include <QFile>
 #include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonParseError>
 #include <QJsonValue>
+#include <QSaveFile>
 
 #include <cmath>
 #include <limits>
@@ -124,6 +128,59 @@ bool MorphCalibrationProfile::fromJson(
     }
     *profile = parsed;
     return true;
+}
+
+bool MorphCalibrationProfile::saveToFile(const QString &filePath, QString *error) const
+{
+    if (filePath.trimmed().isEmpty()) {
+        if (error) *error = QStringLiteral("Calibration profile path is empty.");
+        return false;
+    }
+
+    QSaveFile file(filePath);
+    if (!file.open(QIODevice::WriteOnly)) {
+        if (error) *error = file.errorString();
+        return false;
+    }
+
+    const QByteArray payload = QJsonDocument(toJson()).toJson(QJsonDocument::Indented);
+    if (file.write(payload) != payload.size()) {
+        if (error) *error = file.errorString();
+        file.cancelWriting();
+        return false;
+    }
+    if (!file.commit()) {
+        if (error) *error = file.errorString();
+        return false;
+    }
+    return true;
+}
+
+bool MorphCalibrationProfile::loadFromFile(
+    const QString &filePath, MorphCalibrationProfile *profile, QString *error)
+{
+    if (!profile) {
+        if (error) *error = QStringLiteral("Output profile pointer is null.");
+        return false;
+    }
+
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly)) {
+        if (error) *error = file.errorString();
+        return false;
+    }
+
+    QJsonParseError parseError;
+    const QJsonDocument document = QJsonDocument::fromJson(file.readAll(), &parseError);
+    if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
+        if (error) {
+            *error = parseError.error == QJsonParseError::NoError
+                ? QStringLiteral("Calibration profile root must be a JSON object.")
+                : parseError.errorString();
+        }
+        return false;
+    }
+    return fromJson(document.object(), profile, error);
 }
 
 } // namespace makeskin::autofit
