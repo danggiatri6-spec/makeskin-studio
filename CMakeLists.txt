@@ -52,6 +52,8 @@ qt_add_executable(MakeSkinStudio
     src/autofit/PhotoLandmarkWidget.h
     src/autofit/AvatarAutoFitDialog.cpp
     src/autofit/AvatarAutoFitDialog.h
+    src/headtexture/FacePatchComposer.cpp
+    src/headtexture/FacePatchComposer.h
 )
 
 target_link_libraries(MakeSkinStudio PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets)
@@ -131,6 +133,15 @@ if(BUILD_TESTING)
     target_include_directories(OfflineAutoFitCoreTests PRIVATE src)
     target_link_libraries(OfflineAutoFitCoreTests PRIVATE Qt6::Core)
     add_test(NAME OfflineAutoFitCoreTests COMMAND OfflineAutoFitCoreTests)
+
+    add_executable(FacePatchComposerTests
+        tests/FacePatchComposerTests.cpp
+        src/headtexture/FacePatchComposer.cpp
+        src/headtexture/FacePatchComposer.h
+    )
+    target_include_directories(FacePatchComposerTests PRIVATE src)
+    target_link_libraries(FacePatchComposerTests PRIVATE Qt6::Gui)
+    add_test(NAME FacePatchComposerTests COMMAND FacePatchComposerTests)
 
     add_executable(UVGuideGeneratorTests
         tests/UVGuideGeneratorTests.cpp
