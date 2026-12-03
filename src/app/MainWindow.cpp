@@ -1283,7 +1283,7 @@ void MainWindow::applyUVFeatureMapping()
         m_featureStatus->setText(tr("Load the matching avatar OBJ before applying a feature mapping."));
         return;
     }
-    const QImage base = m_uvEditor->baseTextureImage();
+    const QImage base = m_uvEditor->featureMappingBaseImage();
     const QImage photo = m_uvEditor->selectedPhotoLayerImage();
     if (base.isNull() || photo.isNull()) {
         m_featureStatus->setText(tr("Load a base texture and select a photo layer first."));
@@ -1343,7 +1343,7 @@ void MainWindow::applyUVFeatureMapping()
         return;
     }
     m_uvEditor->setFeatureOverlayRect(destination);
-    m_preview3D->setPreviewImage(composed.image);
+    m_uvEditor->setFeatureCompositeImage(composed.image);
     m_featureStatus->setText(tr("%1 applied. Independent X/Y scaling is active; save the profile to reuse this mapping.")
         .arg(mapping.featureId));
 }
