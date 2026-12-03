@@ -20,3 +20,10 @@
 ## Coordinate convention
 
 Image origin is top-left. The mesh adapter must define and test conversion between image coordinates and normalized UV coordinates, including vertical orientation.
+
+
+## Transparent UV guide generation (incremental)
+
+The editor can generate a transparent RGBA UV wireframe from a Wavefront OBJ mesh. The generator reads `vt` records and the texture-coordinate component of `f` records, deduplicates UV edges, and writes them into an image with transparent untouched pixels. OBJ V coordinates are flipped to top-left image coordinates by default; the generator API exposes this choice.
+
+This first pass does not infer semantic body regions. It must not claim automatic head/body/hand/foot classification until an actual MakeHuman mesh/profile has been inspected and its groups/material assignments are validated. The current UI produces a 1024 × 1024 guide and aligns it to the active atlas in the 2D editor.
