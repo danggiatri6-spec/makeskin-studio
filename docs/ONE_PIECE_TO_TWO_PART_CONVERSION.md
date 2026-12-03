@@ -142,3 +142,14 @@ Important limitation: this is a source-identity primitive, not yet wired into th
 A synthetic integration test parses a textured OBJ triangle, applies a matching Approved profile through this entry point, and verifies that changing even a trailing comment in the source bytes invalidates the profile. This proves exact-byte binding at the API boundary.
 
 This remains a reusable core API, not yet connected to the desktop model loader, persistent profile files, material ranges, or export UI. The test's Approved profile is synthetic test data only; it does not approve the hm08 neck seam or imply anatomical validation.
+
+
+### Persistent, versioned seam profile JSON (schema v2)
+
+`HeadBodySeamProfile` now uses schema version 2 and records the exact OBJ group used to count source polygon faces (for the current hm08 candidate this is `body`). The group is checked against the requested group at the OBJ-bound application entry point, preventing a profile counted against one group from being applied using another group's face-count semantics.
+
+The desktop application layer adds `HeadBodySeamProfileJsonStore`, implemented with QtCore JSON support while keeping the geometry/core library free of Qt dependencies. It serializes the source hash, vertex and raw-polygon counts, source group, seam plane, ordered contour, and review audit fields. Counts are stored as decimal strings to avoid JSON floating-point precision loss for large integer values.
+
+Profile writes use `QSaveFile` atomic commit. Reads parse into a temporary object and only replace the caller's profile after all required fields and structural validation pass. Unsupported schema versions, malformed values, missing source identity, invalid contour geometry, and incomplete Approved audit data fail closed. Candidate status is preserved; serialization and loading never promote a Candidate profile to Approved.
+
+This is a persistence component and automated test coverage, not yet a profile editor/review UI or automatic hm08 seam approval. The currently discovered hm08 neck contour remains a Candidate pending visual inspection and morph-stability review.
