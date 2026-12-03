@@ -223,3 +223,9 @@ The assembly report counts seam edges used by only one triangle, seam edges used
 Synthetic tests verify a simple plane cut recombines with no open seam edges, duplicate faces, or degenerate triangles; a deliberately degenerate triangle is detected; and invalid indices are rejected.
 
 This is the first recombination implementation for the current planar clipper. It does not yet guarantee whole-model watertightness, repair source mesh defects, generate caps, preserve normals/tangents/material groups, or perform a real MakeHuman asset round-trip. UV seams intentionally remain split render vertices.
+
+### Official hm08 split / reassembly integration test (2026-12-03)
+
+The existing official hm08 asset test now continues beyond contour discovery. It reads the exact bundled `body` group's XYZ+UV triangles, applies the diagnostic planar cut selected by the closed-loop scan, builds the Head/Body indexed meshes and shared seam vertex registry, recombines the parts, and requires a clean seam topology audit. It also verifies that both regions contain triangles, at least one source triangle is split, and the assembled triangle count matches the clipped output.
+
+The Windows Release workflow completed this test successfully against the downloaded official hm08 asset. The same workflow reports all 24 CTest tests passing and produces the Windows x64 portable ZIP. This is a real-asset geometry split/reassembly validation, but not approval of the anatomical seam: the test deliberately uses the current planar clipper and diagnostic candidate. It does not validate arbitrary contour-driven cutting, atlas raster export, normals/tangents/material preservation, morph extremes, or the desktop conversion UI.
