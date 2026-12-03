@@ -101,7 +101,7 @@ bool HeadBodySeamProfileJsonStore::deserialize(
     const QJsonObject root = document.object();
     uv::HeadBodySeamProfile candidate;
     const auto schema = root.value(QStringLiteral("schemaVersion"));
-    if (!schema.isDouble() || schema.toInt(-1) != 2) {
+    if (!schema.isDouble() || schema.toDouble() != 2.0) {
         setError(error, QStringLiteral("Unsupported or missing seam profile schema version."));
         return false;
     }
