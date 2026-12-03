@@ -34,12 +34,7 @@ UVEditor::UVEditor(QWidget *parent)
     setResizeAnchor(QGraphicsView::AnchorViewCenter);
     setFrameShape(QFrame::StyledPanel);
     connect(m_scene, &QGraphicsScene::changed, this,
-            [this](const QList<QRectF> &) {
-        // Any direct scene edit invalidates the previously applied feature composite.
-        // Feature-overlay changes block this signal, so they do not clear the result.
-        m_featureCompositeImage = QImage();
-        updateComposite();
-    });
+            [this](const QList<QRectF> &) { updateComposite(); });
     connect(m_scene, &QGraphicsScene::selectionChanged,
             this, &UVEditor::emitSelectedLayerChanged);
 }
@@ -249,7 +244,6 @@ void UVEditor::selectPhotoLayer(int index)
 void UVEditor::setPhotoLayerVisible(int index, bool visible)
 {
     if (index < 0 || index >= m_photoLayers.size()) return;
-    m_featureCompositeImage = QImage();
     auto *item = m_photoLayers.at(index);
     item->setVisible(visible);
     if (!visible && item->isSelected()) item->setSelected(false);
@@ -271,7 +265,6 @@ void UVEditor::setPhotoLayerLocked(int index, bool locked)
 
 void UVEditor::movePhotoLayer(int index, int direction)
 {
-    m_featureCompositeImage = QImage();
     const int target = index + (direction > 0 ? 1 : -1);
     if (index < 0 || index >= m_photoLayers.size()
         || target < 0 || target >= m_photoLayers.size()) return;
@@ -322,7 +315,6 @@ int UVEditor::selectedLayerFeather() const
 
 void UVEditor::setSelectedLayerMask(int shape, int featherPixels)
 {
-    m_featureCompositeImage = QImage();
     auto *item = selectedPhotoLayer();
     if (!item) return;
     item->setData(LayerMaskShapeData, qBound(0, shape, 1));
