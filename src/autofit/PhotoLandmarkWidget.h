@@ -7,6 +7,7 @@
 
 class QComboBox;
 class QGraphicsEllipseItem;
+class QGraphicsItem;
 class QGraphicsPixmapItem;
 class QGraphicsScene;
 class QLabel;
