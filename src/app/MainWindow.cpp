@@ -1302,7 +1302,11 @@ void MainWindow::applyUVFeatureMapping()
         ? makeskin::uv::FeatureSymmetryMode::LinkedMirror
         : makeskin::uv::FeatureSymmetryMode::Independent;
 
-    const QString modelId = m_preview3D->meshName();
+    const QString modelId = m_preview3D->meshIdentity();
+    if (modelId.isEmpty()) {
+        m_featureStatus->setText(tr("Cannot identify the loaded OBJ file. Reload the mesh from a readable local file."));
+        return;
+    }
     const QString uvSetId = QStringLiteral("obj-default");
     const QString targetId = m_textureTarget->currentData().toString();
     if (m_uvFeatureProfile.size() > 0 &&
@@ -1384,7 +1388,7 @@ void MainWindow::loadUVFeatureMappingProfile()
         m_featureStatus->setText(error);
         return;
     }
-    if (!m_preview3D->hasMesh() || loaded.modelId() != m_preview3D->meshName() ||
+    if (!m_preview3D->hasMesh() || loaded.modelId() != m_preview3D->meshIdentity() ||
         loaded.uvSetId() != QStringLiteral("obj-default") ||
         loaded.textureTargetId() != m_textureTarget->currentData().toString()) {
         m_featureStatus->setText(tr("This profile belongs to a different model, UV set or texture target."));
