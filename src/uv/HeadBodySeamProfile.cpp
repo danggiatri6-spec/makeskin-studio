@@ -23,6 +23,10 @@ bool isSha256(const std::string& value) {
             return std::isxdigit(c) != 0;
         });
 }
+double distanceSquared(const SeamVec3& a, const SeamVec3& b) {
+    const double dx=a.x-b.x, dy=a.y-b.y, dz=a.z-b.z;
+    return dx*dx+dy*dy+dz*dz;
+}
 struct Point2 { double x=0.0, y=0.0; };
 Point2 project(const SeamVec3& p, SeamAxis axis) {
     switch (axis) {
