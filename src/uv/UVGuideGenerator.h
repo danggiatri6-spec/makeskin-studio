@@ -2,6 +2,8 @@
 
 #include <QColor>
 #include <QImage>
+#include <QColor>
+#include <QSize>
 #include <QString>
 
 class UVGuideGenerator final
