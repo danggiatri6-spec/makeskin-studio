@@ -554,5 +554,9 @@
    <source>%1 of %2 face controls ready. %3 unavailable. %4</source>
    <translation>%1/%2 个脸型控件已就绪。%3 个不可用。%4</translation>
   </message>
+   <message>
+   <source>Eyelid fold angle</source>
+   <translation>眼睑褶皱角度</translation>
+  </message>
  </context>
 </TS>
