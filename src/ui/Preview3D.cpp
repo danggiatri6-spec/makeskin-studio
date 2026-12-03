@@ -1000,11 +1000,9 @@ void Preview3D::mousePressEvent(QMouseEvent *event)
     m_lastMouse = event->pos();
     m_panGesture = event->button() == Qt::RightButton || event->button() == Qt::MiddleButton;
     if (m_seamEditingEnabled && event->button() == Qt::LeftButton) {
-        float depth = 0.0f;
-        const int selected = seamPointAt(event->pos(), &depth);
+        const int selected = seamPointAt(event->pos(), nullptr);
         if (selected >= 0) {
             m_draggedSeamPoint = selected;
-            m_draggedSeamDepth = depth;
             m_seamDragStart = m_seamCandidatePoints;
             event->accept();
             return;
