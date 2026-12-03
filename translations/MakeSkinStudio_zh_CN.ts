@@ -171,6 +171,30 @@
    <source>Layers (check to show/hide)</source>
    <translation>图层（勾选以显示/隐藏）</translation>
   </message>
+  <message>
+   <source>MakeHuman Assets Not Installed</source>
+   <translation>未安装 MakeHuman 资源</translation>
+  </message>
+  <message>
+   <source>Open UV Base Texture</source>
+   <translation>打开 UV 基础纹理</translation>
+  </message>
+  <message>
+   <source>Add Photo Layer</source>
+   <translation>添加照片图层</translation>
+  </message>
+  <message>
+   <source>Load MakeHuman Skin Texture</source>
+   <translation>加载 MakeHuman 皮肤纹理</translation>
+  </message>
+  <message>
+   <source>Ready — load a UV base texture.</source>
+   <translation>就绪 — 请加载 UV 基础纹理。</translation>
+  </message>
+  <message>
+   <source>Fusion settings changed; production fusion is not connected yet.</source>
+   <translation>融合设置已更改；生产级融合功能尚未接入。</translation>
+  </message>
  </context>
  <context>
   <name>FusionPanel</name>
