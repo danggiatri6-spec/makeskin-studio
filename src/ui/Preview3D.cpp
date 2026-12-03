@@ -78,7 +78,7 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
     QHash<QString, QVector<quint32>> materialIndices;
     QString activeMaterial = QStringLiteral("default");
     materialOrder.append(activeMaterial);
-    materialIndices.insert(activeMaterial, {});
+    materialIndices.insert(activeMaterial, QVector<quint32>());
     QHash<QString, quint32> vertexMap;
     QVector3D minP(std::numeric_limits<float>::max(),
                    std::numeric_limits<float>::max(),
@@ -135,7 +135,7 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
             activeMaterial = QString::fromUtf8(values.mid(1).join(' '));
             if (!materialIndices.contains(activeMaterial)) {
                 materialOrder.append(activeMaterial);
-                materialIndices.insert(activeMaterial, {});
+                materialIndices.insert(activeMaterial, QVector<quint32>());
             }
         } else if (values[0] == "f" && values.size() >= 4) {
             QVector<quint32> polygon;
@@ -161,7 +161,7 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
         }
     }
 
-    if (positions.isEmpty() || vertices.isEmpty() || indices.isEmpty()) {
+    if (positions.isEmpty() || vertices.isEmpty()) {
         if (error) *error = "OBJ contains no renderable triangle mesh.";
         return false;
     }
@@ -186,6 +186,10 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
         range.indexCount = materialIndices.value(QStringLiteral("default")).size();
         indices = materialIndices.value(QStringLiteral("default"));
         materialRanges.append(range);
+    }
+    if (indices.isEmpty()) {
+        if (error) *error = "OBJ contains no renderable triangle mesh.";
+        return false;
     }
 
     // Generate smooth vertex normals if the OBJ does not provide them.
