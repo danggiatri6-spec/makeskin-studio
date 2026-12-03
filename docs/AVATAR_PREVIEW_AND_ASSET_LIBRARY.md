@@ -72,3 +72,14 @@ The bundled sex-shape targets currently use MakeHuman's official `caucasian-fema
 - Confirm both morph targets pass hm08 vertex-index validation and visibly deform the preview.
 - Switching gender from the Avatar menu must replace the body shape and skin without retaining the previous gender morph.
 - If a required model, target, or skin asset is absent, show an explicit error instead of displaying an empty or mismatched avatar.
+
+
+## Startup avatar component policy (2026-12-03)
+
+The startup profile dialog separates mandatory anatomy from optional add-ons:
+
+- **Standard / mandatory:** teeth, tongue, and genital anatomy. These are checked and locked in the startup profile; they are part of the base-avatar specification and are not presented as optional accessories.
+- **Optional:** eyes, hair, eyebrows, eyelashes, clothing, and accessories. The user's selections are persisted under `avatar/components/*` in QSettings.
+- Gender selection remains the first required profile dimension. The selected gender loads the shared hm08 base mesh, its matching gender macrodetails target, and the matching one-piece skin.
+
+**Implementation boundary:** the current Preview3D accepts one OBJ mesh at a time. MakeHuman teeth, tongue, and genital assets are commonly separate proxy/component assets, and the current proxy activation path replaces the preview mesh rather than assembling multiple fitted components. Therefore this startup change records the mandatory/optional profile policy and optional preferences, but does **not** claim that separate anatomical meshes are already fitted or rendered. A subsequent component-assembly milestone must resolve proxy transforms, basemesh compatibility, material slots, and multi-mesh preview before those separate assets can be shown together with the body. The mandatory components must not be silently omitted from a final exported avatar.

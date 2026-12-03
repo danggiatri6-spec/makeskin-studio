@@ -13,6 +13,7 @@
 #include <QActionGroup>
 #include <QDialog>
 #include <QFont>
+#include <QGroupBox>
 #include <QCheckBox>
 #include <QSettings>
 #include <QCoreApplication>
@@ -512,11 +513,51 @@ void MainWindow::chooseAvatarGender()
     heading->setAlignment(Qt::AlignCenter);
     layout->addWidget(heading);
     auto *description = new QLabel(
-        tr("The matching full-body model, body shape and one-piece skin will load automatically."),
+        tr("Choose the body profile and the standard anatomy included in every base avatar."),
         &dialog);
     description->setWordWrap(true);
     description->setAlignment(Qt::AlignCenter);
     layout->addWidget(description);
+
+    auto *standardGroup = new QGroupBox(tr("Standard components — always included"), &dialog);
+    auto *standardLayout = new QVBoxLayout(standardGroup);
+    const QStringList standardComponents = {
+        tr("Teeth"), tr("Tongue"), tr("Genital anatomy")
+    };
+    for (const QString &component : standardComponents) {
+        auto *check = new QCheckBox(component, standardGroup);
+        check->setChecked(true);
+        check->setEnabled(false);
+        standardLayout->addWidget(check);
+    }
+    layout->addWidget(standardGroup);
+
+    auto *optionalGroup = new QGroupBox(tr("Optional components"), &dialog);
+    auto *optionalLayout = new QVBoxLayout(optionalGroup);
+    const QList<QPair<QString, QString>> optionalComponents = {
+        {tr("Eyes"), QStringLiteral("eyes")},
+        {tr("Hair"), QStringLiteral("hair")},
+        {tr("Eyebrows"), QStringLiteral("eyebrows")},
+        {tr("Eyelashes"), QStringLiteral("eyelashes")},
+        {tr("Clothing"), QStringLiteral("clothing")},
+        {tr("Accessories"), QStringLiteral("accessories")}
+    };
+    QHash<QString, QCheckBox *> optionalChecks;
+    const QSettings settings;
+    for (const auto &component : optionalComponents) {
+        auto *check = new QCheckBox(component.first, optionalGroup);
+        check->setChecked(settings.value(
+            QStringLiteral("avatar/components/") + component.second, false).toBool());
+        optionalLayout->addWidget(check);
+        optionalChecks.insert(component.second, check);
+    }
+    auto *optionalNote = new QLabel(
+        tr("Optional assets are selected for this profile. They become visible in the avatar when compatible asset fitting and assembly are available."),
+        optionalGroup);
+    optionalNote->setWordWrap(true);
+    optionalLayout->addWidget(optionalNote);
+    layout->addWidget(optionalGroup);
+
     auto *buttons = new QHBoxLayout();
     auto *female = new QPushButton(tr("Female"), &dialog);
     auto *male = new QPushButton(tr("Male"), &dialog);
@@ -540,6 +581,11 @@ void MainWindow::chooseAvatarGender()
         close();
         return;
     }
+    QSettings profileSettings;
+    for (auto it = optionalChecks.cbegin(); it != optionalChecks.cend(); ++it)
+        profileSettings.setValue(QStringLiteral("avatar/components/") + it.key(),
+                                 it.value()->isChecked());
+
     QString error;
     if (!loadGenderAvatar(selectedGender, &error)) {
         QMessageBox::critical(this, tr("Avatar Loading Failed"), error);
