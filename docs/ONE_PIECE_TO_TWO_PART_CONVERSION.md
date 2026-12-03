@@ -212,3 +212,14 @@ This closes an important verification gap: a pair of mutually matching Head/Body
 The registry fails closed if either part has no seam boundary, if the quantized seam-position sets differ, or if source positions/UVs are invalid. Synthetic tests cover shared IDs, UV discontinuities that require multiple render vertices at one geometric point, and a displaced Body seam vertex.
 
 This is an indexed-topology foundation, not yet a full weld/reassembly implementation. It does not merge Head and Body into one mesh, generate caps, reconcile different seam edge subdivisions, validate manifoldness, or prove watertightness. The current clipper still uses an axis-aligned planar half-space cut.
+
+
+### Head/Body mesh assembly and seam topology audit (2026-12-03)
+
+`HeadBodySeamAssembler` combines the separately indexed Head and Body parts into one indexed triangle mesh. It reuses output vertices when quantized position and UV agree, while retaining distinct render vertices where UV discontinuities require them. Topology checks use geometric position keys rather than render indices, so UV-split vertices do not create false open-seam reports.
+
+The assembly report counts seam edges used by only one triangle, seam edges used by more than two triangles, duplicate geometric faces, and degenerate triangles. Assembly can produce a mesh while marking its audit invalid; callers must inspect `SeamAssemblyReport::valid` and must not treat a produced mesh as proof of a clean seam.
+
+Synthetic tests verify a simple plane cut recombines with no open seam edges, duplicate faces, or degenerate triangles; a deliberately degenerate triangle is detected; and invalid indices are rejected.
+
+This is the first recombination implementation for the current planar clipper. It does not yet guarantee whole-model watertightness, repair source mesh defects, generate caps, preserve normals/tangents/material groups, or perform a real MakeHuman asset round-trip. UV seams intentionally remain split render vertices.
