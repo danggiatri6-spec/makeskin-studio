@@ -4,7 +4,7 @@ on:
   push:
     branches: [ main ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, feature/face-editor-current-main ]
   workflow_dispatch:
 
 jobs:
@@ -74,7 +74,20 @@ jobs:
           if ($faceTargetCount -lt 250) {
             throw "Face TARGET collection is incomplete: expected at least 250, found $faceTargetCount"
           }
-          Write-Host "Validated MakeHuman resources: files=$($files.Count), OBJ=$objCount, MHMAT=$mhmatCount, images=$imageCount, faceTargets=$faceTargetCount"
+          $bodyManifestPath = Join-Path $assetRoot "body-target-manifest.json"
+          if (!(Test-Path $bodyManifestPath)) {
+            throw "Official MakeHuman body target manifest is missing: $bodyManifestPath"
+          }
+          $bodyManifest = Get-Content -LiteralPath $bodyManifestPath -Raw | ConvertFrom-Json
+          $bodyTargetCount = [int]$bodyManifest.targetCount
+          if ($bodyTargetCount -lt 100) {
+            throw "Body TARGET collection is incomplete: expected at least 100, found $bodyTargetCount"
+          }
+          $bodyMappingPath = Join-Path $assetRoot "body-morph-mappings.json"
+          if (!(Test-Path $bodyMappingPath)) {
+            throw "Body morph mapping catalog is missing: $bodyMappingPath"
+          }
+          Write-Host "Validated MakeHuman resources: files=$($files.Count), OBJ=$objCount, MHMAT=$mhmatCount, images=$imageCount, faceTargets=$faceTargetCount, bodyTargets=$bodyTargetCount"
 
       - name: Configure
         run: cmake -S . -B build -A x64 -DBUILD_TESTING=ON
