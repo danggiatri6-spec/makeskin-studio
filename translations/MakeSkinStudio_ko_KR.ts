@@ -558,5 +558,17 @@
    <source>Eyelid fold angle</source>
    <translation>눈꺼풀 주름 각도</translation>
   </message>
+   <message>
+   <source>Reset All Face Controls</source>
+   <translation>모든 얼굴 조절 초기화</translation>
+  </message>
+  <message>
+   <source>Return every face slider to its neutral value (50).</source>
+   <translation>모든 얼굴 슬라이더를 중립값(50)으로 되돌립니다.</translation>
+  </message>
+  <message>
+   <source>All face controls have been reset to neutral.</source>
+   <translation>모든 얼굴 조절이 중립값으로 초기화되었습니다.</translation>
+  </message>
  </context>
 </TS>
