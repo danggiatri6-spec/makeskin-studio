@@ -57,13 +57,17 @@ Resolution is selected independently for each target and is not hard-coded to a 
 1. Define profile and target data structures; add unit tests for layout validation and legacy Single Atlas migration.
 2. Refactor UV editor state so base image, photo layers, UV guide and composite belong to a selected target.
 3. Add target selector UI: Atlas / Head / Body depending on profile.
-4. Add per-target resolution controls and independent export.
+4. Add per-target resolution controls and independent export. The UI now has an Export Width control persisted separately for Atlas, Head and Body; export derives height from the source aspect ratio to avoid UV distortion.
 5. Connect actual mesh material slots and UV sets to 3D preview.
 6. Validate with real MakeHuman assets and at least one imported split-layout avatar before claiming compatibility.
 
 ## UI implementation status
 
 The desktop UI now exposes a layout selector (Single Atlas / Head + Body) and a target selector (Atlas / Head / Body). It maintains three independent UVEditor instances so each target retains its own loaded base image, photo layers, UV guide visibility and composite while switching. The active target selection is persisted in QSettings. This is an editing-target workflow only: model material-slot binding and simultaneous multi-map 3D preview are not implemented yet. Each editor still requires the user to load its own matching base texture and UV guide.
+
+## Resolution and export UI status
+
+Each active target now has its own persisted export-width setting (16–8192 px). Export uses that width and derives height from the active composite's aspect ratio, preserving UV proportions. Default width is the loaded texture width when available, otherwise 2048 px. This is output scaling; it does not resample or overwrite the editable source texture. Separate target files can be exported by switching Atlas/Head/Body and using the existing Export Skin Texture command. A combined project manifest/export package is not implemented yet.
 
 ## Current status
 
