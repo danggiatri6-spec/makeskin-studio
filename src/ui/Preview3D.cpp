@@ -1,8 +1,10 @@
 #include "Preview3D.h"
 #include "material/MorphTargetDocument.h"
+#include "material/MtlDocument.h"
 
 #include <QFile>
 #include <QFileInfo>
+#include <QDir>
 #include <QHash>
 #include <QPainter>
 #include <QOpenGLShader>
@@ -71,6 +73,7 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
 
     QVector<QVector3D> positions, normals;
     QString meshBaseMesh;
+    QString materialLibraryReference;
     QVector<QVector2D> texcoords;
     QVector<Vertex> vertices;
     QVector<quint32> indices;
@@ -131,6 +134,12 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
             texcoords.append(QVector2D(values[1].toFloat(), values[2].toFloat()));
         } else if (values[0] == "vn" && values.size() >= 4) {
             normals.append(QVector3D(values[1].toFloat(), values[2].toFloat(), values[3].toFloat()).normalized());
+        } else if (values[0] == "mtllib" && raw.size() > 7) {
+            materialLibraryReference = QString::fromUtf8(raw.mid(7)).trimmed();
+            if (materialLibraryReference.size() >= 2 &&
+                ((materialLibraryReference.startsWith('"') && materialLibraryReference.endsWith('"')) ||
+                 (materialLibraryReference.startsWith('\'') && materialLibraryReference.endsWith('\''))))
+                materialLibraryReference = materialLibraryReference.mid(1, materialLibraryReference.size() - 2);
         } else if (values[0] == "usemtl" && values.size() >= 2) {
             activeMaterial = QString::fromUtf8(values.mid(1).join(' '));
             if (!materialIndices.contains(activeMaterial)) {
@@ -192,6 +201,30 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
         return false;
     }
 
+    // Load the diffuse texture for each named OBJ material when an MTL library is declared.
+    // Explicit editor composites remain higher-priority preview overrides.
+    QHash<QString, QImage> importedMaterialImages;
+    if (!materialLibraryReference.isEmpty()) {
+        const QString materialPath = QFileInfo(path).absoluteDir().filePath(materialLibraryReference);
+        makeskin::MtlDocument materialDocument;
+        std::string materialError;
+        if (materialDocument.loadFromFile(materialPath.toStdString(), &materialError)) {
+            for (const auto &material : materialDocument.materials()) {
+                const std::string rawMap = material.value("map_Kd");
+                if (rawMap.empty()) continue;
+                std::string mapError;
+                const std::string textureReference =
+                    makeskin::MtlDocument::extractTextureReference(rawMap, &mapError);
+                if (textureReference.empty()) continue;
+                const std::string resolved = makeskin::MtlDocument::resolveTexturePath(
+                    materialPath.toStdString(), textureReference);
+                QImage texture(QString::fromStdString(resolved));
+                if (!texture.isNull())
+                    importedMaterialImages.insert(QString::fromStdString(material.name), texture);
+            }
+        }
+    }
+
     // Generate smooth vertex normals if the OBJ does not provide them.
     if (normals.isEmpty()) {
         QVector<QVector3D> accumulated(vertices.size(), QVector3D());
@@ -218,6 +251,7 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
     m_baseVertices = m_vertices;
     m_indices = std::move(indices);
     m_materialRanges = std::move(materialRanges);
+    m_importedMaterialImages = std::move(importedMaterialImages);
     m_materialSlotNames.clear();
     for (const MaterialRange &range : m_materialRanges)
         m_materialSlotNames.append(range.name);
@@ -537,7 +571,11 @@ void Preview3D::uploadMaterialTextures()
     }
     m_materialTextures.clear();
 
-    for (auto it = m_materialPreviewImages.cbegin(); it != m_materialPreviewImages.cend(); ++it) {
+    QHash<QString, QImage> images = m_importedMaterialImages;
+    for (auto it = m_materialPreviewImages.cbegin(); it != m_materialPreviewImages.cend(); ++it)
+        images.insert(it.key(), it.value());
+
+    for (auto it = images.cbegin(); it != images.cend(); ++it) {
         if (it.value().isNull()) continue;
         QImage image = it.value().convertToFormat(QImage::Format_RGBA8888).mirrored();
         GLuint texture = 0;
