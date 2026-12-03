@@ -311,6 +311,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     auto *toolTabs = new QTabWidget(toolsDock);
     toolTabs->setDocumentMode(true);
     toolTabs->addTab(shapeControls, tr("Avatar"));
+    toolTabs->addTab(regionalControls, tr("Body Shape"));
     toolTabs->addTab(layerPanel, tr("UV Layers"));
     toolTabs->addTab(layerControls, tr("Photo Layer"));
     toolTabs->addTab(m_fusionPanel, tr("Fusion"));
@@ -323,15 +324,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     if (!QDir(assetRoot).exists())
         assetRoot = QDir::current().filePath("assets/makehuman");
     auto *assetLibrary = new AssetLibraryDock(assetRoot, this);
-    addDockWidget(Qt::RightDockWidgetArea, assetLibrary);
     assetLibrary->setObjectName("AssetLibraryDock");
     assetLibrary->setMinimumWidth(320);
     addDockWidget(Qt::RightDockWidgetArea, assetLibrary);
     resizeDocks({toolsDock, assetLibrary}, {340, 380}, Qt::Horizontal);
-    auto *windowMenu = menuBar()->addMenu(tr("&Window"));
-    windowMenu->addAction(toolsDock->toggleViewAction());
-    windowMenu->addAction(assetLibrary->toggleViewAction());
-
     auto *quickToolbar = addToolBar(tr("Quick Actions"));
     quickToolbar->setObjectName("QuickActionsToolbar");
     quickToolbar->setMovable(false);
@@ -361,6 +357,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     });
 
     createMenus();
+    auto *windowMenu = menuBar()->addMenu(tr("&Window"));
+    windowMenu->addAction(toolsDock->toggleViewAction());
+    windowMenu->addAction(assetLibrary->toggleViewAction());
     connect(loadMorph, &QPushButton::clicked, this, &MainWindow::loadMusclePreset);
     connect(m_chestWeight, &QSlider::valueChanged, this, [this](int value) {
         m_preview3D->setMorphChannelWeight("chest", float(value) / 100.0f);
