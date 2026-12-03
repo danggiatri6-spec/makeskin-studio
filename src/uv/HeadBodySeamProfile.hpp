@@ -58,7 +58,7 @@ public:
         const SeamSourceIdentity& source);
 };
 
-// Production application gate: only an Approved profile matching the exact
+// Candidate factory: extracts a closed contour and exact OBJ identity, but never approves it.\nclass HeadBodySeamProfileFactory final {\npublic:\n    static bool createCandidateFromObj(const std::string& exactObjBytes,\n                                        const std::string& requiredGroup,\n                                        SeamAxis axis,\n                                        double coordinate,\n                                        double tolerance,\n                                        bool positiveSideIsHead,\n                                        HeadBodySeamProfile& output,\n                                        std::string* error = nullptr);\n};\n\n// Production application gate: only an Approved profile matching the exact
 // loaded source mesh identity may drive the generic geometric clipper.
 class HeadBodySeamProfileApplier final {
 public:
