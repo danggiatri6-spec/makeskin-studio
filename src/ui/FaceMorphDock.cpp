@@ -11,6 +11,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
+#include <QPushButton>
 #include <QScrollArea>
 #include <QSlider>
 #include <QVBoxLayout>
@@ -81,6 +82,12 @@ FaceMorphDock::FaceMorphDock(Preview3D *preview, const QString &assetRoot,
     m_status = new QLabel(tr("Load a compatible MakeHuman hm08 base mesh to enable face sliders."), content);
     m_status->setWordWrap(true);
     layout->addWidget(m_status);
+
+    m_resetAll = new QPushButton(tr("Reset All Face Controls"), content);
+    m_resetAll->setEnabled(false);
+    m_resetAll->setToolTip(tr("Return every face slider to its neutral value (50)."));
+    layout->addWidget(m_resetAll);
+    connect(m_resetAll, &QPushButton::clicked, this, &FaceMorphDock::resetAllControls);
 
     setWidget(scroll);
     scroll->setWidget(content);
@@ -176,6 +183,23 @@ void FaceMorphDock::setAllSlidersEnabled(bool enabled)
     for (SliderBinding &binding : m_bindings)
         if (binding.slider)
             binding.slider->setEnabled(enabled && binding.loaded);
+    if (m_resetAll)
+        m_resetAll->setEnabled(enabled);
+}
+
+void FaceMorphDock::resetAllControls()
+{
+    for (SliderBinding &binding : m_bindings) {
+        if (!binding.loaded || !binding.slider)
+            continue;
+        binding.slider->setValue(50);
+        binding.valueLabel->setText(QStringLiteral("50"));
+        if (m_preview)
+            m_preview->setMorphChannelWeight(binding.id, 0.5f);
+    }
+    if (m_preview)
+        m_preview->refreshMorphs();
+    m_status->setText(tr("All face controls have been reset to neutral."));
 }
 
 void FaceMorphDock::setMeshLoaded(bool loaded)
@@ -186,6 +210,8 @@ void FaceMorphDock::setMeshLoaded(bool loaded)
             if (binding.slider)
                 binding.slider->setEnabled(false);
         }
+        if (m_resetAll)
+            m_resetAll->setEnabled(false);
         m_status->setText(tr("Load a compatible MakeHuman hm08 base mesh to enable face sliders."));
         return;
     }
@@ -222,6 +248,8 @@ void FaceMorphDock::setMeshLoaded(bool loaded)
     }
 
     m_preview->refreshMorphs();
+    if (m_resetAll)
+        m_resetAll->setEnabled(loadedCount > 0);
     if (loadedCount == m_bindings.size()) {
         m_status->setText(tr("%1 face controls ready. All mapped TARGET groups passed hm08 compatibility checks.")
                               .arg(loadedCount));
