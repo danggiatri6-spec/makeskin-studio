@@ -60,8 +60,10 @@ QImage UVGuideGenerator::fromObj(const QString &path, const QSize &atlasSize,
     QTextStream stream(&file);
     int lineNumber = 0;
     while (!stream.atEnd()) {
-        const QString line = stream.readLine().trimmed();
+        QString line = stream.readLine().trimmed();
         ++lineNumber;
+        const qsizetype commentStart = line.indexOf(QLatin1Char('#'));
+        if (commentStart >= 0) line = line.left(commentStart).trimmed();
         if (line.isEmpty() || line.startsWith(QLatin1Char('#'))) continue;
         const QStringList fields = line.split(QRegularExpression(QStringLiteral("\\s+")),
                                                Qt::SkipEmptyParts);
