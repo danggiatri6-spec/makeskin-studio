@@ -1409,27 +1409,27 @@ void MainWindow::previewHeadBodySplitDiagnostic()
     objFile.close();
     const std::string exactObj(objBytes.constData(), static_cast<std::size_t>(objBytes.size()));
 
-    uv::HeadBodySeamProfile profile;
+    makeskin::uv::HeadBodySeamProfile profile;
     QString qtError;
     if (!makeskin::app::HeadBodySeamProfileJsonStore::loadFile(profilePath, profile, &qtError)) {
         QMessageBox::warning(this, tr("Invalid Seam Profile"), qtError);
         return;
     }
-    if (profile.reviewStatus != uv::SeamReviewStatus::Candidate) {
+    if (profile.reviewStatus != makeskin::uv::SeamReviewStatus::Candidate) {
         QMessageBox::warning(this, tr("Candidate Diagnostic Only"),
             tr("This preview action accepts Candidate profiles only. Approved profiles use a separate production workflow."));
         return;
     }
 
-    uv::SeamSourceIdentity identity;
-    uv::ObjSourceIdentityOptions identityOptions;
+    makeskin::uv::SeamSourceIdentity identity;
+    makeskin::uv::ObjSourceIdentityOptions identityOptions;
     identityOptions.requiredGroup = profile.sourceGroup;
     std::string error;
-    if (!uv::ObjSourceIdentityReader::inspect(exactObj, identityOptions, identity, &error)) {
+    if (!makeskin::uv::ObjSourceIdentityReader::inspect(exactObj, identityOptions, identity, &error)) {
         QMessageBox::warning(this, tr("Source Identity Failed"), QString::fromStdString(error));
         return;
     }
-    const auto sourceCheck = uv::HeadBodySeamProfileValidator::validateForSource(profile, identity);
+    const auto sourceCheck = makeskin::uv::HeadBodySeamProfileValidator::validateForSource(profile, identity);
     if (!sourceCheck.valid) {
         QMessageBox::warning(this, tr("Source OBJ Does Not Match"),
             tr("The selected OBJ must exactly match the profile's SHA-256, vertex count, face count and group.\n\n%1")
@@ -1437,34 +1437,34 @@ void MainWindow::previewHeadBodySplitDiagnostic()
         return;
     }
 
-    uv::ObjUvReadOptions readOptions;
+    makeskin::uv::ObjUvReadOptions readOptions;
     readOptions.requiredGroup = profile.sourceGroup;
-    std::vector<uv::GeometricUvTriangle> sourceTriangles;
-    if (!uv::ObjUvTriangleReader::parseGeometric(exactObj, readOptions, sourceTriangles, &error)) {
+    std::vector<makeskin::uv::GeometricUvTriangle> sourceTriangles;
+    if (!makeskin::uv::ObjUvTriangleReader::parseGeometric(exactObj, readOptions, sourceTriangles, &error)) {
         QMessageBox::warning(this, tr("OBJ UV Read Failed"), QString::fromStdString(error));
         return;
     }
 
-    uv::SeamClipConfig clipConfig;
+    makeskin::uv::SeamClipConfig clipConfig;
     clipConfig.axis = profile.axis;
     clipConfig.coordinate = profile.coordinate;
     clipConfig.tolerance = profile.tolerance;
     clipConfig.positiveSideIsHead = profile.positiveSideIsHead;
-    uv::SeamClipResult clipped;
-    if (!uv::HeadBodySeamClipper::clip(sourceTriangles, clipConfig, clipped, &error)) {
+    makeskin::uv::SeamClipResult clipped;
+    if (!makeskin::uv::HeadBodySeamClipper::clip(sourceTriangles, clipConfig, clipped, &error)) {
         QMessageBox::warning(this, tr("Split Diagnostic Failed"), QString::fromStdString(error));
         return;
     }
 
-    uv::SeamVertexRegistryResult registry;
-    if (!uv::HeadBodySeamVertexRegistry::build(
+    makeskin::uv::SeamVertexRegistryResult registry;
+    if (!makeskin::uv::HeadBodySeamVertexRegistry::build(
             clipped, profile.axis, profile.coordinate, profile.tolerance, registry, &error)) {
         QMessageBox::warning(this, tr("Seam Registration Failed"), QString::fromStdString(error));
         return;
     }
-    uv::AssembledSeamMesh assembled;
-    uv::SeamAssemblyReport audit;
-    if (!uv::HeadBodySeamAssembler::assemble(
+    makeskin::uv::AssembledSeamMesh assembled;
+    makeskin::uv::SeamAssemblyReport audit;
+    if (!makeskin::uv::HeadBodySeamAssembler::assemble(
             registry, profile.tolerance, assembled, audit, &error)) {
         QMessageBox::warning(this, tr("Reassembly Failed"), QString::fromStdString(error));
         return;
