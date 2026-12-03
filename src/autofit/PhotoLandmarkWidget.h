@@ -3,6 +3,7 @@
 #include <QMap>
 #include <QList>
 #include <QPointF>
+#include <QSize>
 #include <QStringList>
 #include <QWidget>
 
@@ -44,6 +45,7 @@ public:
     void setLandmarkNames(const QStringList &names);
     bool setImagePath(const QString &path);
     QString imagePath() const { return m_imagePath; }
+    QSize imagePixelSize() const;
 
     // Coordinates are normalized to the source image: x and y in [0, 1].
     QMap<QString, QPointF> normalizedLandmarks() const { return m_landmarks; }
