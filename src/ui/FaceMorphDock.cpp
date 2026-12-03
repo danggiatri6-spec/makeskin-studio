@@ -40,7 +40,7 @@ QString translatedFaceLabel(const QString &source)
     if (source == "Eye spacing") return FaceMorphDock::tr("Eye spacing");
     if (source == "Outer eye corner tilt") return FaceMorphDock::tr("Outer eye corner tilt");
     if (source == "Inner eye corner height") return FaceMorphDock::tr("Inner eye corner height");
-    if (source == "Eye opening height") return FaceMorphDock::tr("Eye opening height");
+    if (source == "Eyelid fold angle") return FaceMorphDock::tr("Eyelid fold angle");
     if (source == "Nose width") return FaceMorphDock::tr("Nose width");
     if (source == "Nose height") return FaceMorphDock::tr("Nose height");
     if (source == "Nostril width") return FaceMorphDock::tr("Nostril width");
