@@ -1,7 +1,7 @@
 #include "autofit/MorphParameterSolver.h"
 #include "autofit/MorphCalibrationProfile.h"
 
-#include <QJsonObject>
+#include <QJsonObject>\n#include <QTemporaryDir>
 #include <QString>
 #include "autofit/FaceLandmarkMeasurements.h"
 
