@@ -171,6 +171,30 @@
    <source>Layers (check to show/hide)</source>
    <translation>Ebenen (aktivieren zum Anzeigen/Ausblenden)</translation>
   </message>
+  <message>
+   <source>MakeHuman Assets Not Installed</source>
+   <translation>MakeHuman-Assets nicht installiert</translation>
+  </message>
+  <message>
+   <source>Open UV Base Texture</source>
+   <translation>UV-Basistextur öffnen</translation>
+  </message>
+  <message>
+   <source>Add Photo Layer</source>
+   <translation>Fotoebene hinzufügen</translation>
+  </message>
+  <message>
+   <source>Load MakeHuman Skin Texture</source>
+   <translation>MakeHuman-Hauttextur laden</translation>
+  </message>
+  <message>
+   <source>Ready — load a UV base texture.</source>
+   <translation>Bereit — UV-Basistextur laden.</translation>
+  </message>
+  <message>
+   <source>Fusion settings changed; production fusion is not connected yet.</source>
+   <translation>Fusionseinstellungen geändert; die produktive Fusion ist noch nicht verbunden.</translation>
+  </message>
  </context>
  <context>
   <name>FusionPanel</name>
