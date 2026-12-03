@@ -276,6 +276,78 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
     return true;
 }
 
+bool Preview3D::fitProxyComponent(const QString &proxyPath,
+                                    QVector<QVector3D> *fittedPositions,
+                                    QString *error) const
+{
+    if (!fittedPositions) {
+        if (error) *error = "Proxy fitting output buffer is null.";
+        return false;
+    }
+    if (m_sourcePositions.isEmpty()) {
+        if (error) *error = "Load the MakeHuman basemesh before fitting a proxy component.";
+        return false;
+    }
+
+    makeskin::MhProxyDocument proxy;
+    std::string parseError;
+    if (!proxy.loadFromFile(proxyPath.toStdString(), &parseError)) {
+        if (error) *error = QString::fromStdString(parseError);
+        return false;
+    }
+    if (proxy.baseMesh().empty() || m_meshBaseMesh.isEmpty() ||
+        QString::fromStdString(proxy.baseMesh()).compare(m_meshBaseMesh, Qt::CaseInsensitive) != 0) {
+        if (error) *error = QString("Proxy basemesh '%1' does not match loaded avatar basemesh '%2'.")
+            .arg(QString::fromStdString(proxy.baseMesh()), m_meshBaseMesh);
+        return false;
+    }
+
+    const std::string resolvedObj = makeskin::MhProxyDocument::resolveReferencePath(
+        proxyPath.toStdString(), proxy.objFile(), ".obj");
+    if (resolvedObj.empty() || !QFileInfo::exists(QString::fromStdString(resolvedObj))) {
+        if (error) *error = "Proxy OBJ reference cannot be resolved.";
+        return false;
+    }
+
+    QFile objFile(QString::fromStdString(resolvedObj));
+    if (!objFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        if (error) *error = "Cannot open proxy OBJ: " + objFile.fileName();
+        return false;
+    }
+    std::size_t sourceVertexCount = 0;
+    while (!objFile.atEnd()) {
+        const QByteArray line = objFile.readLine().trimmed();
+        if (line.startsWith("v ") || line.startsWith("v\\t"))
+            ++sourceVertexCount;
+    }
+    objFile.close();
+    if (sourceVertexCount == 0) {
+        if (error) *error = "Proxy OBJ contains no source position vertices.";
+        return false;
+    }
+
+    const QVector<QVector3D> deformed = makeskin::MorphTargetBlend::apply(
+        m_sourcePositions, m_morphDeltas, m_morphWeight, m_morphChannels);
+    std::vector<makeskin::ProxyVector3> baseCoordinates;
+    baseCoordinates.reserve(static_cast<std::size_t>(deformed.size()));
+    for (const QVector3D &point : deformed)
+        baseCoordinates.push_back({{point.x(), point.y(), point.z()}});
+
+    std::vector<makeskin::ProxyVector3> fitted;
+    if (!proxy.fitVertices(baseCoordinates, sourceVertexCount, &fitted, &parseError)) {
+        if (error) *error = QString::fromStdString(parseError);
+        return false;
+    }
+
+    QVector<QVector3D> result;
+    result.reserve(static_cast<int>(fitted.size()));
+    for (const auto &point : fitted)
+        result.append(QVector3D(float(point[0]), float(point[1]), float(point[2])));
+    *fittedPositions = std::move(result);
+    if (error) error->clear();
+    return true;
+}
+
 bool Preview3D::loadMorphTarget(const QString &path, QString *error)
 {
     makeskin::MorphTargetDocument document;
