@@ -351,4 +351,203 @@
    <translation>%1 ressources répertoriées parmi %2 fichiers analysés. Double-cliquez sur un élément pour ouvrir les ressources prises en charge.</translation>
   </message>
  </context>
+<context>
+  <name>FaceMorphDock</name>
+  <message>
+   <source>Face Editor</source>
+   <translation>Éditeur du visage</translation>
+  </message>
+  <message>
+   <source>Head Shape</source>
+   <translation>Form des crâne</translation>
+  </message>
+  <message>
+   <source>Forehead &amp; Brow</source>
+   <translation>Front et arcade sourcilière</translation>
+  </message>
+  <message>
+   <source>Eyes &amp; Eye Shape</source>
+   <translation>Yeux et forme des yeux</translation>
+  </message>
+  <message>
+   <source>Nose</source>
+   <translation>Nez</translation>
+  </message>
+  <message>
+   <source>Cheeks &amp; Cheekbones</source>
+   <translation>Joues et pommettes</translation>
+  </message>
+  <message>
+   <source>Mouth &amp; Philtrum</source>
+   <translation>Bouche et philtrum</translation>
+  </message>
+  <message>
+   <source>Jaw &amp; Chin</source>
+   <translation>Mâchoire et menton</translation>
+  </message>
+  <message>
+   <source>Facial Details</source>
+   <translation>Détails du visage</translation>
+  </message>
+  <message>
+   <source>Head width</source>
+   <translation>Largeur de la tête</translation>
+  </message>
+  <message>
+   <source>Head height</source>
+   <translation>Hauteur de la tête</translation>
+  </message>
+  <message>
+   <source>Head depth</source>
+   <translation>Profondeur de la tête</translation>
+  </message>
+  <message>
+   <source>Forehead height</source>
+   <translation>Hauteur du front</translation>
+  </message>
+  <message>
+   <source>Forehead projection</source>
+   <translation>Projection du front</translation>
+  </message>
+  <message>
+   <source>Temple fullness</source>
+   <translation>Volume des tempes</translation>
+  </message>
+  <message>
+   <source>Eyebrow height</source>
+   <translation>Hauteur des sourcils</translation>
+  </message>
+  <message>
+   <source>Eyebrow angle</source>
+   <translation>Angle des sourcils</translation>
+  </message>
+  <message>
+   <source>Eye size</source>
+   <translation>Taille des yeux</translation>
+  </message>
+  <message>
+   <source>Eye spacing</source>
+   <translation>Écartement des yeux</translation>
+  </message>
+  <message>
+   <source>Outer eye corner tilt</source>
+   <translation>Inclinaison du coin externe de l’œil</translation>
+  </message>
+  <message>
+   <source>Inner eye corner height</source>
+   <translation>Hauteur du coin interne de l’œil</translation>
+  </message>
+  <message>
+   <source>Eye opening height</source>
+   <translation>Hauteur de l’ouverture des yeux</translation>
+  </message>
+  <message>
+   <source>Nose width</source>
+   <translation>Largeur du nez</translation>
+  </message>
+  <message>
+   <source>Nose height</source>
+   <translation>Hauteur du nez</translation>
+  </message>
+  <message>
+   <source>Nostril width</source>
+   <translation>Largeur des narines</translation>
+  </message>
+  <message>
+   <source>Nose tip angle</source>
+   <translation>Angle de la pointe du nez</translation>
+  </message>
+  <message>
+   <source>Cheek fullness</source>
+   <translation>Volume des joues</translation>
+  </message>
+  <message>
+   <source>Cheekbone prominence</source>
+   <translation>Relief des pommettes</translation>
+  </message>
+  <message>
+   <source>Mouth width</source>
+   <translation>Largeur de la bouche</translation>
+  </message>
+  <message>
+   <source>Upper lip fullness</source>
+   <translation>Volume de la lèvre supérieure</translation>
+  </message>
+  <message>
+   <source>Lower lip fullness</source>
+   <translation>Volume de la lèvre inférieure</translation>
+  </message>
+  <message>
+   <source>Philtrum fullness</source>
+   <translation>Volume du philtrum</translation>
+  </message>
+  <message>
+   <source>Mouth corner angle</source>
+   <translation>Angle des commissures</translation>
+  </message>
+  <message>
+   <source>Chin width</source>
+   <translation>Largeur du menton</translation>
+  </message>
+  <message>
+   <source>Chin height</source>
+   <translation>Hauteur du menton</translation>
+  </message>
+  <message>
+   <source>Chin projection</source>
+   <translation>Projection du menton</translation>
+  </message>
+  <message>
+   <source>Jaw / chin drop</source>
+   <translation>Abaissement de la mâchoire/du menton</translation>
+  </message>
+  <message>
+   <source>Under-eye bag</source>
+   <translation>Poches sous les yeux</translation>
+  </message>
+  <message>
+   <source>Smile line prominence</source>
+   <translation>Relief des sillons nasogéniens</translation>
+  </message>
+  <message>
+   <source>Load a compatible MakeHuman hm08 base mesh to enable face sliders.</source>
+   <translation>Chargez un maillage de base MakeHuman hm08 compatible pour activer les curseurs du visage.</translation>
+  </message>
+  <message>
+   <source>Face slider mapping file is missing or invalid. Install the MakeHuman face TARGET assets.</source>
+   <translation>Le fichier de correspondance des curseurs du visage est absent ou invalide. Installez les ressources TARGET du visage MakeHuman.</translation>
+  </message>
+  <message>
+   <source>50 = neutral; lower and higher values blend the paired MakeHuman TARGET files.</source>
+   <translation>50 = neutre ; les valeurs inférieures ou supérieures mélangent les fichiers TARGET MakeHuman correspondants.</translation>
+  </message>
+  <message>
+   <source>50 = neutral. This control blends verified MakeHuman TARGET groups.</source>
+   <translation>50 = neutre. Ce contrôle mélange des groupes TARGET MakeHuman vérifiés.</translation>
+  </message>
+  <message>
+   <source>%1 face controls ready. All mapped TARGET groups passed hm08 compatibility checks.</source>
+   <translation>%1 contrôles du visage prêts. Tous les groupes TARGET associés ont passé les vérifications de compatibilité hm08.</translation>
+  </message>
+  <message>
+   <source>%1 of %2 face controls ready. %3 unavailable. %4</source>
+   <translation>%1 contrôles du visage sur %2 prêts. %3 indisponibles. %4</translation>
+  </message>
+   <message>
+   <source>Eyelid fold angle</source>
+   <translation>Angle du pli palpébral</translation>
+  </message>
+   <message>
+   <source>Reset All Face Controls</source>
+   <translation>Tous les réglages du visage</translation>
+  </message>
+  <message>
+   <source>Return every face slider to its neutral value (50).</source>
+   <translation>Ramener tous les curseurs du visage à leur valeur neutre (50).</translation>
+  </message>
+  <message>
+   <source>All face controls have been reset to neutral.</source>
+   <translation>Tous les réglages du visage ont été réinitialisés.</translation>
+  </message>
+ </context>
 </TS>
