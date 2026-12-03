@@ -87,3 +87,21 @@ The test target already exists in CMake and is built as part of the normal test 
 
 Until those steps are complete, the engine is a tested geometry core, not yet a complete
 assembled-avatar feature.
+
+
+## Upstream format compatibility correction (2026-12-03)
+
+A source-level comparison with MakeHuman Community's `makehuman/shared/proxy.py`
+identified two important ASCII parser rules, now reflected in this branch:
+
+- Blank lines do **not** terminate the active `verts`, `weights`, or
+  `delete_verts` data section.
+- A three-reference mapping row may contain six numeric fields
+  (three indices + three weights) with an implicit zero offset, or nine fields
+  when an explicit XYZ offset is supplied.
+
+The tests now include blank lines inside the data block and both mapping row forms.
+This avoids rejecting valid proxy files or losing rows after a blank line.
+The upstream implementation also uses a full affine transformation matrix for
+shear-based proxies; this branch continues to reject those directives until the
+matrix construction is implemented and tested.
