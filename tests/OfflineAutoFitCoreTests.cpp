@@ -1,4 +1,8 @@
 #include "autofit/MorphParameterSolver.h"
+#include "autofit/MorphCalibrationProfile.h"
+
+#include <QJsonObject>
+#include <QString>
 #include "autofit/FaceLandmarkMeasurements.h"
 
 #include <QMap>
@@ -98,6 +102,36 @@ int main()
     if (!check(!FaceLandmarkMeasurements::fromFrontPhoto(
                    facePoints, QSize(1000, 1000)).contains("philtrum_length_over_face_height"),
                "missing landmarks omit only dependent metrics")) return 1;
+
+
+    MorphCalibrationProfile calibrationProfile;
+    QString calibrationError;
+    const MorphCalibrationEntry eyeSpacingCalibration{
+        "eye_spacing", "eye_spacing_over_face_width",
+        {0.12, 0.20, 0.30, 0, 50, 100}
+    };
+    if (!check(calibrationProfile.add(eyeSpacingCalibration, &calibrationError),
+               "valid slider calibration is accepted")) return 1;
+    if (!check(!calibrationProfile.add(eyeSpacingCalibration, &calibrationError),
+               "duplicate slider calibration is rejected")) return 1;
+    const auto calibratedProposal = calibrationProfile.propose(
+        "eye_spacing", 0.25, Confidence::High);
+    if (!check(calibratedProposal && calibratedProposal->value == 75,
+               "calibrated measurement maps to slider proposal")) return 1;
+    if (!check(!calibrationProfile.propose("nose_width", 0.2, Confidence::High),
+               "missing calibration never invents a slider proposal")) return 1;
+    MorphCalibrationProfile restoredCalibration;
+    if (!check(MorphCalibrationProfile::fromJson(
+                   calibrationProfile.toJson(), &restoredCalibration, &calibrationError),
+               "calibration profile round-trips through JSON")) return 1;
+    if (!check(restoredCalibration.measurementId("eye_spacing") ==
+                   "eye_spacing_over_face_width",
+               "calibration retains semantic measurement ID")) return 1;
+    QJsonObject invalidCalibration = calibrationProfile.toJson();
+    invalidCalibration.insert("schemaVersion", 99);
+    if (!check(!MorphCalibrationProfile::fromJson(
+                   invalidCalibration, &restoredCalibration, &calibrationError),
+               "unsupported calibration schema is rejected")) return 1;
 
     return 0;
 }
