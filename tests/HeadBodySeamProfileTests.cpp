@@ -8,7 +8,7 @@
 using namespace makeskin::uv;
 
 #define REQUIRE(condition) do { if (!(condition)) { \
-    std::cerr << "Requirement failed at line " << __LINE__ << ": " #condition << '\\n'; \
+    std::cerr << "Requirement failed at line " << __LINE__ << ": " #condition << '\n'; \
     return EXIT_FAILURE; \
 } } while (false)
 
