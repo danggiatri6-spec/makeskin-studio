@@ -1158,6 +1158,7 @@ void MainWindow::updatePreviewMaterialTextures()
     const bool split = m_textureLayoutMode->currentData().toString() == "split";
     m_headMaterialSlot->setEnabled(split);
     m_bodyMaterialSlot->setEnabled(split);
+    m_preview3D->setImportedMaterialTexturesEnabled(split);
     if (!split) {
         m_preview3D->setMaterialPreviewImages({});
         m_preview3D->setPreviewImage(m_uvEditor->compositeImage());
