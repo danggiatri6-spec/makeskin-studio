@@ -298,6 +298,9 @@ void AssetLibraryDock::scanAssets()
         it.value()->sortChildren(0, Qt::AscendingOrder);
     m_tree->sortItems(0, Qt::AscendingOrder);
 
+    // Preserve runtime activation indicators when the user rescans the catalog.
+    if (!m_activeSkinPath.isEmpty()) setAssetActive(m_activeSkinPath, m_activeSkinKind, true);
+    if (!m_activeModelPath.isEmpty()) setAssetActive(m_activeModelPath, QStringLiteral("model"), true);
     m_status->setText(tr("%1 resources listed from %2 scanned files. Expand source > pack > category; double-click a supported item to load it.")
                           .arg(listed).arg(scanned));
     filterItems(m_search->text());
@@ -312,6 +315,20 @@ void AssetLibraryDock::setAssetActive(const QString &path, const QString &kind, 
     };
     const QString targetFamily = family(kind);
     if (targetFamily.isEmpty()) return;
+
+    if (active) {
+        if (targetFamily == QStringLiteral("skin")) {
+            m_activeSkinPath = path;
+            m_activeSkinKind = kind;
+        } else {
+            m_activeModelPath = path;
+        }
+    } else if (targetFamily == QStringLiteral("skin") && m_activeSkinPath == path) {
+        m_activeSkinPath.clear();
+        m_activeSkinKind.clear();
+    } else if (targetFamily == QStringLiteral("model") && m_activeModelPath == path) {
+        m_activeModelPath.clear();
+    }
 
     const QSignalBlocker blocker(m_tree);
     std::function<void(QTreeWidgetItem *)> visit = [&](QTreeWidgetItem *item) {
