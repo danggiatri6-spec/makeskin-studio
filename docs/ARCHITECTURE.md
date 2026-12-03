@@ -41,3 +41,8 @@ UVEditor owns a dedicated transparent UV guide pixmap item. It is rendered above
 ## Wavefront material import
 
 `MtlDocument` is a renderer-independent Wavefront MTL reader. It retains `newmtl` blocks and raw properties (including unknown vendor keys and map options), supports case-insensitive lookups, extracts filenames from common map options and quoted paths, and resolves relative texture references against the MTL directory. `Preview3D` follows one OBJ `mtllib` reference, loads each material's diffuse `map_Kd` image, and associates it with the corresponding `usemtl` draw range. Explicit Head/Body editor composites override imported diffuse images. Normal/bump/specular/AO maps are retained but not yet rendered; multiple MTL libraries and semantic Head/Body inference remain future work.
+
+
+### Avatar material profile inference
+
+`AvatarMaterialProfile` combines MakeHuman proxy/MHMAT metadata with OBJ material-slot names. It reports recognized material roles and provides conservative Head/Body selector suggestions only when the actual `usemtl` name contains explicit role keywords. Unknown or generic slot names remain unassigned; material order is never used as evidence. This first pass is name-based and does not inspect mesh topology or UV islands, and persistent profile serialization is not yet implemented.
