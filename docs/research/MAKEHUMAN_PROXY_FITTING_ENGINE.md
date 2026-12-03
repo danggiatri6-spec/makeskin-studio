@@ -123,3 +123,9 @@ The Preview3D test fixture exercises this bridge using a small hm08-labelled bas
 mesh and a three-vertex component. The method is CPU-only and intentionally does
 not yet add the component's UVs, triangles, materials, normals, or draw calls to
 the OpenGL scene. Multi-part rendering remains a separate next milestone.
+
+
+The Preview3D integration test now includes a temporary component OBJ and matching
+proxy definition. It verifies that source vertex counting, basemesh identity checking,
+relative OBJ resolution, and the CPU fitting bridge work together without replacing
+the active body preview. The test target links `MhProxyDocument.cpp` explicitly.
