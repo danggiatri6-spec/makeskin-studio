@@ -13,6 +13,8 @@
 #include <QVBoxLayout>
 #include <QHash>
 #include <QFile>
+#include <QStringList>
+#include <functional>
 
 namespace {
 enum DataRole { PathRole = Qt::UserRole, KindRole = Qt::UserRole + 1 };
