@@ -166,7 +166,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     auto *applyFeature = new QPushButton(tr("Apply Feature to 3D Preview"), featurePanel);
     auto *saveFeatureProfile = new QPushButton(tr("Save Mapping..."), featurePanel);
     auto *loadFeatureProfile = new QPushButton(tr("Load Mapping..."), featurePanel);
-    auto *clearFeaturePatches = new QPushButton(tr("Clear Applied Patches"), featurePanel);
+    auto *clearFeaturePatches = new QPushButton(tr("Restore Base Template"), featurePanel);
+    auto *undoFeaturePatch = new QPushButton(tr("Undo Last Patch"), featurePanel);
     auto *pickUVRegion = new QPushButton(tr("Draw UV Region"), featurePanel);
     auto *pickPhotoCrop = new QPushButton(tr("Draw Photo Crop"), featurePanel);
     featureGrid->addWidget(applyFeature, 7, 0, 1, 2);
@@ -175,9 +176,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     featureGrid->addWidget(clearFeaturePatches, 8, 0, 1, 2);
     featureGrid->addWidget(pickUVRegion, 8, 2);
     featureGrid->addWidget(pickPhotoCrop, 8, 3);
+    featureGrid->addWidget(undoFeaturePatch, 9, 0, 1, 2);
     m_featureStatus = new QLabel(tr("Load a base texture, select a photo layer, then draw the source crop and destination UV region. Apply to update the 3D preview."), featurePanel);
     m_featureStatus->setWordWrap(true);
-    featureGrid->addWidget(m_featureStatus, 9, 0, 1, 4);
+    featureGrid->addWidget(m_featureStatus, 10, 0, 1, 4);
     uvLayout->addWidget(featurePanel);
     connect(m_featureSelector, qOverload<int>(&QComboBox::currentIndexChanged),
             this, [this](int) { refreshUVFeatureMappingControls(); });
@@ -199,7 +201,15 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     connect(clearFeaturePatches, &QPushButton::clicked, this, [this] {
         m_uvEditor->clearFeatureComposite();
         m_uvEditor->clearFeatureOverlay();
-        m_featureStatus->setText(tr("Applied feature patches cleared. The editable photo layers remain unchanged."));
+        m_featureStatus->setText(tr("Base template restored. The editable photo layers remain unchanged."));
+    });
+    connect(undoFeaturePatch, &QPushButton::clicked, this, [this] {
+        if (m_uvEditor->undoFeatureComposite()) {
+            m_uvEditor->clearFeatureOverlay();
+            m_featureStatus->setText(tr("Last applied patch undone."));
+        } else {
+            m_featureStatus->setText(tr("There is no applied patch to undo."));
+        }
     });
     refreshUVFeatureMappingControls();
 
