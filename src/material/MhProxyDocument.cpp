@@ -135,9 +135,9 @@ bool MhProxyDocument::loadFromFile(const std::string& path, std::string* error)
 
         if (section == Section::VertexMappings) {
             if (std::all_of(words.begin(), words.end(), isNumericToken)) {
-                if (words.size() != 1 && words.size() < 9) {
+                if (words.size() != 1 && words.size() != 6 && words.size() != 9) {
                     if (error) *error = "Invalid proxy vertex mapping at line " +
-                        std::to_string(lineNumber) + ": expected 1 or at least 9 numeric fields.";
+                        std::to_string(lineNumber) + ": expected 1, 6, or 9 numeric fields.";
                     return false;
                 }
                 ProxyVertexMapping mapping;
@@ -162,7 +162,8 @@ bool MhProxyDocument::loadFromFile(const std::string& path, std::string* error)
                                 std::to_string(lineNumber) + ".";
                             return false;
                         }
-                        if (!parseNumber(words[static_cast<std::size_t>(i + 6)],
+                        if (words.size() == 9 &&
+                            !parseNumber(words[static_cast<std::size_t>(i + 6)],
                                          &mapping.offset[static_cast<std::size_t>(i)])) {
                             if (error) *error = "Invalid proxy vertex offset at line " +
                                 std::to_string(lineNumber) + ".";
