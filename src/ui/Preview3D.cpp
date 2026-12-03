@@ -578,7 +578,7 @@ void Preview3D::paintGL()
         overlay.setPen(QColor(185, 195, 205));
         overlay.drawText(rect().adjusted(24, 38, -24, -24),
                          Qt::AlignCenter | Qt::TextWordWrap,
-                         tr("Load a MakeHuman OBJ model to begin.\n\n")
+                         tr("Load a MakeHuman OBJ model to begin.\n\n") +
                          tr("The preview will display the current UV composite on the mesh."));
         return;
     }
