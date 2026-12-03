@@ -7,6 +7,8 @@
 #include "ui/UVEditor.h"
 
 #include <QAction>
+#include <QActionGroup>
+#include <QSettings>
 #include <QCoreApplication>
 #include <QDir>
 #include <QDesktopServices>
@@ -50,14 +52,14 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     auto *layerPanelLayout = new QVBoxLayout(layerPanel);
     layerPanelLayout->setContentsMargins(4, 4, 4, 4);
     layerPanelLayout->setSpacing(3);
-    layerPanelLayout->addWidget(new QLabel("Layers (check to show/hide)", layerPanel));
+    layerPanelLayout->addWidget(new QLabel(tr("Layers (check to show/hide)"), layerPanel));
     m_layerList = new QListWidget(layerPanel);
     m_layerList->setMaximumHeight(125);
     layerPanelLayout->addWidget(m_layerList);
     auto *layerButtons = new QHBoxLayout();
-    m_lockLayer = new QPushButton("Lock", layerPanel);
-    m_layerUp = new QPushButton("Move Up", layerPanel);
-    m_layerDown = new QPushButton("Move Down", layerPanel);
+    m_lockLayer = new QPushButton(tr("Lock"), layerPanel);
+    m_layerUp = new QPushButton(tr("Move Up"), layerPanel);
+    m_layerDown = new QPushButton(tr("Move Down"), layerPanel);
     layerButtons->addWidget(m_lockLayer);
     layerButtons->addWidget(m_layerUp);
     layerButtons->addWidget(m_layerDown);
@@ -79,11 +81,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     auto *shapeControls = new QWidget(central);
     auto *shapeLayout = new QHBoxLayout(shapeControls);
     shapeLayout->setContentsMargins(6, 2, 6, 2);
-    auto *loadMorph = new QPushButton("Load Muscle Preset...", shapeControls);
+    auto *loadMorph = new QPushButton(tr("Load Muscle Preset..."), shapeControls);
     m_muscleGender = new QComboBox(shapeControls);
-    m_muscleGender->addItem("Male", "male");
-    m_muscleGender->addItem("Female", "female");
-    m_morphTargetLabel = new QLabel("No muscle preset loaded", shapeControls);
+    m_muscleGender->addItem(tr("Male"), "male");
+    m_muscleGender->addItem(tr("Female"), "female");
+    m_morphTargetLabel = new QLabel(tr("No muscle preset loaded"), shapeControls);
     m_morphWeight = new QSlider(Qt::Horizontal, shapeControls);
     m_morphWeight->setRange(0, 100);
     m_morphWeight->setValue(50);
@@ -92,18 +94,18 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     m_morphWeight->setTickPosition(QSlider::TicksBelow);
     m_morphWeight->setTickInterval(50);
     m_morphWeight->setToolTip("0% = minimum muscle, 50% = neutral average, 100% = maximum muscle");
-    shapeLayout->addWidget(new QLabel("Body Shape", shapeControls));
+    shapeLayout->addWidget(new QLabel(tr("Body Shape"), shapeControls));
     shapeLayout->addWidget(m_muscleGender);
     shapeLayout->addWidget(loadMorph);
     shapeLayout->addWidget(m_morphTargetLabel, 1);
-    shapeLayout->addWidget(new QLabel("Amount", shapeControls));
+    shapeLayout->addWidget(new QLabel(tr("Amount"), shapeControls));
     shapeLayout->addWidget(m_morphWeight);
     layout->addWidget(shapeControls);
 
     auto *regionalControls = new QWidget(central);
     auto *regionalLayout = new QHBoxLayout(regionalControls);
     regionalLayout->setContentsMargins(6, 0, 6, 2);
-    regionalLayout->addWidget(new QLabel("Chest", regionalControls));
+    regionalLayout->addWidget(new QLabel(tr("Chest"), regionalControls));
     m_chestWeight = new QSlider(Qt::Horizontal, regionalControls);
     m_chestWeight->setRange(0, 100);
     m_chestWeight->setValue(50);
@@ -112,7 +114,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     m_chestWeight->setTickInterval(50);
     m_chestWeight->setToolTip("0% = decrease, 50% = neutral, 100% = increase");
     regionalLayout->addWidget(m_chestWeight, 1);
-    regionalLayout->addWidget(new QLabel("Back / Latissimus", regionalControls));
+    regionalLayout->addWidget(new QLabel(tr("Back / Latissimus"), regionalControls));
     m_backWeight = new QSlider(Qt::Horizontal, regionalControls);
     m_backWeight->setRange(0, 100);
     m_backWeight->setValue(50);
@@ -126,38 +128,38 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     auto *layerControls = new QWidget(central);
     auto *layerLayout = new QHBoxLayout(layerControls);
     layerLayout->setContentsMargins(6, 2, 6, 2);
-    layerLayout->addWidget(new QLabel("Photo layer:", layerControls));
-    layerLayout->addWidget(new QLabel("Scale", layerControls));
+    layerLayout->addWidget(new QLabel(tr("Photo layer:"), layerControls));
+    layerLayout->addWidget(new QLabel(tr("Scale"), layerControls));
     m_layerScale = new QDoubleSpinBox(layerControls);
     m_layerScale->setRange(1.0, 500.0);
     m_layerScale->setDecimals(1);
     m_layerScale->setSuffix("%");
     m_layerScale->setValue(100.0);
     layerLayout->addWidget(m_layerScale);
-    layerLayout->addWidget(new QLabel("Rotation", layerControls));
+    layerLayout->addWidget(new QLabel(tr("Rotation"), layerControls));
     m_layerRotation = new QDoubleSpinBox(layerControls);
     m_layerRotation->setRange(-180.0, 180.0);
     m_layerRotation->setDecimals(1);
     m_layerRotation->setSuffix("°");
     layerLayout->addWidget(m_layerRotation);
-    layerLayout->addWidget(new QLabel("Opacity", layerControls));
+    layerLayout->addWidget(new QLabel(tr("Opacity"), layerControls));
     m_layerOpacity = new QSlider(Qt::Horizontal, layerControls);
     m_layerOpacity->setRange(0, 100);
     m_layerOpacity->setValue(85);
     m_layerOpacity->setMinimumWidth(130);
     layerLayout->addWidget(m_layerOpacity, 1);
-    layerLayout->addWidget(new QLabel("Mask", layerControls));
+    layerLayout->addWidget(new QLabel(tr("Mask"), layerControls));
     m_layerMaskShape = new QComboBox(layerControls);
-    m_layerMaskShape->addItem("None", 0);
-    m_layerMaskShape->addItem("Ellipse", 1);
+    m_layerMaskShape->addItem(tr("None"), 0);
+    m_layerMaskShape->addItem(tr("Ellipse"), 1);
     layerLayout->addWidget(m_layerMaskShape);
-    layerLayout->addWidget(new QLabel("Feather", layerControls));
+    layerLayout->addWidget(new QLabel(tr("Feather"), layerControls));
     m_layerFeather = new QSlider(Qt::Horizontal, layerControls);
     m_layerFeather->setRange(0, 128);
     m_layerFeather->setValue(24);
     m_layerFeather->setMinimumWidth(90);
     layerLayout->addWidget(m_layerFeather);
-    m_resetLayer = new QPushButton("Reset Layer", layerControls);
+    m_resetLayer = new QPushButton(tr("Reset Layer"), layerControls);
     layerLayout->addWidget(m_resetLayer);
     layout->addWidget(layerControls);
 
@@ -176,11 +178,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     connect(m_morphWeight, &QSlider::valueChanged, this, [this](int value) {
         m_preview3D->setMorphWeight(float(value) / 100.0f);
         if (m_preview3D->morphTargetName().isEmpty())
-            m_morphTargetLabel->setText("No muscle preset loaded");
+            m_morphTargetLabel->setText(tr("No muscle preset loaded"));
         else
             m_morphTargetLabel->setText(m_preview3D->morphTargetName() + QString(" (%1%)").arg(value));
     });
-    statusBar()->showMessage("Ready — load a UV base texture.");
+    statusBar()->showMessage(tr("Ready — load a UV base texture."));
 
     connect(m_uvEditor, &UVEditor::compositeChanged,
             m_preview3D, &Preview3D::setPreviewImage);
@@ -231,7 +233,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     connect(m_fusionPanel, &FusionPanel::settingsChanged, this,
             [this](int, int, int, int) {
                 statusBar()->showMessage(
-                    "Fusion settings changed; production fusion is not connected yet.", 4000);
+                    tr("Fusion settings changed; production fusion is not connected yet."), 4000);
             });
 }
 
@@ -262,7 +264,7 @@ void MainWindow::updateLayerSelection(int index)
     const bool valid = index >= 0 && index < m_uvEditor->photoLayerCount();
     const bool locked = valid && m_uvEditor->photoLayerLocked(index);
     m_lockLayer->setEnabled(valid);
-    m_lockLayer->setText(locked ? "Unlock" : "Lock");
+    m_lockLayer->setText(locked ? tr("Unlock") : tr("Lock"));
     m_layerUp->setEnabled(valid && index + 1 < m_uvEditor->photoLayerCount());
     m_layerDown->setEnabled(valid && index > 0);
 }
@@ -311,39 +313,39 @@ void MainWindow::updateLayerControls(bool hasLayer, qreal scalePercent,
 
 void MainWindow::createMenus()
 {
-    auto *fileMenu = menuBar()->addMenu("&File");
-    auto *openBase = fileMenu->addAction("Open Base Texture...");
+    auto *fileMenu = menuBar()->addMenu(tr("&File"));
+    auto *openBase = fileMenu->addAction(tr("Open Base Texture..."));
     connect(openBase, &QAction::triggered, this, &MainWindow::openBaseTexture);
-    auto *addPhoto = fileMenu->addAction("Add Photo Layer...");
+    auto *addPhoto = fileMenu->addAction(tr("Add Photo Layer..."));
     connect(addPhoto, &QAction::triggered, this, &MainWindow::addPhotoLayer);
-    auto *openMaterial = fileMenu->addAction("Open MHMAT Material...");
+    auto *openMaterial = fileMenu->addAction(tr("Open MHMAT Material..."));
     connect(openMaterial, &QAction::triggered, this, &MainWindow::openMaterialFile);
-    auto *exportSkin = fileMenu->addAction("Export Skin Texture Only...");
+    auto *exportSkin = fileMenu->addAction(tr("Export Skin Texture Only..."));
     connect(exportSkin, &QAction::triggered, this, &MainWindow::exportSkinTexture);
-    auto *exportMaterial = fileMenu->addAction("Export Combined Skin + MHMAT...");
+    auto *exportMaterial = fileMenu->addAction(tr("Export Combined Skin + MHMAT..."));
     connect(exportMaterial, &QAction::triggered, this, &MainWindow::exportMaterialFile);
     fileMenu->addSeparator();
 
-    auto *makeHumanMenu = menuBar()->addMenu("&MakeHuman Assets");
-    auto *loadSkin = makeHumanMenu->addAction("Load MakeHuman Skin...");
+    auto *makeHumanMenu = menuBar()->addMenu(tr("&MakeHuman Assets"));
+    auto *loadSkin = makeHumanMenu->addAction(tr("Load MakeHuman Skin..."));
     connect(loadSkin, &QAction::triggered, this, &MainWindow::openMakeHumanSkin);
-    auto *browseSkins = makeHumanMenu->addAction("Browse Installed Skin Library...");
+    auto *browseSkins = makeHumanMenu->addAction(tr("Browse Installed Skin Library..."));
     connect(browseSkins, &QAction::triggered, this, &MainWindow::browseMakeHumanSkins);
-    auto *loadProxy = makeHumanMenu->addAction("Load MakeHuman Proxy Model + Skin...");
+    auto *loadProxy = makeHumanMenu->addAction(tr("Load MakeHuman Proxy Model + Skin..."));
     connect(loadProxy, &QAction::triggered, this, &MainWindow::loadMakeHumanProxy);
-    auto *loadMesh = makeHumanMenu->addAction("Load MakeHuman OBJ into 3D Preview...");
+    auto *loadMesh = makeHumanMenu->addAction(tr("Load MakeHuman OBJ into 3D Preview..."));
     connect(loadMesh, &QAction::triggered, this, &MainWindow::loadAvatarMesh);
-    auto *loadTarget = makeHumanMenu->addAction("Load MakeHuman Morph Target (.target)...");
+    auto *loadTarget = makeHumanMenu->addAction(tr("Load MakeHuman Morph Target (.target)..."));
     connect(loadTarget, &QAction::triggered, this, &MainWindow::loadMorphTarget);
-    auto *inspectMesh = makeHumanMenu->addAction("Inspect MakeHuman Base Mesh...");
+    auto *inspectMesh = makeHumanMenu->addAction(tr("Inspect MakeHuman Base Mesh..."));
     connect(inspectMesh, &QAction::triggered, this, &MainWindow::inspectMakeHumanBaseMesh);
     makeHumanMenu->addSeparator();
-    auto *assetFolder = makeHumanMenu->addAction("Open MakeHuman Asset Folder...");
+    auto *assetFolder = makeHumanMenu->addAction(tr("Open MakeHuman Asset Folder..."));
     connect(assetFolder, &QAction::triggered, this, [this] {
         const QString root = QDir(QCoreApplication::applicationDirPath())
                                  .filePath("assets/makehuman");
         if (!QDir(root).exists()) {
-            QMessageBox::information(this, "MakeHuman Assets Not Installed",
+            QMessageBox::information(this, tr("MakeHuman Assets Not Installed"),
                 "Run tools/Download-MakeHumanAssets.ps1 from the source repository "
                 "before packaging to populate this folder.");
             return;
@@ -352,11 +354,37 @@ void MainWindow::createMenus()
     });
 
     fileMenu->addSeparator();
-    auto *quit = fileMenu->addAction("Exit");
+    auto *quit = fileMenu->addAction(tr("Exit"));
     connect(quit, &QAction::triggered, this, &QWidget::close);
 
-    auto *helpMenu = menuBar()->addMenu("&Help");
-    auto *about = helpMenu->addAction("About");
+    auto *languageMenu = menuBar()->addMenu(tr("&Language"));
+    auto *languageGroup = new QActionGroup(this);
+    languageGroup->setExclusive(true);
+    const QList<QPair<QString, QString>> languages = {
+        {QStringLiteral("English"), QStringLiteral("en")},
+        {QStringLiteral("简体中文"), QStringLiteral("zh_CN")},
+        {QStringLiteral("日本語"), QStringLiteral("ja_JP")},
+        {QStringLiteral("한국어"), QStringLiteral("ko_KR")},
+        {QStringLiteral("Deutsch"), QStringLiteral("de_DE")},
+        {QStringLiteral("Français"), QStringLiteral("fr_FR")}
+    };
+    const QString currentLanguage = QSettings().value("ui/language", "en").toString();
+    for (const auto &language : languages) {
+        auto *action = languageMenu->addAction(language.first);
+        action->setCheckable(true);
+        action->setChecked(language.second == currentLanguage);
+        action->setData(language.second);
+        languageGroup->addAction(action);
+    }
+    connect(languageGroup, &QActionGroup::triggered, this, [this](QAction *action) {
+        QSettings settings;
+        settings.setValue("ui/language", action->data().toString());
+        QMessageBox::information(this, tr("Language"),
+            tr("The language setting has been saved. Restart MakeSkin Studio to apply it."));
+    });
+
+    auto *helpMenu = menuBar()->addMenu(tr("&Help"));
+    auto *about = helpMenu->addAction(tr("About"));
     connect(about, &QAction::triggered, this, [this] {
         QMessageBox::about(this, "MakeSkin Studio",
             "MakeSkin Studio 0.1.0\nStandalone UV skin texture editor prototype.\n"
@@ -368,7 +396,7 @@ void MainWindow::createMenus()
 void MainWindow::openBaseTexture()
 {
     const QString path = QFileDialog::getOpenFileName(
-        this, "Open UV Base Texture", QString(),
+        this, tr("Open UV Base Texture"), QString(),
         "Images (*.png *.jpg *.jpeg *.bmp *.tif *.tiff)");
     if (path.isEmpty()) return;
     if (!m_uvEditor->setBaseTexture(path)) {
@@ -381,7 +409,7 @@ void MainWindow::openBaseTexture()
 void MainWindow::addPhotoLayer()
 {
     const QString path = QFileDialog::getOpenFileName(
-        this, "Add Photo Layer", QString(),
+        this, tr("Add Photo Layer"), QString(),
         "Images (*.png *.jpg *.jpeg *.bmp *.tif *.tiff)");
     if (path.isEmpty()) return;
     if (!m_uvEditor->addPhotoLayer(path)) {
@@ -394,7 +422,7 @@ void MainWindow::addPhotoLayer()
 void MainWindow::openMaterialFile()
 {
     const QString path = QFileDialog::getOpenFileName(
-        this, "Open MHMAT Material", QString(), "MakeHuman Material (*.mhmat);;All Files (*)");
+        this, tr("Open MHMAT Material"), QString(), "MakeHuman Material (*.mhmat);;All Files (*)");
     if (path.isEmpty()) return;
 
     makeskin::MhMatDocument material;
@@ -454,7 +482,7 @@ void MainWindow::openMakeHumanSkin()
         ? bundledSkins : QCoreApplication::applicationDirPath();
 
     const QString path = QFileDialog::getOpenFileName(
-        this, "Load MakeHuman Skin Texture", startDir,
+        this, tr("Load MakeHuman Skin Texture"), startDir,
         "Skin Images (*.png *.jpg *.jpeg *.tif *.tiff)");
     if (path.isEmpty()) return;
 
@@ -628,7 +656,7 @@ void MainWindow::loadAvatarMesh()
     m_morphWeight->setValue(50);
     m_chestWeight->setValue(50);
     m_backWeight->setValue(50);
-    m_morphTargetLabel->setText("No muscle preset loaded");
+    m_morphTargetLabel->setText(tr("No muscle preset loaded"));
     statusBar()->showMessage("3D avatar mesh loaded: " + QFileInfo(path).fileName(), 6000);
 }
 
@@ -671,8 +699,8 @@ void MainWindow::loadMusclePreset()
     }
 
     if (!m_preview3D->loadMuscleTargetPair(lowPath, highPath, label, &error) ||
-        !m_preview3D->loadMorphTargetPair("chest", chestLow, chestHigh, "Chest", &error) ||
-        !m_preview3D->loadMorphTargetPair("back", backLow, backHigh, "Back / Latissimus", &error)) {
+        !m_preview3D->loadMorphTargetPair("chest", chestLow, chestHigh, tr("Chest"), &error) ||
+        !m_preview3D->loadMorphTargetPair("back", backLow, backHigh, tr("Back / Latissimus"), &error)) {
         QMessageBox::warning(this, "Cannot load muscle preset", error);
         return;
     }
@@ -761,7 +789,7 @@ void MainWindow::loadMakeHumanProxy()
 
     m_morphWeight->setEnabled(false);
     m_morphWeight->setValue(50);
-    m_morphTargetLabel->setText("No muscle preset loaded");
+    m_morphTargetLabel->setText(tr("No muscle preset loaded"));
 
     QString report = "Proxy: " + QFileInfo(path).fileName() +
                      "\nMesh: " + QFileInfo(objPath).fileName();
