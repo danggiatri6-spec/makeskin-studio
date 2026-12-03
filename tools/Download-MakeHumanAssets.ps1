@@ -67,7 +67,14 @@ $faceTargetsRoot = Join-Path $InstallRoot "targets"
 New-Item -ItemType Directory -Force -Path $faceTargetsRoot | Out-Null
 $treeUrl = "https://api.github.com/repos/makehumancommunity/makehuman/git/trees/$($makeHumanRevision)?recursive=1"
 Write-Host "Discovering official MakeHuman face morph targets at $makeHumanRevision..."
-$upstreamTree = Invoke-RestMethod -Uri $treeUrl -Headers @{ "User-Agent" = "MakeSkinStudio-Asset-Installer" }
+$apiHeaders = @{
+    "User-Agent" = "MakeSkinStudio-Asset-Installer"
+    "Accept" = "application/vnd.github+json"
+}
+if (-not [string]::IsNullOrWhiteSpace($env:GITHUB_TOKEN)) {
+    $apiHeaders["Authorization"] = "Bearer $($env:GITHUB_TOKEN)"
+}
+$upstreamTree = Invoke-RestMethod -Uri $treeUrl -Headers $apiHeaders
 $categoryPattern = ($faceTargetCategories | ForEach-Object { [regex]::Escape($_) }) -join "|"
 $targetPrefix = "makehuman/data/targets/"
 $faceTargetFiles = @($upstreamTree.tree | Where-Object {
