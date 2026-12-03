@@ -225,3 +225,8 @@ The versioned morph calibration profile can now be saved to and loaded from a st
 The calibration core now includes a deterministic sampler that evaluates parsed MakeHuman TARGET pairs against the active source vertex positions at slider values 0, 50, and 100. A measurement is a ratio of two distances between explicit landmark vertex groups; each landmark position is the mean of its listed source vertices. Both TARGET files must declare the exact expected base-mesh ID, and every vertex index is range-checked against the source mesh. The sampler rejects missing landmarks, degenerate reference distances, and landmark choices that do not produce a strictly increasing measurement across the three anchors.
 
 No facial vertex indices are guessed or shipped as defaults. A landmark authoring workflow that lets a developer select vertex groups on the hm08 mesh is still required before production face sliders can be calibrated automatically. Unit tests use a synthetic hm08 mesh and real TARGET file parsing; the sampler has not yet been run against the complete official hm08 model and face TARGET assets.
+
+
+## Per-feature UV adaptation
+
+A model-specific UV feature mapping profile stores independent photo crops, UV anchor rectangles, X/Y scales, offsets, feather values, and symmetry policy for each feature. Eye, nose, and mouth regions can therefore use different proportions. This texture mapping profile is separate from geometric morph calibration: one controls texture placement, the other controls 3D shape sliders.
