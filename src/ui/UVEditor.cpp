@@ -58,7 +58,11 @@ bool UVEditor::setBaseTexture(const QString &path)
 
 bool UVEditor::setUvGuideImage(const QString &path)
 {
-    QImage image(path);
+    return setUvGuideImage(QImage(path));
+}
+
+bool UVEditor::setUvGuideImage(const QImage &image)
+{
     if (image.isNull()) return false;
     m_uvGuideImage = image.convertToFormat(QImage::Format_ARGB32);
     updateUvGuideItem();
