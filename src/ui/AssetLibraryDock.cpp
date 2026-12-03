@@ -15,6 +15,7 @@
 #include <QFile>
 #include <QStringList>
 #include <functional>
+#include <QSignalBlocker>
 
 namespace {
 enum DataRole { PathRole = Qt::UserRole, KindRole = Qt::UserRole + 1 };
@@ -170,6 +171,7 @@ AssetLibraryDock::AssetLibraryDock(const QString &assetRoot, QWidget *parent)
 
 void AssetLibraryDock::scanAssets()
 {
+    const QSignalBlocker treeSignalBlocker(m_tree);
     m_tree->clear();
     QHash<QString, QTreeWidgetItem *> sourceNodes;
     QHash<QString, QTreeWidgetItem *> packNodes;
