@@ -59,10 +59,14 @@ private:
     QCheckBox *m_uvGuideVisibleCheck = nullptr;
     QComboBox *m_textureLayoutMode = nullptr;
     QComboBox *m_textureTarget = nullptr;
+    QComboBox *m_headMaterialSlot = nullptr;
+    QComboBox *m_bodyMaterialSlot = nullptr;
     QSpinBox *m_targetExportWidth = nullptr;
     QStackedWidget *m_uvEditorStack = nullptr;
     UVEditor *m_atlasEditor = nullptr;
     UVEditor *m_headEditor = nullptr;
     UVEditor *m_bodyEditor = nullptr;
     void switchTextureTarget();
+    void refreshMaterialSlotSelectors();
+    void updatePreviewMaterialTextures();
 };
