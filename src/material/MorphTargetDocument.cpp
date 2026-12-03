@@ -74,12 +74,12 @@ bool MorphTargetDocument::loadFromFile(const std::string &path, std::string *err
   if(!inflateGzip(bytes,&decoded,error))return false;
   bytes=std::move(decoded);
  }
- const QString content=QString::fromUtf8(bytes.constData(),bytes.size());
+ QString content=QString::fromUtf8(bytes.constData(),bytes.size());
  if(content.contains(QChar::ReplacementCharacter)){if(error)*error="Target file is not valid UTF-8 text.";return false;}
  const QRegularExpression baseRe("^#\\s*basemesh\\s+([^\\s]+)",QRegularExpression::CaseInsensitiveOption);
  const QRegularExpression ws("\\s+");
  QSet<int> seen;
- QTextStream in(const_cast<QString*>(&content),QIODevice::ReadOnly);
+ QTextStream in(&content,QIODevice::ReadOnly);
  int lineNo=0;
  while(!in.atEnd()) {
   const QString line=in.readLine().trimmed(); ++lineNo;
