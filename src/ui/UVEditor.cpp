@@ -3,6 +3,7 @@
 #include <QGraphicsRectItem>
 #include <QPen>
 #include <QBrush>
+#include <QSignalBlocker>
 #include <QGraphicsScene>
 #include <QPainter>
 #include <QResizeEvent>
@@ -92,6 +93,7 @@ QImage UVEditor::selectedPhotoLayerImage() const
 }
 void UVEditor::setFeatureOverlayRect(const QRectF &normalizedRect)
 {
+    const QSignalBlocker sceneSignals(m_scene);
     clearFeatureOverlay();
     if (m_baseImage.isNull() || !normalizedRect.isValid() || normalizedRect.isEmpty() ||
         normalizedRect.left() < 0.0 || normalizedRect.top() < 0.0 ||
@@ -105,6 +107,7 @@ void UVEditor::setFeatureOverlayRect(const QRectF &normalizedRect)
 }
 void UVEditor::clearFeatureOverlay()
 {
+    const QSignalBlocker sceneSignals(m_scene);
     if (!m_featureOverlayItem) return;
     m_scene->removeItem(m_featureOverlayItem);
     delete m_featureOverlayItem;
