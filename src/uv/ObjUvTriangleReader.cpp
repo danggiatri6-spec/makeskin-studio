@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <sstream>
+#include <utility>
 #include <string>
 #include <vector>
 
@@ -43,6 +44,7 @@ bool ObjUvTriangleReader::parse(const std::string& objText,
     };
     std::istringstream input(objText);
     std::vector<UvVec2> uvs;
+    std::size_t positionCount = 0;
     std::vector<SourceUvTriangle> result;
     std::string activeGroup;
     std::string line;
@@ -53,7 +55,12 @@ bool ObjUvTriangleReader::parse(const std::string& objText,
         std::istringstream row(line);
         std::string command;
         if (!(row >> command) || command[0] == '#') continue;
-        if (command == "vt") {
+        if (command == "v") {
+            double x = 0.0, y = 0.0, z = 0.0;
+            if (!(row >> x >> y >> z) || !std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z))
+                return fail("Invalid OBJ v at line " + std::to_string(lineNumber));
+            ++positionCount;
+        } else if (command == "vt") {
             float u = 0.0f, v = 0.0f;
             if (!(row >> u >> v) || !std::isfinite(u) || !std::isfinite(v))
                 return fail("Invalid OBJ vt at line " + std::to_string(lineNumber));
@@ -80,12 +87,8 @@ bool ObjUvTriangleReader::parse(const std::string& objText,
             faceUvs.reserve(corners.size());
             for (const auto& corner : corners) {
                 std::size_t positionIndex = 0, uvIndex = 0;
-                if (!resolveIndex(corner.position, std::numeric_limits<std::size_t>::max(), positionIndex)) {
-                    // Position indices are syntax-validated here; their upper
-                    // bound is validated by the full mesh loader.
-                    if (corner.position > 0) positionIndex = static_cast<std::size_t>(corner.position - 1);
-                    else return fail("Invalid relative OBJ position index at line " + std::to_string(lineNumber));
-                }
+                if (!resolveIndex(corner.position, positionCount, positionIndex))
+                    return fail("OBJ face references an out-of-range position at line " + std::to_string(lineNumber));
                 if (!resolveIndex(corner.uv, uvs.size(), uvIndex))
                     return fail("OBJ face references an out-of-range UV at line " + std::to_string(lineNumber));
                 faceUvs.push_back(uvs[uvIndex]);
