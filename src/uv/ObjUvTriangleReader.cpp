@@ -1,0 +1,108 @@
+#include "ObjUvTriangleReader.hpp"
+
+#include <cmath>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace makeskin::uv {
+namespace {
+struct ObjCorner { int position = 0; int uv = 0; };
+bool parseInteger(const std::string& text, int& value) {
+    if (text.empty()) return false;
+    try {
+        std::size_t used = 0;
+        value = std::stoi(text, &used);
+        return used == text.size() && value != 0;
+    } catch (...) { return false; }
+}
+bool resolveIndex(int raw, std::size_t count, std::size_t& resolved) {
+    const long long index = raw > 0 ? static_cast<long long>(raw) - 1
+                                    : static_cast<long long>(count) + raw;
+    if (index < 0 || index >= static_cast<long long>(count)) return false;
+    resolved = static_cast<std::size_t>(index);
+    return true;
+}
+bool parseCorner(const std::string& token, ObjCorner& corner) {
+    const auto first = token.find('/');
+    if (first == std::string::npos) return false; // UV coordinates are required.
+    const auto second = token.find('/', first + 1);
+    const std::string p = token.substr(0, first);
+    const std::string t = token.substr(first + 1,
+        second == std::string::npos ? std::string::npos : second - first - 1);
+    return parseInteger(p, corner.position) && parseInteger(t, corner.uv);
+}
+}
+bool ObjUvTriangleReader::parse(const std::string& objText,
+                                const ObjUvReadOptions& options,
+                                std::vector<SourceUvTriangle>& output,
+                                std::string* error) {
+    const auto fail = [error](const std::string& message) {
+        if (error) *error = message;
+        return false;
+    };
+    std::istringstream input(objText);
+    std::vector<UvVec2> uvs;
+    std::vector<SourceUvTriangle> result;
+    std::string activeGroup;
+    std::string line;
+    std::uint64_t triangleId = 0;
+    std::size_t lineNumber = 0;
+    while (std::getline(input, line)) {
+        ++lineNumber;
+        std::istringstream row(line);
+        std::string command;
+        if (!(row >> command) || command[0] == '#') continue;
+        if (command == "vt") {
+            float u = 0.0f, v = 0.0f;
+            if (!(row >> u >> v) || !std::isfinite(u) || !std::isfinite(v))
+                return fail("Invalid OBJ vt at line " + std::to_string(lineNumber));
+            uvs.push_back({u, v});
+        } else if (command == "g" || command == "o") {
+            std::getline(row, activeGroup);
+            const auto first = activeGroup.find_first_not_of(" \t");
+            activeGroup = first == std::string::npos ? std::string() : activeGroup.substr(first);
+        } else if (command == "f") {
+            if (!options.requiredGroup.empty() && activeGroup != options.requiredGroup)
+                continue;
+            std::vector<ObjCorner> corners;
+            std::string token;
+            while (row >> token) {
+                if (!token.empty() && token[0] == '#') break;
+                ObjCorner corner;
+                if (!parseCorner(token, corner))
+                    return fail("OBJ face must provide valid position/UV indices at line " + std::to_string(lineNumber));
+                corners.push_back(corner);
+            }
+            if (corners.size() < 3)
+                return fail("OBJ face has fewer than three corners at line " + std::to_string(lineNumber));
+            std::vector<UvVec2> faceUvs;
+            faceUvs.reserve(corners.size());
+            for (const auto& corner : corners) {
+                std::size_t positionIndex = 0, uvIndex = 0;
+                if (!resolveIndex(corner.position, std::numeric_limits<std::size_t>::max(), positionIndex)) {
+                    // Position indices are syntax-validated here; their upper
+                    // bound is validated by the full mesh loader.
+                    if (corner.position > 0) positionIndex = static_cast<std::size_t>(corner.position - 1);
+                    else return fail("Invalid relative OBJ position index at line " + std::to_string(lineNumber));
+                }
+                if (!resolveIndex(corner.uv, uvs.size(), uvIndex))
+                    return fail("OBJ face references an out-of-range UV at line " + std::to_string(lineNumber));
+                faceUvs.push_back(uvs[uvIndex]);
+            }
+            for (std::size_t i = 1; i + 1 < faceUvs.size(); ++i) {
+                SourceUvTriangle triangle;
+                triangle.sourceFaceId = triangleId++;
+                triangle.atlasUv[0] = faceUvs[0];
+                triangle.atlasUv[1] = faceUvs[i];
+                triangle.atlasUv[2] = faceUvs[i + 1];
+                result.push_back(triangle);
+            }
+        }
+    }
+    if (result.empty()) return fail("OBJ contains no readable textured faces for the requested group.");
+    output = std::move(result);
+    if (error) error->clear();
+    return true;
+}
+} // namespace makeskin::uv
