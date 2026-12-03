@@ -38,6 +38,7 @@ struct SeamSourceIdentity {
     std::string sha256;
     std::size_t vertexCount = 0;
     std::size_t faceCount = 0;
+    std::string group;
 };
 
 struct SeamProfileValidation {
