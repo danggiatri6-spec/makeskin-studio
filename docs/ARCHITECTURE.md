@@ -27,3 +27,13 @@ The fusion engine accepts images and explicit masks, returns a new image and nev
 - Preview3D is an integration scaffold, not yet a 3D mesh renderer.
 - Photo layers currently support drag positioning and opacity; transform handles and rotation are pending.
 - SkinFusion currently contains only a masked alpha-blend baseline. Lab color transfer, luminance adaptation and multiscale detail preservation are pending.
+
+
+## Menu and face morph resource update
+
+- The main menu is organized into File, Edit, View, Avatar, Skin, Resources, Settings and Help.
+- Quick Access exposes existing base-texture, photo-layer, reset-layer and skin-export actions.
+- The Resource Library classifies filename-matched face/head/eye/nose/mouth/jaw/chin/cheek TARGET files under Face Morph Targets.
+- Selecting a face morph target uses the existing TARGET parser and 3D preview path. The app still requires the exact compatible base mesh and currently previews one direct target at a time.
+- Multi-target face morph blending, anatomical control-point validation, named semantic slider mappings and face preset persistence are not claimed as implemented by this update.
+- Filename-based grouping is a discovery aid only; it does not certify target semantics or topology compatibility.
