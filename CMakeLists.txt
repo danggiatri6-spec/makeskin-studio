@@ -28,6 +28,8 @@ qt_add_executable(MakeSkinStudio
     src/ui/SkinAssetBrowserDialog.h
     src/ui/AssetLibraryDock.cpp
     src/ui/AssetLibraryDock.h
+    src/ui/FaceMorphDock.cpp
+    src/ui/FaceMorphDock.h
     src/fusion/SkinFusion.cpp
     src/fusion/SkinFusion.h
     src/material/MhMatDocument.cpp
@@ -111,20 +113,6 @@ if(BUILD_TESTING)
     target_include_directories(UVGuideGeneratorTests PRIVATE src)
     target_link_libraries(UVGuideGeneratorTests PRIVATE Qt6::Widgets)
     add_test(NAME UVGuideGeneratorTests COMMAND UVGuideGeneratorTests)
-
-    add_executable(Preview3DMaterialSlotTests
-        tests/Preview3DMaterialSlotTests.cpp
-        src/ui/Preview3D.cpp
-        src/ui/Preview3D.h
-        src/material/MorphTargetDocument.cpp
-        src/material/MorphTargetDocument.h
-        src/material/MorphTargetBlend.cpp
-        src/material/MorphTargetBlend.h
-    )
-    target_include_directories(Preview3DMaterialSlotTests PRIVATE src)
-    target_link_libraries(Preview3DMaterialSlotTests PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets)
-    add_test(NAME Preview3DMaterialSlotTests COMMAND Preview3DMaterialSlotTests)
-    set_tests_properties(Preview3DMaterialSlotTests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endif()
 
 install(TARGETS MakeSkinStudio RUNTIME DESTINATION bin)

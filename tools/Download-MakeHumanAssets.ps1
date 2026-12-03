@@ -55,13 +55,103 @@ foreach ($pack in $packs) {
     Write-Host ("  files={0}, proxies={1}, materials={2}, images={3}" -f $files.Count, $proxyFiles.Count, $materialFiles.Count, $imageFiles.Count)
 }
 
+$makeHumanRevision = "a8bc2d54ff0ac92e78ff71431b1023eda42bf482"
 $licensePath = Join-Path $InstallRoot "CC0-LICENSE.txt"
-$licenseUrl = "https://raw.githubusercontent.com/makehumancommunity/makehuman/master/LICENSE.ASSETS.md"
+$licenseUrl = "https://raw.githubusercontent.com/makehumancommunity/makehuman/$makeHumanRevision/LICENSE.ASSETS.md"
 Invoke-WebRequest -Uri $licenseUrl -OutFile $licensePath
+# Download the official MakeHuman face/head TARGET assets. The upstream repository
+# explicitly separates AGPL program code from CC0 graphical assets; TARGET files
+# are graphical assets and are covered by LICENSE.ASSETS.md.
+$faceTargetCategories = @("cheek", "chin", "ears", "eyebrows", "eyes", "forehead", "head", "mouth", "nose", "asym")
+$faceTargetsRoot = Join-Path $InstallRoot "targets"
+$existingFaceManifest = Join-Path $InstallRoot "face-target-manifest.json"
+if (Test-Path -LiteralPath $existingFaceManifest) {
+    try {
+        $previousRevision = (Get-Content -LiteralPath $existingFaceManifest -Raw | ConvertFrom-Json).sourceRevision
+        if ($previousRevision -ne $makeHumanRevision -and (Test-Path -LiteralPath $faceTargetsRoot)) {
+            Remove-Item -LiteralPath $faceTargetsRoot -Recurse -Force
+        }
+    } catch {
+        if (Test-Path -LiteralPath $faceTargetsRoot) {
+            Remove-Item -LiteralPath $faceTargetsRoot -Recurse -Force
+        }
+    }
+}
+New-Item -ItemType Directory -Force -Path $faceTargetsRoot | Out-Null
+$treeUrl = "https://api.github.com/repos/makehumancommunity/makehuman/git/trees/$($makeHumanRevision)?recursive=1"
+Write-Host "Discovering official MakeHuman face morph targets at $makeHumanRevision..."
+$apiHeaders = @{
+    "User-Agent" = "MakeSkinStudio-Asset-Installer"
+    "Accept" = "application/vnd.github+json"
+}
+if (-not [string]::IsNullOrWhiteSpace($env:GITHUB_TOKEN)) {
+    $apiHeaders["Authorization"] = "Bearer $($env:GITHUB_TOKEN)"
+}
+$upstreamTree = Invoke-RestMethod -Uri $treeUrl -Headers $apiHeaders
+$categoryPattern = ($faceTargetCategories | ForEach-Object { [regex]::Escape($_) }) -join "|"
+$targetPrefix = "makehuman/data/targets/"
+$faceTargetFiles = @($upstreamTree.tree | Where-Object {
+    $_.type -eq "blob" -and
+    $_.path -match ("^" + [regex]::Escape($targetPrefix) + "(" + $categoryPattern + ")/.+\.target$")
+} | Sort-Object path)
+if ($faceTargetFiles.Count -lt 1) {
+    throw "No official face TARGET assets were discovered at pinned MakeHuman revision $makeHumanRevision."
+}
+$downloadedFaceTargets = 0
+foreach ($target in $faceTargetFiles) {
+    $relative = $target.path.Substring($targetPrefix.Length)
+    $destination = Join-Path $faceTargetsRoot ($relative.Replace("/", [IO.Path]::DirectorySeparatorChar))
+    $destinationDirectory = Split-Path -Parent $destination
+    New-Item -ItemType Directory -Force -Path $destinationDirectory | Out-Null
+    if (Test-Path -LiteralPath $destination) {
+        if ((Get-Item -LiteralPath $destination).Length -eq [int64]$target.size) {
+            continue
+        }
+        Remove-Item -LiteralPath $destination -Force
+    }
+    $rawUrl = "https://raw.githubusercontent.com/makehumancommunity/makehuman/$makeHumanRevision/$($target.path)"
+    Invoke-WebRequest -Uri $rawUrl -OutFile $destination
+    if (!(Test-Path -LiteralPath $destination) -or
+        (Get-Item -LiteralPath $destination).Length -ne [int64]$target.size) {
+        throw "Downloaded TARGET file size does not match the pinned Git tree: $($target.path)"
+    }
+    $downloadedFaceTargets++
+}
+$installedFaceTargets = @(Get-ChildItem -LiteralPath $faceTargetsRoot -File -Filter "*.target" -Recurse)
+if ($installedFaceTargets.Count -lt $faceTargetFiles.Count) {
+    throw "Face TARGET installation incomplete: expected at least $($faceTargetFiles.Count), found $($installedFaceTargets.Count)."
+}
+$faceTargetManifest = [pscustomobject]@{
+    manifestVersion = 1
+    provider = "MakeHuman Community"
+    sourceRepository = "https://github.com/makehumancommunity/makehuman"
+    sourceRevision = $makeHumanRevision
+    sourcePath = "makehuman/data/targets"
+    installedPath = "targets"
+    license = "CC0-1.0"
+    licenseSource = "LICENSE.ASSETS.md"
+    categoryCounts = @{}
+    targetCount = $installedFaceTargets.Count
+}
+foreach ($category in $faceTargetCategories) {
+    $faceTargetManifest.categoryCounts[$category] = @(
+        Get-ChildItem -LiteralPath (Join-Path $faceTargetsRoot $category) -File -Filter "*.target" -Recurse -ErrorAction SilentlyContinue
+    ).Count
+}
+$faceTargetManifest | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $InstallRoot "face-target-manifest.json") -Encoding UTF8
+Write-Host ("Installed official CC0 face TARGET assets: {0} total ({1} downloaded this run)." -f $installedFaceTargets.Count, $downloadedFaceTargets)
+
 $manifest = [pscustomobject]@{
     manifestVersion=1; generatedUtc=[DateTime]::UtcNow.ToString("o")
     provider="MakeHuman Community"; assetLicense="CC0-1.0"
     licenseFile="CC0-LICENSE.txt"; packs=$packResults
+    faceTargets=[pscustomobject]@{
+        sourceRepository="https://github.com/makehumancommunity/makehuman"
+        sourceRevision=$makeHumanRevision
+        license="CC0-1.0"
+        manifestFile="face-target-manifest.json"
+        targetCount=$installedFaceTargets.Count
+    }
 }
 $manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $InstallRoot "download-manifest.json") -Encoding UTF8
 
