@@ -61,3 +61,6 @@ The pinned MakeHuman Community revision `a8bc2d54ff0ac92e78ff71431b1023eda42bf48
 - All mappings remain candidates until each target pair is loaded against the official hm08 base mesh and visually calibrated. A matching vertex count alone does not prove identical vertex ordering.
 
 The first offline auto-fit release continues to use manual photo landmark placement. It calculates normalized measurements from calibrated front/side references, then proposes slider values for user review. It must not silently apply proposals or overwrite manual edits.
+
+
+At the pinned upstream revision, the selected body subset contains 202 official TARGET files: armslegs 140, bodyshapes 22, buttocks 2, stomach 8, torso 18, and generic breast controls 12. This is a resource inventory count, not a claim that all 202 files are exposed as sliders. The measurement mapping catalog initially references a smaller, explicitly listed subset.
