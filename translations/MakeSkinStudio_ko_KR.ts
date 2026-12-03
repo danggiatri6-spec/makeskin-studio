@@ -171,6 +171,30 @@
    <source>Layers (check to show/hide)</source>
    <translation>레이어（체크하여 표시/숨김）</translation>
   </message>
+  <message>
+   <source>MakeHuman Assets Not Installed</source>
+   <translation>MakeHuman 에셋이 설치되지 않았습니다</translation>
+  </message>
+  <message>
+   <source>Open UV Base Texture</source>
+   <translation>UV 기본 텍스처 열기</translation>
+  </message>
+  <message>
+   <source>Add Photo Layer</source>
+   <translation>사진 레이어 추가</translation>
+  </message>
+  <message>
+   <source>Load MakeHuman Skin Texture</source>
+   <translation>MakeHuman 스킨 텍스처 불러오기</translation>
+  </message>
+  <message>
+   <source>Ready — load a UV base texture.</source>
+   <translation>준비 완료 — UV 기본 텍스처를 불러오세요.</translation>
+  </message>
+  <message>
+   <source>Fusion settings changed; production fusion is not connected yet.</source>
+   <translation>블렌딩 설정이 변경되었습니다. 실제 블렌딩 기능은 아직 연결되지 않았습니다.</translation>
+  </message>
  </context>
  <context>
   <name>FusionPanel</name>
