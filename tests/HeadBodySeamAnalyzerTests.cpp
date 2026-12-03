@@ -12,7 +12,7 @@ int main() {
     assert(HeadBodySeamAnalyzer::analyze(obj,"body",SeamAxis::Y,0.0,1e-6,d,&error));
     assert(d.sourceFaceCount==4);
     assert(d.segmentCount==4);
-    assert(d.isSingleClosedLoop);
+    assert(d.isSingleClosedLoop);\n    assert(d.seamLoop.size()==4);
     assert(d.connectedComponentCount==1);
     assert(!HeadBodySeamAnalyzer::analyze(obj,"body",SeamAxis::Y,0.0,0.0,d,&error));
     assert(!HeadBodySeamAnalyzer::analyze(obj,"missing",SeamAxis::Y,0.0,1e-6,d,&error));
