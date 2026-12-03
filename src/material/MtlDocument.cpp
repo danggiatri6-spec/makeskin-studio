@@ -112,7 +112,7 @@ bool MtlDocument::loadFromFile(const std::string& path, std::string* error)
     return parse(buffer.str(), error);
 }
 
-const MtlMaterial* MtlDocument::material(const std::string& name) const noexcept
+const MtlMaterial* MtlDocument::material(const std::string& name) const
 {
     const auto wanted = normalizeKey(name);
     const auto found = std::find_if(m_materials.begin(), m_materials.end(),
