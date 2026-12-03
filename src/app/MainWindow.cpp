@@ -82,10 +82,19 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             m_textureTarget->addItem(tr("Head"), "head");
             m_textureTarget->addItem(tr("Body"), "body");
         }
+        QSettings().setValue("textureLayout/mode", index);
         switchTextureTarget();
     });
     connect(m_textureTarget, qOverload<int>(&QComboBox::currentIndexChanged),
-            this, [this](int) { switchTextureTarget(); });
+            this, [this](int) {
+        QSettings().setValue("textureLayout/target", m_textureTarget->currentData().toString());
+        switchTextureTarget();
+    });
+    m_textureLayoutMode->setCurrentIndex(QSettings().value("textureLayout/mode", 0).toInt());
+    const QString savedTarget = QSettings().value("textureLayout/target", "atlas").toString();
+    const int savedTargetIndex = m_textureTarget->findData(savedTarget);
+    if (savedTargetIndex >= 0) m_textureTarget->setCurrentIndex(savedTargetIndex);
+    switchTextureTarget();
     auto *layerPanel = new QWidget(uvPane);
     auto *layerPanelLayout = new QVBoxLayout(layerPanel);
     layerPanelLayout->setContentsMargins(4, 4, 4, 4);
@@ -96,10 +105,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     layerPanelLayout->addWidget(m_layerList);
     auto *uvGuideControls = new QHBoxLayout();
     auto *uvGuideVisible = new QCheckBox(tr("UV Guide Layer"), layerPanel);
+    m_uvGuideVisibleCheck = uvGuideVisible;
     auto *loadUvGuide = new QPushButton(tr("Load Transparent UV PNG..."), layerPanel);
     auto *generateUvGuide = new QPushButton(tr("Generate UV from OBJ..."), layerPanel);
     uvGuideVisible->setChecked(QSettings().value("uvGuide/visible", true).toBool());
-    m_uvEditor->setUvGuideVisible(uvGuideVisible->isChecked());
+    m_atlasEditor->setUvGuideVisible(uvGuideVisible->isChecked());
+    m_headEditor->setUvGuideVisible(uvGuideVisible->isChecked());
+    m_bodyEditor->setUvGuideVisible(uvGuideVisible->isChecked());
     uvGuideControls->addWidget(uvGuideVisible);
     uvGuideControls->addWidget(loadUvGuide);
     uvGuideControls->addWidget(generateUvGuide);
@@ -1075,6 +1087,11 @@ void MainWindow::switchTextureTarget()
         m_uvEditor = m_atlasEditor;
         m_uvEditorStack->setCurrentWidget(m_atlasEditor);
     }
+    if (m_uvGuideVisibleCheck) {
+        const QSignalBlocker guideBlocker(m_uvGuideVisibleCheck);
+        m_uvGuideVisibleCheck->setChecked(m_uvEditor->uvGuideVisible());
+    }
+    QSettings().setValue("textureLayout/target", target);
     refreshLayerList();
     updateLayerControls(m_uvEditor->hasSelectedPhotoLayer(),
                         m_uvEditor->selectedLayerScalePercent(),
