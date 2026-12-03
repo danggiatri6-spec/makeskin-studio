@@ -124,3 +124,12 @@ Code licenses and asset licenses are reviewed separately. See `docs/research/MPF
 5. Keep mesh and UV profiles configurable.
 
 See `docs/` for architecture, UV requirements, fusion design, material requirements and milestones.
+
+
+### OBJ / MTL material preview
+
+- OBJ `mtllib` single-library references are followed during mesh loading.
+- MTL `newmtl` blocks and diffuse `map_Kd` references are parsed; common map options and quoted paths are supported.
+- Relative diffuse texture paths resolve from the MTL file's directory and load into matching OBJ `usemtl` material groups.
+- Explicit Head/Body editor composites override imported material diffuse textures.
+- Automatic semantic Head/Body identification, multiple MTL libraries, and rendering of normal/bump/specular/AO maps are not yet implemented.
