@@ -1215,10 +1215,10 @@ void MainWindow::generateSeamCandidateProfile()
     const bool overlayShown = m_preview3D->setSeamCandidateOverlay(objPath, overlayPoints, &overlayError);
     if (overlayShown) {
         QMessageBox::information(this, tr("Candidate Profile Saved"),
-                                 summary + tr("\\n\\nThe unapproved contour is now drawn in red on the matching 3D preview."));
+                                 summary + tr("\n\nThe unapproved contour is now drawn in red on the matching 3D preview."));
     } else {
         QMessageBox::information(this, tr("Candidate Profile Saved"),
-                                 summary + tr("\\n\\n3D overlay not shown: %1").arg(overlayError));
+                                 summary + tr("\n\n3D overlay not shown: %1").arg(overlayError));
     }
     statusBar()->showMessage(tr("Unapproved seam Candidate saved: %1").arg(savePath), 8000);
 }
