@@ -294,9 +294,9 @@ void AssetLibraryDock::scanAssets()
             item->setToolTip(0, tr("Source: %1\nRelative path: %2\nFormat: %3\nAsset ID: %4\nLicense: %5\nCompatibility: %6")
                                   .arg(provider, relative, suffix.toUpper(), stableId,
                                        record.licenseId, record.compatibilityStatus) +
-                                  (record.formatParseStatus == "error"
-                                       ? QString("\nParser error: %1").arg(record.parserDiagnostics.join("; "))
-                                       : QString()));
+                                  QString("\nParser: %1").arg(record.formatParseStatus) +
+                                  (record.parserDiagnostics.isEmpty() ? QString() :
+                                       QString("\nDiagnostics: %1").arg(record.parserDiagnostics.join("; "))));
             ++counts[category];
             ++listed;
         }
