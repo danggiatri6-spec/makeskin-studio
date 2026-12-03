@@ -14,6 +14,8 @@ struct ComposeSettings {
     // Boundary-only perceptual color adaptation; 0 disables it.
     double colorMatchStrength = 0.65;
     double colorMatchBandFraction = 0.18;
+    // Correct small camera roll in the selected frontal photo crop.
+    double rotationDegrees = 0.0;
     // Preserve source aspect ratio by fitting it inside the destination rectangle.
     bool preserveAspectRatio = true;
 };
