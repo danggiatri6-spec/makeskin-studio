@@ -1,7 +1,7 @@
 #pragma once
 
 #include <QDockWidget>
-#include <QString>
+#include <QStringList>
 
 class QLabel;
 class QLineEdit;
@@ -12,7 +12,7 @@ class AssetLibraryDock final : public QDockWidget
 {
     Q_OBJECT
 public:
-    explicit AssetLibraryDock(const QString &assetRoot, QWidget *parent = nullptr);
+    explicit AssetLibraryDock(const QStringList &assetRoots, QWidget *parent = nullptr);
 
 signals:
     void assetActivated(const QString &path, const QString &kind);
@@ -20,8 +20,10 @@ signals:
 private:
     void scanAssets();
     void filterItems(const QString &query);
+    void addResourceFolder();
 
-    QString m_assetRoot;
+    QStringList m_assetRoots;
+    QStringList m_userRoots;
     QTreeWidget *m_tree = nullptr;
     QLineEdit *m_search = nullptr;
     QLabel *m_status = nullptr;

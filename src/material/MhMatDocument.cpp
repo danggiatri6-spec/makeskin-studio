@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -9,7 +10,6 @@
 
 namespace makeskin {
 namespace {
-
 std::string trim(const std::string& input)
 {
     const auto first = std::find_if_not(input.begin(), input.end(),
@@ -19,15 +19,36 @@ std::string trim(const std::string& input)
         [](unsigned char c) { return std::isspace(c) != 0; }).base();
     return std::string(first, last);
 }
-
 bool startsComment(const std::string& line)
 {
     const auto s = trim(line);
     return !s.empty() && (s[0] == '#' ||
         (s.size() > 1 && s[0] == '/' && s[1] == '/'));
 }
-
-} // namespace
+bool parseFloat(const std::string& text, float* out)
+{
+    if (!out) return false;
+    try {
+        std::size_t used = 0;
+        const float value = std::stof(text, &used);
+        if (used != text.size() || !std::isfinite(value)) return false;
+        *out = value;
+        return true;
+    } catch (...) { return false; }
+}
+std::string lower(std::string value)
+{
+    std::transform(value.begin(), value.end(), value.begin(),
+        [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return value;
+}
+bool isTextureKey(const std::string& key)
+{
+    const auto k = MhMatDocument::normalizeKey(key);
+    return k.find("texture") != std::string::npos ||
+           k.find("map") != std::string::npos && k.find("map") == 0;
+}
+}
 
 std::string MhMatDocument::normalizeKey(const std::string& key)
 {
@@ -43,15 +64,12 @@ bool MhMatDocument::parse(const std::string& text, std::string* error)
     std::istringstream stream(text);
     std::string line;
     std::size_t lineNumber = 0;
-
     while (std::getline(stream, line)) {
         ++lineNumber;
         if (!line.empty() && line.back() == '\r') line.pop_back();
-
         MhMatEntry entry;
         entry.originalLine = line;
         const std::string cleaned = trim(line);
-
         if (cleaned.empty()) {
             entry.isBlank = true;
             m_entries.push_back(std::move(entry));
@@ -62,7 +80,6 @@ bool MhMatDocument::parse(const std::string& text, std::string* error)
             m_entries.push_back(std::move(entry));
             continue;
         }
-
         const auto split = cleaned.find_first_of(" \t");
         if (split == std::string::npos) {
             if (error) *error = "Line " + std::to_string(lineNumber) +
@@ -70,7 +87,6 @@ bool MhMatDocument::parse(const std::string& text, std::string* error)
             m_entries.clear();
             return false;
         }
-
         entry.key = cleaned.substr(0, split);
         entry.value = trim(cleaned.substr(split + 1));
         if (entry.value.empty()) {
@@ -81,7 +97,6 @@ bool MhMatDocument::parse(const std::string& text, std::string* error)
         }
         m_entries.push_back(std::move(entry));
     }
-
     if (error) error->clear();
     return true;
 }
@@ -170,6 +185,58 @@ void MhMatDocument::remove(const std::string& key)
         }), m_entries.end());
 }
 
+bool MhMatDocument::color3(const std::string& key, std::array<float, 3>* out) const
+{
+    if (!out) return false;
+    std::istringstream row(value(key));
+    std::array<float, 3> parsed{};
+    std::string extra;
+    if (!(row >> parsed[0] >> parsed[1] >> parsed[2]) || (row >> extra)) return false;
+    if (!std::isfinite(parsed[0]) || !std::isfinite(parsed[1]) || !std::isfinite(parsed[2]))
+        return false;
+    *out = parsed;
+    return true;
+}
+
+bool MhMatDocument::scalar(const std::string& key, float* out) const
+{
+    return parseFloat(value(key), out);
+}
+
+bool MhMatDocument::boolean(const std::string& key, bool* out) const
+{
+    if (!out) return false;
+    const auto v = normalizeKey(value(key));
+    if (v == "true" || v == "t" || v == "1") { *out = true; return true; }
+    if (v == "false" || v == "f" || v == "0") { *out = false; return true; }
+    return false;
+}
+
+std::vector<MhMatTextureReference> MhMatDocument::textureReferences(
+    const std::string& materialFile) const
+{
+    std::vector<MhMatTextureReference> result;
+    for (const auto& entry : m_entries) {
+        if (entry.isComment || entry.isBlank) continue;
+        if (normalizeKey(entry.key) == "shaderparam") {
+            std::istringstream shader(entry.value);
+            std::string parameter;
+            shader >> parameter;
+            std::string texturePath;
+            std::getline(shader, texturePath);
+            texturePath = trim(texturePath);
+            if (lower(parameter).find("texture") != std::string::npos && !texturePath.empty())
+                result.push_back({entry.key + " " + parameter, texturePath,
+                                  resolveTexturePath(materialFile, texturePath)});
+            continue;
+        }
+        if (!isTextureKey(entry.key)) continue;
+        result.push_back({entry.key, entry.value,
+                          resolveTexturePath(materialFile, entry.value)});
+    }
+    return result;
+}
+
 std::string MhMatDocument::resolveTexturePath(const std::string& materialFile,
                                                const std::string& texturePath)
 {
@@ -179,5 +246,4 @@ std::string MhMatDocument::resolveTexturePath(const std::string& materialFile,
     return (std::filesystem::path(materialFile).parent_path() / texture)
         .lexically_normal().generic_string();
 }
-
 } // namespace makeskin

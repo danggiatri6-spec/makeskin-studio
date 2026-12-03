@@ -156,3 +156,20 @@ The 3D preview keeps an undeformed vertex buffer and applies the selected target
 
 **Scope note:** the first resource browser is an index and launch surface, not a claim that every MakeHuman asset type is already editable. Proxy/clothing definitions and non-skin texture maps are listed but not applied automatically. Morph targets remain topology/order-sensitive; the application cannot infer compatibility from a filename alone.
 
+
+
+## Milestone 2B — Multi-source resource integration foundation
+
+- [ ] Replace the MakeHuman-only resource root with a provider-aware registry supporting bundled and user-added roots
+- [ ] Add canonical asset records: provider/source, native format, asset type, license evidence, dependencies, topology, UV, skeleton and material-channel metadata
+- [ ] Add compatibility states: unknown, candidate, compatible, verified and incompatible
+- [ ] Add provider adapters for MakeHuman and MPFB2-compatible MHMAT/TARGET/MHCLO formats
+- [ ] Add independent discovery adapters for MakeHuman 2 and MB-Lab; do not assume shared topology or UV
+- [ ] Add generic OBJ/MTL and glTF/GLB import metadata
+- [ ] Add filters for provider, format, asset type, license and compatibility
+- [ ] Persist user resource roots outside the installation directory
+- [ ] Add resource-combination validation and provenance-preserving project manifest
+- [ ] Keep unknown-license resources local-only and exclude them from portable bundles
+- [ ] Add automated tests and verify Windows CI
+
+The registry schema and architecture decision are documented in `docs/RESOURCE_INTEGRATION_SYSTEM.md`. The initial feature branch starts with this specification; implementation and CI verification remain pending.

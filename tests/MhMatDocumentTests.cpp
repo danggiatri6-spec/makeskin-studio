@@ -1,54 +1,29 @@
 #include "material/MhMatDocument.h"
-
 #include <cstdlib>
 #include <iostream>
-#include <string>
-
-namespace {
-void require(bool condition, const char* message)
-{
-    if (!condition) {
-        std::cerr << "FAIL: " << message << '\n';
-        std::exit(1);
-    }
-}
-}
-
-int main()
-{
-    makeskin::MhMatDocument document;
-    std::string error;
-    const std::string source =
-        "# material test\n"
-        "\n"
-        "name Test Skin\n"
-        "diffuseColor 0.8 0.6 0.5\n"
-        "normalTexture textures/skin_normal.png\n"
-        "futureVendorField keep this entire value\n"
-        "// trailing comment";
-
-    require(document.parse(source, &error), "valid MHMAT parses");
-    require(document.value("NAME") == "Test Skin", "keys are case-insensitive");
-    require(document.value("diffuseColor") == "0.8 0.6 0.5", "multi-token values preserved");
-    require(document.value("futureVendorField") == "keep this entire value",
-            "unknown keys and values preserved");
-    require(document.serialize() == source, "comments, blank lines and ordering round-trip");
-
-    document.setValue("diffuseColor", "0.9 0.7 0.6");
-    require(document.value("DIFFUSECOLOR") == "0.9 0.7 0.6", "setValue updates last occurrence");
-    document.setValue("roughness", "0.65");
-    require(document.value("roughness") == "0.65", "setValue adds new key");
-    document.remove("normalTexture");
-    require(document.values("normaltexture").empty(), "remove deletes matching key");
-
-    require(makeskin::MhMatDocument::resolveTexturePath(
-                "materials/skin.mhmat", "textures/skin.png") ==
-            "materials/textures/skin.png",
-            "resolves relative texture path");
-
-    require(!document.parse("missingValue\n", &error), "malformed line rejected");
-    require(!error.empty(), "parse error explains malformed line");
-
-    std::cout << "All MhMatDocument tests passed.\n";
-    return 0;
+#include <array>
+#include <cmath>
+namespace { void require(bool c,const char*m){if(!c){std::cerr<<"FAIL: "<<m<<'\n';std::exit(1);}} }
+int main(){
+ makeskin::MhMatDocument d; std::string error;
+ const std::string source="# material test\n\nname Test Skin\ndiffuseColor 0.8 0.6 0.5\nspecularColor 0.1 0.2 0.3\nroughness 0.65\ntransparent false\ndiffuseTexture textures/skin.png\nnormalmapTexture maps/normal.png\nshaderParam litsphereTexture shaders/lit.png\ntag skin\ntag female\nfutureVendorField keep this entire value\n// trailing comment";
+ require(d.parse(source,&error),"valid MHMAT parses");
+ require(d.name()=="Test Skin","name metadata");
+ require(d.value("NAME")=="Test Skin","case insensitive keys");
+ require(d.value("futureVendorField")=="keep this entire value","unknown key preserved");
+ require(d.serialize()==source,"comments and order round trip");
+ std::array<float,3> color{}; require(d.color3("diffuseColor",&color),"typed RGB parses");
+ require(std::abs(color[2]-0.5f)<0.0001f,"RGB channel");
+ float rough=0; require(d.scalar("roughness",&rough)&&std::abs(rough-.65f)<.0001f,"typed scalar");
+ bool transparent=true; require(d.boolean("transparent",&transparent)&&!transparent,"typed boolean");
+ require(d.tags().size()==2,"repeatable tags");
+ const auto maps=d.textureReferences("materials/skin.mhmat");
+ require(maps.size()==3,"texture channels enumerated including shader texture");
+ require(maps[0].resolvedPath=="materials/textures/skin.png","relative texture resolved");
+ require(maps[1].key=="normalmapTexture","normal map key retained");
+ require(maps[2].key=="shaderParam litsphereTexture"&&maps[2].authoredPath=="shaders/lit.png","shader texture reference parsed");
+ d.setValue("roughness","0.4"); require(d.value("roughness")=="0.4","set updates last occurrence");
+ d.remove("normalmapTexture"); require(d.values("normalmapTexture").empty(),"remove works");
+ require(!d.parse("missingValue\n",&error)&&!error.empty(),"malformed line rejected");
+ std::cout<<"MHMAT tests passed\n"; return 0;
 }

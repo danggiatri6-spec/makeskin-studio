@@ -9,9 +9,12 @@ set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
 find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets OpenGL OpenGLWidgets LinguistTools)
+find_package(ZLIB REQUIRED)
 
 qt_add_executable(MakeSkinStudio
     src/main.cpp
+    src/assets/AssetRecord.cpp
+    src/assets/AssetRecord.h
     src/app/MainWindow.cpp
     src/app/MainWindow.h
     src/ui/UVEditor.cpp
@@ -36,7 +39,7 @@ qt_add_executable(MakeSkinStudio
     src/material/MorphTargetBlend.h
 )
 
-target_link_libraries(MakeSkinStudio PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets)
+target_link_libraries(MakeSkinStudio PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets ZLIB::ZLIB)
 target_include_directories(MakeSkinStudio PRIVATE src)
 
 if(WIN32)
@@ -45,6 +48,15 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(AssetRecordTests
+        tests/AssetRecordTests.cpp
+        src/assets/AssetRecord.cpp
+        src/assets/AssetRecord.h
+    )
+    target_include_directories(AssetRecordTests PRIVATE src)
+    target_link_libraries(AssetRecordTests PRIVATE Qt6::Widgets)
+    add_test(NAME AssetRecordTests COMMAND AssetRecordTests)
+
     add_executable(MhMatDocumentTests
         tests/MhMatDocumentTests.cpp
         src/material/MhMatDocument.cpp
@@ -67,9 +79,20 @@ if(BUILD_TESTING)
         src/material/MorphTargetDocument.h
     )
     target_include_directories(MorphTargetDocumentTests PRIVATE src)
-    target_link_libraries(MorphTargetDocumentTests PRIVATE Qt6::Widgets)
+    target_link_libraries(MorphTargetDocumentTests PRIVATE Qt6::Widgets ZLIB::ZLIB)
     add_test(NAME MorphTargetDocumentTests COMMAND MorphTargetDocumentTests)
     set_tests_properties(MorphTargetDocumentTests PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
+    add_executable(AssetFormatIntegrationTests
+        tests/AssetFormatIntegrationTests.cpp
+        src/material/MhMatDocument.cpp
+        src/material/MhProxyDocument.cpp
+        src/material/MorphTargetDocument.cpp
+    )
+    target_include_directories(AssetFormatIntegrationTests PRIVATE src)
+    target_link_libraries(AssetFormatIntegrationTests PRIVATE Qt6::Widgets ZLIB::ZLIB)
+    add_test(NAME AssetFormatIntegrationTests COMMAND AssetFormatIntegrationTests)
+    set_tests_properties(AssetFormatIntegrationTests PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 
     add_executable(MorphTargetBlendTests
         tests/MorphTargetBlendTests.cpp

@@ -168,11 +168,20 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     layout->addWidget(m_fusionPanel);
     setCentralWidget(central);
 
-    QString assetRoot = QDir(QCoreApplication::applicationDirPath())
-                            .filePath("assets/makehuman");
-    if (!QDir(assetRoot).exists())
-        assetRoot = QDir::current().filePath("assets/makehuman");
-    auto *assetLibrary = new AssetLibraryDock(assetRoot, this);
+    QString assetBase = QDir(QCoreApplication::applicationDirPath()).filePath("assets");
+    if (!QDir(assetBase).exists())
+        assetBase = QDir::current().filePath("assets");
+    const QStringList providers = {
+        "makehuman", "makehuman2", "mpfb2", "mb-lab", "makeskin", "maketarget"
+    };
+    QStringList assetRoots;
+    for (const QString &provider : providers) {
+        const QString root = QDir(assetBase).filePath(provider);
+        if (QDir(root).exists()) assetRoots.append(root);
+    }
+    if (assetRoots.isEmpty())
+        assetRoots.append(QDir(assetBase).filePath("makehuman"));
+    auto *assetLibrary = new AssetLibraryDock(assetRoots, this);
     addDockWidget(Qt::RightDockWidgetArea, assetLibrary);
     connect(assetLibrary, &AssetLibraryDock::assetActivated,
             this, &MainWindow::activateLibraryAsset);

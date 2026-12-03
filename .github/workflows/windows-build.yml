@@ -65,8 +65,15 @@ jobs:
 
           Write-Host "Validated MakeHuman resources: files=$($files.Count), OBJ=$objCount, MHMAT=$mhmatCount, images=$imageCount"
 
+      - name: Install zlib
+        shell: pwsh
+        run: |
+          vcpkg install zlib:x64-windows-static
+          if ($LASTEXITCODE -ne 0) { throw "vcpkg zlib installation failed" }
+
       - name: Configure
-        run: cmake -S . -B build -A x64 -DBUILD_TESTING=ON
+        shell: pwsh
+        run: cmake -S . -B build -A x64 -DBUILD_TESTING=ON -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows-static
 
       - name: Build
         run: cmake --build build --config Release --parallel
