@@ -8,7 +8,7 @@ The build-time asset staging script downloads this official MakeHuman Community 
 - it contains exactly 19,158 source position vertices;
 - its SHA-256 is recorded in `download-manifest.json`.
 
-The application loads this full base mesh automatically when the main window opens. It is a complete head-and-body reference mesh, not one of the headless clothing/body proxy component meshes. Keep the UI status message explicit if the file is missing or fails to load. Do not silently substitute an arbitrary proxy OBJ as the default avatar.
+The application loads this full base mesh automatically when the main window opens. The hm08 OBJ also contains helper geometry groups (hair, skirt, tights, eyes, eyelashes, teeth, tongue, and genital helpers) in the same file. The 3D preview filters by the OBJ `g` group: show the `body` group, keep teeth and tongue as standard components, and hide optional helpers unless enabled in the startup profile. This prevents hair, skirt/tights, and genital helpers from appearing in the default avatar. Keep the UI status message explicit if the file is missing or fails to load. Do not silently substitute an arbitrary proxy OBJ as the default avatar.
 
 This reference mesh is used for the initial 3D preview. Proxy fitting, rig deformation and complete compatibility certification remain separate capabilities and must not be implied by simply loading the OBJ.
 
@@ -74,15 +74,18 @@ The bundled sex-shape targets currently use MakeHuman's official `caucasian-fema
 - If a required model, target, or skin asset is absent, show an explicit error instead of displaying an empty or mismatched avatar.
 
 
-## Startup avatar component policy (2026-12-03)
+## Startup avatar component policy (2026-12-03, revised)
 
-The startup profile dialog separates mandatory anatomy from optional add-ons:
+The startup profile separates standard mouth components from optional appearance/anatomy helpers:
 
-- **Standard / mandatory:** teeth, tongue, and genital anatomy. These are checked and locked in the startup profile; they are part of the base-avatar specification and are not presented as optional accessories.
-- **Optional:** eyes, hair, eyebrows, eyelashes, clothing, and accessories. The user's selections are persisted under `avatar/components/*` in QSettings.
-- Gender selection remains the first required profile dimension. The selected gender loads the shared hm08 base mesh, its matching gender macrodetails target, and the matching one-piece skin.
+- **Standard:** teeth and tongue remain enabled as the existing base-avatar defaults.
+- **Optional:** eyes, hair, eyebrows, eyelashes, clothing (including skirt and tights), accessories, and **all genital anatomy**. Genital components are never mandatory and default to off.
+- The first launch after this policy revision ignores legacy saved optional selections and starts with optional helpers disabled. The new profile version is then saved; later user selections persist normally.
+- The same profile is applied before loading the shared hm08 OBJ so the renderer filters its built-in helper groups correctly.
 
-**Implementation boundary:** the current Preview3D accepts one OBJ mesh at a time. MakeHuman teeth, tongue, and genital assets are commonly separate proxy/component assets, and the current proxy activation path replaces the preview mesh rather than assembling multiple fitted components. Therefore this startup change records the mandatory/optional profile policy and optional preferences, but does **not** claim that separate anatomical meshes are already fitted or rendered. A subsequent component-assembly milestone must resolve proxy transforms, basemesh compatibility, material slots, and multi-mesh preview before those separate assets can be shown together with the body. The mandatory components must not be silently omitted from a final exported avatar.
+**hm08 preview behavior:** the official OBJ declares groups such as `body`, `helper-hair`, `helper-skirt`, `helper-tights`, `helper-genital`, `helper-upper-teeth`, `helper-lower-teeth`, and `helper-tongue`. Preview3D reads these group declarations and includes only the body and enabled helper families. Unknown helper/joint groups are hidden by default. Non-hm08 OBJ imports retain their normal all-groups-visible behavior.
+
+**Implementation boundary:** separate MakeHuman proxy assets still require proxy fitting, material binding, and multi-part rendering. Profile toggles for external proxy-only accessories are stored, but this milestone only shows/hides helper geometry already embedded in the hm08 OBJ. It does not claim that independent clothing/genital proxy meshes are assembled or fitted yet.
 
 
 ## Anatomy asset discovery milestone (2026-12-03)
@@ -90,8 +93,8 @@ The startup profile dialog separates mandatory anatomy from optional add-ons:
 The asset staging/catalog path now indexes both MakeHuman `.proxy` and legacy `.mhclo` definitions. Previously the generated proxy catalog only enumerated `.proxy`, which could omit legacy component definitions.
 
 The resource library now gives filename/path-matched component definitions dedicated categories:
-- Standard anatomy: teeth, tongue, and genital components.
-- Optional: eyes, hair, eyebrows, and eyelashes.
+- Standard anatomy: teeth and tongue components. All genital components are optional.
+- Optional: eyes, hair, eyebrows, eyelashes, and all genital components.
 - Clothing remains a separate optional category.
 
 This is a discovery/classification improvement, not a claim of automatic assembly. Category assignment is a heuristic based on asset path/name, and each definition still requires parsing and verification of its referenced OBJ, material, basemesh, and fitting data. The current Preview3D remains a single-mesh renderer; it cannot yet render the body plus several fitted proxy meshes as one assembled avatar.
@@ -104,7 +107,7 @@ This is a discovery/classification improvement, not a claim of automatic assembl
 5. Add a multi-part preview renderer that shares one avatar transform/scale and supports per-part materials.
 6. Require the standard anatomy component set before marking an avatar complete or allowing final avatar export.
 
-The startup dialog's locked standard-component checkboxes express the product requirement. Until steps 1–5 are implemented and validated, they must not be interpreted as proof that those parts are already present in the rendered mesh.
+The startup dialog's locked teeth/tongue checkboxes express the product requirement. Genital anatomy is always optional and is unchecked by default. Until steps 1–5 are implemented and validated, they must not be interpreted as proof that those parts are already present in the rendered mesh.
 
 
 ## MakeHuman proxy fitting core (2026-12-03)
@@ -164,3 +167,15 @@ This synchronization does not add proxy assembly or make unsupported asset types
 7. Uncheck a non-active catalog entry; confirm the visible avatar/skin does not change.
 8. Load a one-piece skin while Head + Body mode is active; confirm the editor switches to Single Atlas before applying that texture.
 9. Rescan the library while a non-default skin and model are active; confirm both active checks remain accurate.
+
+
+## Clean hm08 default preview and optional helper visibility (2026-12-03)
+
+The hm08 base OBJ is not a body-only file: it contains multiple OBJ groups. The 3D renderer filters the full hm08 mesh by its declared `g` groups rather than drawing every helper group as part of the body. The default preview displays the body plus standard teeth/tongue; hair, skirt/tights, eyes, eyelashes, and genital helpers are opt-in. Unknown helper and joint groups are hidden. Other non-hm08 OBJ imports are unchanged.
+
+Acceptance checks:
+1. On a fresh profile, launch either gender and confirm the default preview has no hair, skirt/tights, or genital helpers.
+2. Confirm teeth and tongue remain visible as standard components.
+3. Enable Hair, Clothing, or Genital anatomy in the startup profile and confirm only the corresponding hm08 helper groups appear.
+4. Confirm all genital options are unchecked by default and can be enabled independently of gender selection.
+5. Confirm imported non-hm08 OBJ files still display all their declared groups.
