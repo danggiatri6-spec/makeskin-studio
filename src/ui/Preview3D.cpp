@@ -533,7 +533,7 @@ void Preview3D::uploadMaterialTextures()
 {
     if (!m_glReady) return;
     for (auto it = m_materialTextures.begin(); it != m_materialTextures.end(); ++it) {
-        if (it.value()) glDeleteTextures(1, &it.value());
+        if (it.value()) { GLuint texture = it.value(); glDeleteTextures(1, &texture); }
     }
     m_materialTextures.clear();
 
