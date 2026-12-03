@@ -638,6 +638,8 @@ void MainWindow::activateLibraryAsset(const QString &path, const QString &kind)
             QMessageBox::warning(this, tr("Cannot load 3D mesh"), error);
             return;
         }
+        refreshMaterialSlotSelectors();
+        updatePreviewMaterialTextures();
         m_morphWeight->setEnabled(false);
         m_chestWeight->setEnabled(false);
         m_backWeight->setEnabled(false);
