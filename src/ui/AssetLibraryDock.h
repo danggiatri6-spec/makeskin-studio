@@ -14,6 +14,10 @@ class AssetLibraryDock final : public QDockWidget
 public:
     explicit AssetLibraryDock(const QString &assetRoot, QWidget *parent = nullptr);
 
+public slots:
+    // Synchronize the visible checkbox with a resource that is actually active.
+    void setAssetActive(const QString &path, const QString &kind, bool active);
+
 signals:
     void assetActivated(const QString &path, const QString &kind);
     void assetToggled(const QString &path, const QString &kind, bool active);
