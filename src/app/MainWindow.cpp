@@ -9,6 +9,7 @@
 #include "ui/SkinAssetBrowserDialog.h"
 #include "ui/UVEditor.h"
 #include "uv/UVGuideGenerator.h"
+#include "headtexture/FacePatchComposer.h"
 
 #include <QAction>
 #include <QActionGroup>
@@ -30,6 +31,11 @@
 #include <QToolButton>
 #include <QToolBar>
 #include <QHBoxLayout>
+#include <QGridLayout>
+#include <QGroupBox>
+#include <QJsonDocument>
+#include <QJsonParseError>
+#include <QSaveFile>
 #include <QSignalBlocker>
 #include <QMenu>
 #include <QMenuBar>
@@ -83,6 +89,71 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     m_uvEditorStack->addWidget(m_bodyEditor);
     m_uvEditor = m_atlasEditor;
     uvLayout->addWidget(m_uvEditorStack, 1);
+    auto *featurePanel = new QGroupBox(tr("Per-Feature UV Mapping"), uvPane);
+    auto *featureGrid = new QGridLayout(featurePanel);
+    m_featureSelector = new QComboBox(featurePanel);
+    m_featureSelector->addItem(tr("Left Eye"), "left-eye");
+    m_featureSelector->addItem(tr("Right Eye"), "right-eye");
+    m_featureSelector->addItem(tr("Nose"), "nose");
+    m_featureSelector->addItem(tr("Mouth"), "mouth");
+    featureGrid->addWidget(new QLabel(tr("Feature"), featurePanel), 0, 0);
+    featureGrid->addWidget(m_featureSelector, 0, 1, 1, 3);
+    const QStringList rectLabels = {tr("X"), tr("Y"), tr("Width"), tr("Height")};
+    for (int i = 0; i < 4; ++i) {
+        m_featureSourceRect[i] = new QDoubleSpinBox(featurePanel);
+        m_featureSourceRect[i]->setRange(0.0, 1.0);
+        m_featureSourceRect[i]->setDecimals(4);
+        m_featureSourceRect[i]->setSingleStep(0.01);
+        m_featureTargetRect[i] = new QDoubleSpinBox(featurePanel);
+        m_featureTargetRect[i]->setRange(0.0, 1.0);
+        m_featureTargetRect[i]->setDecimals(4);
+        m_featureTargetRect[i]->setSingleStep(0.01);
+    }
+    featureGrid->addWidget(new QLabel(tr("Photo crop (normalized)"), featurePanel), 1, 0);
+    for (int i = 0; i < 4; ++i) featureGrid->addWidget(m_featureSourceRect[i], 1, i + 1);
+    featureGrid->addWidget(new QLabel(tr("UV region (normalized)"), featurePanel), 2, 0);
+    for (int i = 0; i < 4; ++i) featureGrid->addWidget(m_featureTargetRect[i], 2, i + 1);
+    m_featureScaleX = new QDoubleSpinBox(featurePanel);
+    m_featureScaleY = new QDoubleSpinBox(featurePanel);
+    for (auto *scale : {m_featureScaleX, m_featureScaleY}) {
+        scale->setRange(0.1, 5.0); scale->setDecimals(3); scale->setSingleStep(0.05);
+        scale->setValue(1.0);
+    }
+    m_featureOffsetX = new QDoubleSpinBox(featurePanel);
+    m_featureOffsetY = new QDoubleSpinBox(featurePanel);
+    for (auto *offset : {m_featureOffsetX, m_featureOffsetY}) {
+        offset->setRange(-1.0, 1.0); offset->setDecimals(4); offset->setSingleStep(0.005);
+    }
+    m_featureFeather = new QDoubleSpinBox(featurePanel);
+    m_featureFeather->setRange(0.0, 0.5); m_featureFeather->setDecimals(3);
+    m_featureFeather->setSingleStep(0.01); m_featureFeather->setValue(0.08);
+    featureGrid->addWidget(new QLabel(tr("Scale X"), featurePanel), 3, 0);
+    featureGrid->addWidget(m_featureScaleX, 3, 1);
+    featureGrid->addWidget(new QLabel(tr("Scale Y"), featurePanel), 3, 2);
+    featureGrid->addWidget(m_featureScaleY, 3, 3);
+    featureGrid->addWidget(new QLabel(tr("Offset X"), featurePanel), 4, 0);
+    featureGrid->addWidget(m_featureOffsetX, 4, 1);
+    featureGrid->addWidget(new QLabel(tr("Offset Y"), featurePanel), 4, 2);
+    featureGrid->addWidget(m_featureOffsetY, 4, 3);
+    featureGrid->addWidget(new QLabel(tr("Feather fraction"), featurePanel), 5, 0);
+    featureGrid->addWidget(m_featureFeather, 5, 1);
+    auto *applyFeature = new QPushButton(tr("Apply Feature to 3D Preview"), featurePanel);
+    auto *saveFeatureProfile = new QPushButton(tr("Save Mapping..."), featurePanel);
+    auto *loadFeatureProfile = new QPushButton(tr("Load Mapping..."), featurePanel);
+    featureGrid->addWidget(applyFeature, 6, 0, 1, 2);
+    featureGrid->addWidget(saveFeatureProfile, 6, 2);
+    featureGrid->addWidget(loadFeatureProfile, 6, 3);
+    m_featureStatus = new QLabel(tr("Load a base texture, a photo layer and a matching avatar mesh. Enter normalized photo and UV rectangles."), featurePanel);
+    m_featureStatus->setWordWrap(true);
+    featureGrid->addWidget(m_featureStatus, 7, 0, 1, 4);
+    uvLayout->addWidget(featurePanel);
+    connect(m_featureSelector, qOverload<int>(&QComboBox::currentIndexChanged),
+            this, [this](int) { refreshUVFeatureMappingControls(); });
+    connect(applyFeature, &QPushButton::clicked, this, &MainWindow::applyUVFeatureMapping);
+    connect(saveFeatureProfile, &QPushButton::clicked, this, &MainWindow::saveUVFeatureMappingProfile);
+    connect(loadFeatureProfile, &QPushButton::clicked, this, &MainWindow::loadUVFeatureMappingProfile);
+    refreshUVFeatureMappingControls();
+
     m_textureTarget->addItem(tr("Atlas"), "atlas");
     connect(m_textureLayoutMode, qOverload<int>(&QComboBox::currentIndexChanged),
             this, [this](int index) {
@@ -1159,4 +1230,157 @@ void MainWindow::switchTextureTarget()
                         m_uvEditor->selectedLayerOpacityPercent());
     m_preview3D->setPreviewImage(m_uvEditor->compositeImage());
     statusBar()->showMessage(tr("Editing texture target: %1").arg(m_textureTarget->currentText()), 4000);
+}
+
+
+void MainWindow::refreshUVFeatureMappingControls()
+{
+    if (!m_featureSelector) return;
+    const QString id = m_featureSelector->currentData().toString();
+    if (!m_uvFeatureProfile.contains(id)) {
+        for (auto *field : m_featureSourceRect) field->setValue(0.0);
+        for (auto *field : m_featureTargetRect) field->setValue(0.0);
+        m_featureScaleX->setValue(1.0);
+        m_featureScaleY->setValue(1.0);
+        m_featureOffsetX->setValue(0.0);
+        m_featureOffsetY->setValue(0.0);
+        m_featureFeather->setValue(0.08);
+        m_featureStatus->setText(tr("No mapping saved for this feature. Enter photo crop and UV region coordinates in normalized 0–1 units."));
+        return;
+    }
+    const auto m = m_uvFeatureProfile.mapping(id);
+    const double source[] = {m.photoSourceRect.x(), m.photoSourceRect.y(),
+                             m.photoSourceRect.width(), m.photoSourceRect.height()};
+    const double target[] = {m.uvAnchorRect.x(), m.uvAnchorRect.y(),
+                             m.uvAnchorRect.width(), m.uvAnchorRect.height()};
+    for (int i = 0; i < 4; ++i) {
+        m_featureSourceRect[i]->setValue(source[i]);
+        m_featureTargetRect[i]->setValue(target[i]);
+    }
+    m_featureScaleX->setValue(m.scaleX);
+    m_featureScaleY->setValue(m.scaleY);
+    m_featureOffsetX->setValue(m.offsetX);
+    m_featureOffsetY->setValue(m.offsetY);
+    m_featureFeather->setValue(m.featherFraction);
+    m_featureStatus->setText(tr("Mapping loaded. Apply to update the UV overlay and 3D texture preview."));
+}
+
+void MainWindow::applyUVFeatureMapping()
+{
+    if (!m_preview3D->hasMesh()) {
+        m_featureStatus->setText(tr("Load the matching avatar OBJ before applying a feature mapping."));
+        return;
+    }
+    const QImage base = m_uvEditor->baseTextureImage();
+    const QImage photo = m_uvEditor->selectedPhotoLayerImage();
+    if (base.isNull() || photo.isNull()) {
+        m_featureStatus->setText(tr("Load a base texture and select a photo layer first."));
+        return;
+    }
+    const QRectF source(m_featureSourceRect[0]->value(), m_featureSourceRect[1]->value(),
+                        m_featureSourceRect[2]->value(), m_featureSourceRect[3]->value());
+    const QRectF anchor(m_featureTargetRect[0]->value(), m_featureTargetRect[1]->value(),
+                        m_featureTargetRect[2]->value(), m_featureTargetRect[3]->value());
+    makeskin::uv::UVFeatureMapping mapping;
+    mapping.featureId = m_featureSelector->currentData().toString();
+    mapping.photoSourceRect = source;
+    mapping.uvAnchorRect = anchor;
+    mapping.scaleX = m_featureScaleX->value();
+    mapping.scaleY = m_featureScaleY->value();
+    mapping.offsetX = m_featureOffsetX->value();
+    mapping.offsetY = m_featureOffsetY->value();
+    mapping.featherFraction = m_featureFeather->value();
+    mapping.symmetry = makeskin::uv::FeatureSymmetryMode::Independent;
+
+    const QString modelId = m_preview3D->meshName();
+    const QString uvSetId = QStringLiteral("obj-default");
+    const QString targetId = m_textureTarget->currentData().toString();
+    if (m_uvFeatureProfile.size() > 0 &&
+        (m_uvFeatureProfile.modelId() != modelId ||
+         m_uvFeatureProfile.uvSetId() != uvSetId ||
+         m_uvFeatureProfile.textureTargetId() != targetId)) {
+        m_uvFeatureProfile = makeskin::uv::UVFeatureMappingProfile();
+    }
+    m_uvFeatureProfile.setTargetBinding(modelId, uvSetId, targetId);
+    QString error;
+    const bool stored = m_uvFeatureProfile.contains(mapping.featureId)
+        ? m_uvFeatureProfile.update(mapping, &error)
+        : m_uvFeatureProfile.add(mapping, &error);
+    if (!stored) {
+        m_featureStatus->setText(error);
+        return;
+    }
+    const QRectF destination = m_uvFeatureProfile.destinationRect(mapping.featureId, &error);
+    if (destination.isEmpty()) {
+        m_featureStatus->setText(error);
+        return;
+    }
+    makeskin::headtexture::ComposeSettings settings;
+    settings.featherFraction = mapping.featherFraction;
+    settings.preserveAspectRatio = false; // X/Y scales are intentionally independent.
+    const auto composed = makeskin::headtexture::FacePatchComposer::compose(
+        base, photo, mapping.photoSourceRect, destination, settings);
+    if (!composed.ok) {
+        m_featureStatus->setText(composed.error);
+        return;
+    }
+    m_uvEditor->setFeatureOverlayRect(destination);
+    m_preview3D->setPreviewImage(composed.image);
+    m_featureStatus->setText(tr("%1 applied. Independent X/Y scaling is active; save the profile to reuse this mapping.")
+        .arg(mapping.featureId));
+}
+
+void MainWindow::saveUVFeatureMappingProfile()
+{
+    if (m_uvFeatureProfile.size() == 0) {
+        m_featureStatus->setText(tr("Apply at least one feature mapping before saving."));
+        return;
+    }
+    const QString path = QFileDialog::getSaveFileName(
+        this, tr("Save UV Feature Mapping"), QString(), tr("UV Mapping Profile (*.json)"));
+    if (path.isEmpty()) return;
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly)) {
+        m_featureStatus->setText(tr("Cannot write mapping profile: %1").arg(file.errorString()));
+        return;
+    }
+    file.write(QJsonDocument(m_uvFeatureProfile.toJson()).toJson(QJsonDocument::Indented));
+    if (!file.commit()) {
+        m_featureStatus->setText(tr("Cannot finish saving mapping profile: %1").arg(file.errorString()));
+        return;
+    }
+    m_featureStatus->setText(tr("Mapping profile saved: %1").arg(QFileInfo(path).fileName()));
+}
+
+void MainWindow::loadUVFeatureMappingProfile()
+{
+    const QString path = QFileDialog::getOpenFileName(
+        this, tr("Load UV Feature Mapping"), QString(), tr("UV Mapping Profile (*.json)"));
+    if (path.isEmpty()) return;
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        m_featureStatus->setText(tr("Cannot read mapping profile: %1").arg(file.errorString()));
+        return;
+    }
+    QJsonParseError parseError;
+    const QJsonDocument document = QJsonDocument::fromJson(file.readAll(), &parseError);
+    if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
+        m_featureStatus->setText(tr("Invalid mapping JSON: %1").arg(parseError.errorString()));
+        return;
+    }
+    makeskin::uv::UVFeatureMappingProfile loaded;
+    QString error;
+    if (!makeskin::uv::UVFeatureMappingProfile::fromJson(document.object(), &loaded, &error)) {
+        m_featureStatus->setText(error);
+        return;
+    }
+    if (!m_preview3D->hasMesh() || loaded.modelId() != m_preview3D->meshName() ||
+        loaded.uvSetId() != QStringLiteral("obj-default") ||
+        loaded.textureTargetId() != m_textureTarget->currentData().toString()) {
+        m_featureStatus->setText(tr("This profile belongs to a different model, UV set or texture target."));
+        return;
+    }
+    m_uvFeatureProfile = loaded;
+    refreshUVFeatureMappingControls();
+    m_featureStatus->setText(tr("Mapping profile loaded. Select a feature and apply it to preview."));
 }
