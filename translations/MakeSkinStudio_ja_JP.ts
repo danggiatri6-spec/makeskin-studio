@@ -171,6 +171,30 @@
    <source>Layers (check to show/hide)</source>
    <translation>レイヤー（チェックで表示/非表示）</translation>
   </message>
+  <message>
+   <source>MakeHuman Assets Not Installed</source>
+   <translation>MakeHumanアセットがインストールされていません</translation>
+  </message>
+  <message>
+   <source>Open UV Base Texture</source>
+   <translation>UVベーステクスチャを開く</translation>
+  </message>
+  <message>
+   <source>Add Photo Layer</source>
+   <translation>写真レイヤーを追加</translation>
+  </message>
+  <message>
+   <source>Load MakeHuman Skin Texture</source>
+   <translation>MakeHumanスキンテクスチャを読み込む</translation>
+  </message>
+  <message>
+   <source>Ready — load a UV base texture.</source>
+   <translation>準備完了 — UVベーステクスチャを読み込んでください。</translation>
+  </message>
+  <message>
+   <source>Fusion settings changed; production fusion is not connected yet.</source>
+   <translation>融合設定が変更されました。高度な融合処理はまだ接続されていません。</translation>
+  </message>
  </context>
  <context>
   <name>FusionPanel</name>
