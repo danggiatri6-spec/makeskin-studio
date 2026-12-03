@@ -7,6 +7,7 @@ using namespace makeskin::uv;
 
 int main() {
     // SHA-256 known vector, plus OBJ count semantics.
+    assert(ObjSourceIdentityReader::computeSha256("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
     const std::string abc="abc";
     const std::string obj=
         "v 0 0 0\n"
