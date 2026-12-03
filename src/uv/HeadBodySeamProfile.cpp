@@ -1,9 +1,11 @@
 #include "HeadBodySeamProfile.hpp"
-#include "ObjSourceIdentityReader.hpp"\n#include "HeadBodySeamAnalyzer.hpp"
+#include "ObjSourceIdentityReader.hpp"
+#include "HeadBodySeamAnalyzer.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <cctype>
+#include <utility>
 
 namespace makeskin::uv {
 namespace {
