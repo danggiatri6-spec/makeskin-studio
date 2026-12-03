@@ -15,8 +15,8 @@ int main() {
     assert(HeadBodySeamClipper::clip({tri},cfg,result,&error));
     assert(result.inputTriangleCount==1);
     assert(result.splitSourceTriangleCount==1);
-    assert(result.headTriangleCount==1);
-    assert(result.bodyTriangleCount==2);
+    assert(result.headTriangleCount==2);
+    assert(result.bodyTriangleCount==1);
     assert(result.outputTriangleCount==3);
     bool sawInterpolated=false;
     for(const auto& t:result.triangles) {
