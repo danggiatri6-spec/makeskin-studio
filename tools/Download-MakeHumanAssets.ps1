@@ -131,6 +131,74 @@ $manifest = [pscustomobject]@{
 }
 $manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $InstallRoot "download-manifest.json") -Encoding UTF8
 
+
+# Download the official CC0 hm08 face/body morph targets used by the slider panels.
+$targetRoot = Join-Path $InstallRoot "targets"
+$targetFiles = @(
+    "eyes/l-eye-scale-decr.target", "eyes/l-eye-scale-incr.target",
+    "eyes/r-eye-scale-decr.target", "eyes/r-eye-scale-incr.target",
+    "eyes/l-eye-height2-decr.target", "eyes/l-eye-height2-incr.target",
+    "eyes/r-eye-height2-decr.target", "eyes/r-eye-height2-incr.target",
+    "eyes/l-eye-trans-in.target", "eyes/l-eye-trans-out.target",
+    "eyes/r-eye-trans-in.target", "eyes/r-eye-trans-out.target",
+    "eyes/l-eye-eyefold-down.target", "eyes/l-eye-eyefold-up.target",
+    "eyes/r-eye-eyefold-down.target", "eyes/r-eye-eyefold-up.target",
+    "nose/nose-width1-decr.target", "nose/nose-width1-incr.target",
+    "nose/nose-nostrils-width-decr.target", "nose/nose-nostrils-width-incr.target",
+    "nose/nose-point-down.target", "nose/nose-point-up.target",
+    "nose/nose-hump-decr.target", "nose/nose-hump-incr.target",
+    "mouth/mouth-scale-horiz-decr.target", "mouth/mouth-scale-horiz-incr.target",
+    "mouth/mouth-upperlip-volume-decr.target", "mouth/mouth-upperlip-volume-incr.target",
+    "mouth/mouth-lowerlip-volume-decr.target", "mouth/mouth-lowerlip-volume-incr.target",
+    "mouth/mouth-angles-down.target", "mouth/mouth-angles-up.target",
+    "chin/chin-width-decr.target", "chin/chin-width-incr.target",
+    "chin/chin-height-decr.target", "chin/chin-height-incr.target",
+    "chin/chin-prominent-decr.target", "chin/chin-prominent-incr.target",
+    "cheek/l-cheek-bones-decr.target", "cheek/l-cheek-bones-incr.target",
+    "cheek/r-cheek-bones-decr.target", "cheek/r-cheek-bones-incr.target",
+    "cheek/l-cheek-volume-decr.target", "cheek/l-cheek-volume-incr.target",
+    "cheek/r-cheek-volume-decr.target", "cheek/r-cheek-volume-incr.target",
+    "forehead/forehead-scale-vert-decr.target", "forehead/forehead-scale-vert-incr.target",
+    "ears/l-ear-scale-decr.target", "ears/l-ear-scale-incr.target",
+    "ears/r-ear-scale-decr.target", "ears/r-ear-scale-incr.target",
+    "macrodetails/universal-female-young-averagemuscle-minweight.target",
+    "macrodetails/universal-female-young-averagemuscle-maxweight.target",
+    "macrodetails/universal-male-young-averagemuscle-minweight.target",
+    "macrodetails/universal-male-young-averagemuscle-maxweight.target",
+    "macrodetails/height/female-young-averagemuscle-averageweight-minheight.target",
+    "macrodetails/height/female-young-averagemuscle-averageweight-maxheight.target",
+    "macrodetails/height/male-young-averagemuscle-averageweight-minheight.target",
+    "macrodetails/height/male-young-averagemuscle-averageweight-maxheight.target",
+    "torso/torso-scale-horiz-decr.target", "torso/torso-scale-horiz-incr.target",
+    "torso/torso-scale-depth-decr.target", "torso/torso-scale-depth-incr.target",
+    "hip/hip-waist-down.target", "hip/hip-waist-up.target",
+    "stomach/stomach-tone-decr.target", "stomach/stomach-tone-incr.target",
+    "hip/hip-scale-horiz-decr.target", "hip/hip-scale-horiz-incr.target",
+    "buttocks/buttocks-volume-decr.target", "buttocks/buttocks-volume-incr.target",
+    "armslegs/l-upperarm-scale-horiz-decr.target", "armslegs/l-upperarm-scale-horiz-incr.target",
+    "armslegs/r-upperarm-scale-horiz-decr.target", "armslegs/r-upperarm-scale-horiz-incr.target",
+    "armslegs/l-upperleg-scale-horiz-decr.target", "armslegs/l-upperleg-scale-horiz-incr.target",
+    "armslegs/r-upperleg-scale-horiz-decr.target", "armslegs/r-upperleg-scale-horiz-incr.target",
+    "armslegs/l-lowerleg-scale-horiz-decr.target", "armslegs/l-lowerleg-scale-horiz-incr.target",
+    "armslegs/r-lowerleg-scale-horiz-decr.target", "armslegs/r-lowerleg-scale-horiz-incr.target",
+    "measure/measure-shoulder-dist-decr.target", "measure/measure-shoulder-dist-incr.target",
+    "measure/measure-neck-circ-decr.target", "measure/measure-neck-circ-incr.target",
+    "breast/breast-volume-vert-down.target", "breast/breast-volume-vert-up.target"
+)
+foreach ($relativeTarget in $targetFiles) {
+    $destination = Join-Path $targetRoot ($relativeTarget.Replace("/", [string][IO.Path]::DirectorySeparatorChar))
+    $directory = Split-Path -Parent $destination
+    New-Item -ItemType Directory -Force -Path $directory | Out-Null
+    if (-not (Test-Path -LiteralPath $destination)) {
+        $url = "https://raw.githubusercontent.com/makehumancommunity/makehuman/master/makehuman/data/targets/$relativeTarget"
+        Invoke-WebRequest -Uri $url -OutFile $destination
+    }
+    if ((Get-Item -LiteralPath $destination).Length -lt 20) {
+        throw "MakeHuman TARGET download is empty or incomplete: $relativeTarget"
+    }
+}
+Write-Host ("Official hm08 slider targets staged: {0}" -f $targetFiles.Count)
+
 # Build a discoverable catalog without flattening or modifying the source assets.
 function Get-MhMatValue([string]$Path, [string]$Key) {
     $line = Get-Content -LiteralPath $Path | Where-Object {

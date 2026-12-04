@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 1,
+  "requiredBaseMesh": "hm08",
+  "categories": [
+    {
+      "label": "Overall Proportions",
+      "sliders": [
+        {
+          "id": "body_weight",
+          "label": "Body Weight",
+          "negativeTargets": [
+            "macrodetails/universal-{gender}-young-averagemuscle-minweight.target"
+          ],
+          "positiveTargets": [
+            "macrodetails/universal-{gender}-young-averagemuscle-maxweight.target"
+          ]
+        },
+        {
+          "id": "body_height",
+          "label": "Height",
+          "negativeTargets": [
+            "macrodetails/height/{gender}-young-averagemuscle-averageweight-minheight.target"
+          ],
+          "positiveTargets": [
+            "macrodetails/height/{gender}-young-averagemuscle-averageweight-maxheight.target"
+          ]
+        },
+        {
+          "id": "body_torso_width",
+          "label": "Torso Width",
+          "negativeTargets": [
+            "torso/torso-scale-horiz-decr.target"
+          ],
+          "positiveTargets": [
+            "torso/torso-scale-horiz-incr.target"
+          ]
+        },
+        {
+          "id": "body_torso_depth",
+          "label": "Torso Depth",
+          "negativeTargets": [
+            "torso/torso-scale-depth-decr.target"
+          ],
+          "positiveTargets": [
+            "torso/torso-scale-depth-incr.target"
+          ]
+        },
+        {
+          "id": "body_waist",
+          "label": "Waist Shape",
+          "negativeTargets": [
+            "hip/hip-waist-down.target"
+          ],
+          "positiveTargets": [
+            "hip/hip-waist-up.target"
+          ]
+        },
+        {
+          "id": "body_stomach",
+          "label": "Abdomen Tone",
+          "negativeTargets": [
+            "stomach/stomach-tone-decr.target"
+          ],
+          "positiveTargets": [
+            "stomach/stomach-tone-incr.target"
+          ]
+        },
+        {
+          "id": "body_hip_width",
+          "label": "Hip Width",
+          "negativeTargets": [
+            "hip/hip-scale-horiz-decr.target"
+          ],
+          "positiveTargets": [
+            "hip/hip-scale-horiz-incr.target"
+          ]
+        },
+        {
+          "id": "body_buttocks",
+          "label": "Buttocks Volume",
+          "negativeTargets": [
+            "buttocks/buttocks-volume-decr.target"
+          ],
+          "positiveTargets": [
+            "buttocks/buttocks-volume-incr.target"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Arms, Legs & Chest",
+      "sliders": [
+        {
+          "id": "body_upper_arm",
+          "label": "Upper Arm Width",
+          "negativeTargets": [
+            "armslegs/l-upperarm-scale-horiz-decr.target",
+            "armslegs/r-upperarm-scale-horiz-decr.target"
+          ],
+          "positiveTargets": [
+            "armslegs/l-upperarm-scale-horiz-incr.target",
+            "armslegs/r-upperarm-scale-horiz-incr.target"
+          ]
+        },
+        {
+          "id": "body_upper_leg",
+          "label": "Thigh Width",
+          "negativeTargets": [
+            "armslegs/l-upperleg-scale-horiz-decr.target",
+            "armslegs/r-upperleg-scale-horiz-decr.target"
+          ],
+          "positiveTargets": [
+            "armslegs/l-upperleg-scale-horiz-incr.target",
+            "armslegs/r-upperleg-scale-horiz-incr.target"
+          ]
+        },
+        {
+          "id": "body_lower_leg",
+          "label": "Lower Leg Width",
+          "negativeTargets": [
+            "armslegs/l-lowerleg-scale-horiz-decr.target",
+            "armslegs/r-lowerleg-scale-horiz-decr.target"
+          ],
+          "positiveTargets": [
+            "armslegs/l-lowerleg-scale-horiz-incr.target",
+            "armslegs/r-lowerleg-scale-horiz-incr.target"
+          ]
+        },
+        {
+          "id": "body_shoulder_width",
+          "label": "Shoulder Width",
+          "negativeTargets": [
+            "measure/measure-shoulder-dist-decr.target"
+          ],
+          "positiveTargets": [
+            "measure/measure-shoulder-dist-incr.target"
+          ]
+        },
+        {
+          "id": "body_neck_size",
+          "label": "Neck Circumference",
+          "negativeTargets": [
+            "measure/measure-neck-circ-decr.target"
+          ],
+          "positiveTargets": [
+            "measure/measure-neck-circ-incr.target"
+          ]
+        },
+        {
+          "id": "body_breast_volume",
+          "label": "Breast Volume",
+          "negativeTargets": [
+            "breast/breast-volume-vert-down.target"
+          ],
+          "positiveTargets": [
+            "breast/breast-volume-vert-up.target"
+          ]
+        }
+      ]
+    }
+  ]
+}

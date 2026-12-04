@@ -3,6 +3,7 @@
 #include "material/MhProxyDocument.h"
 #include "material/AvatarMaterialProfile.h"
 #include "ui/FusionPanel.h"
+#include "ui/FaceMorphDock.h"
 #include "ui/AssetLibraryDock.h"
 #include "ui/Preview3D.h"
 #include "ui/SkinAssetBrowserDialog.h"
@@ -83,7 +84,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     textureLayoutBarLayout->addWidget(new QLabel(tr("Texture Layout"), textureLayoutBar));
     m_textureLayoutMode = new QComboBox(textureLayoutBar);
     m_textureLayoutMode->addItem(tr("Single Atlas"), "single");
-    m_textureLayoutMode->addItem(tr("Head + Body"), "split");
     textureLayoutBarLayout->addWidget(m_textureLayoutMode);
     textureLayoutBarLayout->addWidget(new QLabel(tr("Texture Target"), textureLayoutBar));
     m_textureTarget = new QComboBox(textureLayoutBar);
@@ -96,6 +96,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     m_targetExportWidth->setSuffix(tr(" px"));
     m_targetExportWidth->setToolTip(tr("Export width for the active texture. Height is calculated to preserve the UV image aspect ratio."));
     textureLayoutBarLayout->addWidget(m_targetExportWidth);
+    textureLayoutBar->setVisible(false); // Two-part skin texture editing is temporarily disabled.
     uvLayout->addWidget(textureLayoutBar);
 
     auto *materialBindingBar = new QWidget(uvPane);
@@ -109,6 +110,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     m_bodyMaterialSlot = new QComboBox(materialBindingBar);
     m_bodyMaterialSlot->addItem(tr("Not assigned"), QString());
     materialBindingLayout->addWidget(m_bodyMaterialSlot, 1);
+    materialBindingBar->setVisible(false); // Head/Body material assignment is temporarily disabled.
     uvLayout->addWidget(materialBindingBar);
     m_uvEditorStack = new QStackedWidget(uvPane);
     m_atlasEditor = new UVEditor(m_uvEditorStack);
@@ -344,6 +346,16 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
                             .filePath("assets/makehuman");
     if (!QDir(assetRoot).exists())
         assetRoot = QDir::current().filePath("assets/makehuman");
+    m_faceMorphDock = new FaceMorphDock(m_preview3D, assetRoot,
+        QStringLiteral("face-morph-mappings.json"), tr("Face Features"), this);
+    m_bodyMorphDock = new FaceMorphDock(m_preview3D, assetRoot,
+        QStringLiteral("body-morph-mappings.json"), tr("Body Morphs"), this);
+    addDockWidget(Qt::LeftDockWidgetArea, m_faceMorphDock);
+    addDockWidget(Qt::LeftDockWidgetArea, m_bodyMorphDock);
+    tabifyDockWidget(toolsDock, m_faceMorphDock);
+    tabifyDockWidget(m_faceMorphDock, m_bodyMorphDock);
+    toolsDock->raise();
+
     m_assetLibraryDock = new AssetLibraryDock(assetRoot, this);
     m_assetLibraryDock->setObjectName("AssetLibraryDock");
     m_assetLibraryDock->setMinimumWidth(320);
@@ -401,6 +413,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     auto *windowMenu = menuBar()->addMenu(tr("&Window"));
     windowMenu->addAction(toolsDock->toggleViewAction());
     windowMenu->addAction(m_assetLibraryDock->toggleViewAction());
+    windowMenu->addAction(m_faceMorphDock->toggleViewAction());
+    windowMenu->addAction(m_bodyMorphDock->toggleViewAction());
     connect(loadMorph, &QPushButton::clicked, this, &MainWindow::loadMusclePreset);
     connect(m_chestWeight, &QSlider::valueChanged, this, [this](int value) {
         m_preview3D->setMorphChannelWeight("chest", float(value) / 100.0f);
@@ -487,7 +501,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     {
         const QSignalBlocker modeBlocker(m_textureLayoutMode);
         const QSignalBlocker targetBlocker(m_textureTarget);
-        const int mode = qBound(0, QSettings().value("textureLayout/mode", 0).toInt(), 1);
+        const int mode = 0; // Always use one-piece Atlas until split-texture conversion is ready.
         m_textureLayoutMode->setCurrentIndex(mode);
         m_textureTarget->clear();
         if (mode == 0) {
@@ -706,6 +720,10 @@ bool MainWindow::loadGenderAvatar(const QString &gender, QString *error, bool lo
     // Apply the official CC0 macrodetails target to the matching hm08 base topology.
     m_preview3D->setMorphWeight(1.0f);
     m_currentGender = normalized;
+    m_faceMorphDock->setGender(normalized);
+    m_bodyMorphDock->setGender(normalized);
+    m_faceMorphDock->setMeshLoaded(true);
+    m_bodyMorphDock->setMeshLoaded(true);
     {
         const QSignalBlocker genderBlocker(m_muscleGender);
         m_muscleGender->setCurrentIndex(m_muscleGender->findData(normalized));
@@ -852,6 +870,8 @@ bool MainWindow::activateLibraryAsset(const QString &path, const QString &kind)
         }
         refreshMaterialSlotSelectors();
         updatePreviewMaterialTextures();
+        if (m_faceMorphDock) m_faceMorphDock->setMeshLoaded(false);
+        if (m_bodyMorphDock) m_bodyMorphDock->setMeshLoaded(false);
         m_morphWeight->setEnabled(false);
         m_chestWeight->setEnabled(false);
         m_backWeight->setEnabled(false);

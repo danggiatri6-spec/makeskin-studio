@@ -43,6 +43,8 @@ public:
                            QString *error = nullptr) const;
     bool loadMorphTarget(const QString &path, QString *error = nullptr);
     bool loadMorphTargetPair(const QString &channelId, const QString &lowPath, const QString &highPath, const QString &label, QString *error = nullptr);
+    bool loadMorphTargetGroup(const QString &channelId, const QStringList &lowPaths, const QStringList &highPaths, const QString &label, QString *error = nullptr);
+    void refreshMorphs();
     bool loadMuscleTargetPair(const QString &lowPath, const QString &highPath, const QString &label, QString *error = nullptr);
     void setMorphWeight(float weight);
     void setMorphChannelWeight(const QString &channelId, float weight);

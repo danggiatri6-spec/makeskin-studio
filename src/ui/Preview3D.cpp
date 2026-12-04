@@ -591,6 +591,74 @@ bool Preview3D::loadMorphTargetPair(const QString &channelId, const QString &low
     return true;
 }
 
+bool Preview3D::loadMorphTargetGroup(const QString &channelId,
+                                      const QStringList &lowPaths,
+                                      const QStringList &highPaths,
+                                      const QString &label,
+                                      QString *error)
+{
+    if (m_sourcePositions.isEmpty() || m_baseVertices.isEmpty()) {
+        if (error) *error = "Load the matching MakeHuman base OBJ mesh first.";
+        return false;
+    }
+    if (m_meshBaseMesh.compare("hm08", Qt::CaseInsensitive) != 0 ||
+        m_sourcePositions.size() != 19158) {
+        if (error) *error = QString(
+            "These MakeHuman controls require hm08 with exactly 19,158 source position vertices. "
+            "Loaded OBJ declares '%1' and has %2 position vertices.")
+            .arg(m_meshBaseMesh).arg(m_sourcePositions.size());
+        return false;
+    }
+    if (lowPaths.isEmpty() || highPaths.isEmpty()) {
+        if (error) *error = "Both decrease and increase target groups must contain at least one file.";
+        return false;
+    }
+
+    makeskin::MorphTargetChannel channel;
+    const auto appendTargets = [this](const QStringList &paths,
+                                      QHash<int, QVector3D> &destination,
+                                      QString *targetError) {
+        for (const QString &path : paths) {
+            makeskin::MorphTargetDocument document;
+            std::string parseError;
+            if (!document.loadFromFile(path.toStdString(), &parseError)) {
+                if (targetError) *targetError =
+                    "Cannot load morph target " + path + ": " + QString::fromStdString(parseError);
+                return false;
+            }
+            if (document.baseMesh().empty() ||
+                QString::fromStdString(document.baseMesh()).compare("hm08", Qt::CaseInsensitive) != 0) {
+                if (targetError) *targetError = "Every grouped target must declare the hm08 basemesh: " + path;
+                return false;
+            }
+            if (document.maximumVertexIndex() >= m_sourcePositions.size()) {
+                if (targetError) *targetError = "Morph target vertex indices exceed the loaded hm08 mesh: " + path;
+                return false;
+            }
+            for (const auto &delta : document.deltas())
+                destination[delta.vertexIndex] += delta.offset;
+        }
+        return true;
+    };
+
+    if (!appendTargets(lowPaths, channel.decreaseDeltas, error) ||
+        !appendTargets(highPaths, channel.increaseDeltas, error))
+        return false;
+
+    channel.weight = 0.5f;
+    m_morphChannels.insert(channelId, channel);
+    m_morphDeltas.clear();
+    m_morphTargetName = label;
+    applyMorphWeight();
+    if (error) error->clear();
+    return true;
+}
+
+void Preview3D::refreshMorphs()
+{
+    applyMorphWeight();
+}
+
 bool Preview3D::loadMuscleTargetPair(const QString &lowPath, const QString &highPath,
                                      const QString &label, QString *error)
 {

@@ -76,6 +76,8 @@ qt_add_executable(MakeSkinStudio
     src/ui/Preview3D.h
     src/ui/FusionPanel.cpp
     src/ui/FusionPanel.h
+    src/ui/FaceMorphDock.cpp
+    src/ui/FaceMorphDock.h
     src/ui/SkinAssetBrowserDialog.cpp
     src/ui/SkinAssetBrowserDialog.h
     src/ui/AssetLibraryDock.cpp
