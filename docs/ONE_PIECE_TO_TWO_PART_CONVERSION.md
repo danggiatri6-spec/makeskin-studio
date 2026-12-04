@@ -212,3 +212,20 @@ This closes an important verification gap: a pair of mutually matching Head/Body
 The registry fails closed if either part has no seam boundary, if the quantized seam-position sets differ, or if source positions/UVs are invalid. Synthetic tests cover shared IDs, UV discontinuities that require multiple render vertices at one geometric point, and a displaced Body seam vertex.
 
 This is an indexed-topology foundation, not yet a full weld/reassembly implementation. It does not merge Head and Body into one mesh, generate caps, reconcile different seam edge subdivisions, validate manifoldness, or prove watertightness. The current clipper still uses an axis-aligned planar half-space cut.
+
+
+### Head/Body mesh assembly and seam topology audit (2026-12-03)
+
+`HeadBodySeamAssembler` combines the separately indexed Head and Body parts into one indexed triangle mesh. It reuses output vertices when quantized position and UV agree, while retaining distinct render vertices where UV discontinuities require them. Topology checks use geometric position keys rather than render indices, so UV-split vertices do not create false open-seam reports.
+
+The assembly report counts seam edges used by only one triangle, seam edges used by more than two triangles, duplicate geometric faces, and degenerate triangles. Assembly can produce a mesh while marking its audit invalid; callers must inspect `SeamAssemblyReport::valid` and must not treat a produced mesh as proof of a clean seam.
+
+Synthetic tests verify a simple plane cut recombines with no open seam edges, duplicate faces, or degenerate triangles; a deliberately degenerate triangle is detected; and invalid indices are rejected.
+
+This is the first recombination implementation for the current planar clipper. It does not yet guarantee whole-model watertightness, repair source mesh defects, generate caps, preserve normals/tangents/material groups, or perform a real MakeHuman asset round-trip. UV seams intentionally remain split render vertices.
+
+### Official hm08 split / reassembly integration test (2026-12-03)
+
+The existing official hm08 asset test now continues beyond contour discovery. It reads the exact bundled `body` group's XYZ+UV triangles, applies the diagnostic planar cut selected by the closed-loop scan, builds the Head/Body indexed meshes and shared seam vertex registry, recombines the parts, and requires a clean seam topology audit. It also verifies that both regions contain triangles, at least one source triangle is split, and the assembled triangle count matches the clipped output.
+
+The Windows Release workflow completed this test successfully against the downloaded official hm08 asset. The same workflow reports all 24 CTest tests passing and produces the Windows x64 portable ZIP. This is a real-asset geometry split/reassembly validation, but not approval of the anatomical seam: the test deliberately uses the current planar clipper and diagnostic candidate. It does not validate arbitrary contour-driven cutting, atlas raster export, normals/tangents/material preservation, morph extremes, or the desktop conversion UI.

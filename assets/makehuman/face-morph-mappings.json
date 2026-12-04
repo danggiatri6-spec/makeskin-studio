@@ -1,0 +1,230 @@
+{
+  "schemaVersion": 1,
+  "requiredBaseMesh": "hm08",
+  "categories": [
+    {
+      "label": "Eyes",
+      "sliders": [
+        {
+          "id": "face_eye_size",
+          "label": "Eye Size",
+          "negativeTargets": [
+            "eyes/l-eye-scale-decr.target",
+            "eyes/r-eye-scale-decr.target"
+          ],
+          "positiveTargets": [
+            "eyes/l-eye-scale-incr.target",
+            "eyes/r-eye-scale-incr.target"
+          ]
+        },
+        {
+          "id": "face_eye_height",
+          "label": "Eye Height",
+          "negativeTargets": [
+            "eyes/l-eye-height2-decr.target",
+            "eyes/r-eye-height2-decr.target"
+          ],
+          "positiveTargets": [
+            "eyes/l-eye-height2-incr.target",
+            "eyes/r-eye-height2-incr.target"
+          ]
+        },
+        {
+          "id": "face_eye_spacing",
+          "label": "Eye Spacing",
+          "negativeTargets": [
+            "eyes/l-eye-trans-in.target",
+            "eyes/r-eye-trans-in.target"
+          ],
+          "positiveTargets": [
+            "eyes/l-eye-trans-out.target",
+            "eyes/r-eye-trans-out.target"
+          ]
+        },
+        {
+          "id": "face_eyelid_fold",
+          "label": "Eyelid Fold",
+          "negativeTargets": [
+            "eyes/l-eye-eyefold-down.target",
+            "eyes/r-eye-eyefold-down.target"
+          ],
+          "positiveTargets": [
+            "eyes/l-eye-eyefold-up.target",
+            "eyes/r-eye-eyefold-up.target"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Nose",
+      "sliders": [
+        {
+          "id": "face_nose_width",
+          "label": "Nose Width",
+          "negativeTargets": [
+            "nose/nose-width1-decr.target"
+          ],
+          "positiveTargets": [
+            "nose/nose-width1-incr.target"
+          ]
+        },
+        {
+          "id": "face_nostril_width",
+          "label": "Nostril Width",
+          "negativeTargets": [
+            "nose/nose-nostrils-width-decr.target"
+          ],
+          "positiveTargets": [
+            "nose/nose-nostrils-width-incr.target"
+          ]
+        },
+        {
+          "id": "face_nose_tip",
+          "label": "Nose Tip Angle",
+          "negativeTargets": [
+            "nose/nose-point-down.target"
+          ],
+          "positiveTargets": [
+            "nose/nose-point-up.target"
+          ]
+        },
+        {
+          "id": "face_nose_hump",
+          "label": "Nose Bridge Hump",
+          "negativeTargets": [
+            "nose/nose-hump-decr.target"
+          ],
+          "positiveTargets": [
+            "nose/nose-hump-incr.target"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Mouth",
+      "sliders": [
+        {
+          "id": "face_mouth_width",
+          "label": "Mouth Width",
+          "negativeTargets": [
+            "mouth/mouth-scale-horiz-decr.target"
+          ],
+          "positiveTargets": [
+            "mouth/mouth-scale-horiz-incr.target"
+          ]
+        },
+        {
+          "id": "face_upper_lip",
+          "label": "Upper Lip Volume",
+          "negativeTargets": [
+            "mouth/mouth-upperlip-volume-decr.target"
+          ],
+          "positiveTargets": [
+            "mouth/mouth-upperlip-volume-incr.target"
+          ]
+        },
+        {
+          "id": "face_lower_lip",
+          "label": "Lower Lip Volume",
+          "negativeTargets": [
+            "mouth/mouth-lowerlip-volume-decr.target"
+          ],
+          "positiveTargets": [
+            "mouth/mouth-lowerlip-volume-incr.target"
+          ]
+        },
+        {
+          "id": "face_mouth_corners",
+          "label": "Mouth Corner Angle",
+          "negativeTargets": [
+            "mouth/mouth-angles-down.target"
+          ],
+          "positiveTargets": [
+            "mouth/mouth-angles-up.target"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Chin, Cheeks & Ears",
+      "sliders": [
+        {
+          "id": "face_chin_width",
+          "label": "Chin Width",
+          "negativeTargets": [
+            "chin/chin-width-decr.target"
+          ],
+          "positiveTargets": [
+            "chin/chin-width-incr.target"
+          ]
+        },
+        {
+          "id": "face_chin_height",
+          "label": "Chin Height",
+          "negativeTargets": [
+            "chin/chin-height-decr.target"
+          ],
+          "positiveTargets": [
+            "chin/chin-height-incr.target"
+          ]
+        },
+        {
+          "id": "face_chin_projection",
+          "label": "Chin Projection",
+          "negativeTargets": [
+            "chin/chin-prominent-decr.target"
+          ],
+          "positiveTargets": [
+            "chin/chin-prominent-incr.target"
+          ]
+        },
+        {
+          "id": "face_cheekbone",
+          "label": "Cheekbone",
+          "negativeTargets": [
+            "cheek/l-cheek-bones-decr.target",
+            "cheek/r-cheek-bones-decr.target"
+          ],
+          "positiveTargets": [
+            "cheek/l-cheek-bones-incr.target",
+            "cheek/r-cheek-bones-incr.target"
+          ]
+        },
+        {
+          "id": "face_cheek_volume",
+          "label": "Cheek Volume",
+          "negativeTargets": [
+            "cheek/l-cheek-volume-decr.target",
+            "cheek/r-cheek-volume-decr.target"
+          ],
+          "positiveTargets": [
+            "cheek/l-cheek-volume-incr.target",
+            "cheek/r-cheek-volume-incr.target"
+          ]
+        },
+        {
+          "id": "face_forehead_height",
+          "label": "Forehead Height",
+          "negativeTargets": [
+            "forehead/forehead-scale-vert-decr.target"
+          ],
+          "positiveTargets": [
+            "forehead/forehead-scale-vert-incr.target"
+          ]
+        },
+        {
+          "id": "face_ear_size",
+          "label": "Ear Size",
+          "negativeTargets": [
+            "ears/l-ear-scale-decr.target",
+            "ears/r-ear-scale-decr.target"
+          ],
+          "positiveTargets": [
+            "ears/l-ear-scale-incr.target",
+            "ears/r-ear-scale-incr.target"
+          ]
+        }
+      ]
+    }
+  ]
+}

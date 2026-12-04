@@ -3,12 +3,19 @@
 #include "material/MhProxyDocument.h"
 #include "material/AvatarMaterialProfile.h"
 #include "ui/FusionPanel.h"
+#include "ui/FaceMorphDock.h"
 #include "ui/AssetLibraryDock.h"
 #include "ui/Preview3D.h"
 #include "ui/SkinAssetBrowserDialog.h"
 #include "ui/UVEditor.h"
 #include "HeadBodySeamProfileJsonStore.h"
 #include "uv/HeadBodySeamProfile.hpp"
+#include "uv/HeadBodySeamClipper.hpp"
+#include "uv/HeadBodySeamVertexRegistry.hpp"
+#include "uv/HeadBodySeamAssembler.hpp"
+#include "uv/HeadBodyAtlasConverter.hpp"
+#include "uv/ObjSourceIdentityReader.hpp"
+#include "uv/ObjUvTriangleReader.hpp"
 #include "uv/UVGuideGenerator.h"
 
 #include <QAction>
@@ -29,6 +36,7 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QTemporaryDir>
 #include <QDoubleSpinBox>
 #include <QSlider>
 #include <QPushButton>
@@ -43,6 +51,7 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QInputDialog>
+#include <QImage>
 #include <QLineEdit>
 #include <QRegularExpression>
 #include <QSplitter>
@@ -55,6 +64,7 @@
 #include <QJsonObject>
 #include <QVBoxLayout>
 #include <QUrl>
+#include <cstring>
 #include <vector>
 #include <string>
 
@@ -74,7 +84,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     textureLayoutBarLayout->addWidget(new QLabel(tr("Texture Layout"), textureLayoutBar));
     m_textureLayoutMode = new QComboBox(textureLayoutBar);
     m_textureLayoutMode->addItem(tr("Single Atlas"), "single");
-    m_textureLayoutMode->addItem(tr("Head + Body"), "split");
     textureLayoutBarLayout->addWidget(m_textureLayoutMode);
     textureLayoutBarLayout->addWidget(new QLabel(tr("Texture Target"), textureLayoutBar));
     m_textureTarget = new QComboBox(textureLayoutBar);
@@ -87,6 +96,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     m_targetExportWidth->setSuffix(tr(" px"));
     m_targetExportWidth->setToolTip(tr("Export width for the active texture. Height is calculated to preserve the UV image aspect ratio."));
     textureLayoutBarLayout->addWidget(m_targetExportWidth);
+    textureLayoutBar->setVisible(false); // Two-part skin texture editing is temporarily disabled.
     uvLayout->addWidget(textureLayoutBar);
 
     auto *materialBindingBar = new QWidget(uvPane);
@@ -100,6 +110,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     m_bodyMaterialSlot = new QComboBox(materialBindingBar);
     m_bodyMaterialSlot->addItem(tr("Not assigned"), QString());
     materialBindingLayout->addWidget(m_bodyMaterialSlot, 1);
+    materialBindingBar->setVisible(false); // Head/Body material assignment is temporarily disabled.
     uvLayout->addWidget(materialBindingBar);
     m_uvEditorStack = new QStackedWidget(uvPane);
     m_atlasEditor = new UVEditor(m_uvEditorStack);
@@ -335,6 +346,16 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
                             .filePath("assets/makehuman");
     if (!QDir(assetRoot).exists())
         assetRoot = QDir::current().filePath("assets/makehuman");
+    m_faceMorphDock = new FaceMorphDock(m_preview3D, assetRoot,
+        QStringLiteral("face-morph-mappings.json"), tr("Face Features"), this);
+    m_bodyMorphDock = new FaceMorphDock(m_preview3D, assetRoot,
+        QStringLiteral("body-morph-mappings.json"), tr("Body Morphs"), this);
+    addDockWidget(Qt::LeftDockWidgetArea, m_faceMorphDock);
+    addDockWidget(Qt::LeftDockWidgetArea, m_bodyMorphDock);
+    tabifyDockWidget(toolsDock, m_faceMorphDock);
+    tabifyDockWidget(m_faceMorphDock, m_bodyMorphDock);
+    toolsDock->raise();
+
     m_assetLibraryDock = new AssetLibraryDock(assetRoot, this);
     m_assetLibraryDock->setObjectName("AssetLibraryDock");
     m_assetLibraryDock->setMinimumWidth(320);
@@ -358,6 +379,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         restoreState(workspaceSettings.value("workspace/windowState").toByteArray());
     if (workspaceSettings.contains("workspace/windowGeometry"))
         restoreGeometry(workspaceSettings.value("workspace/windowGeometry").toByteArray());
+    // Make the newly restored face controls immediately discoverable on first launch.
+    m_faceMorphDock->raise();
 
     connect(m_assetLibraryDock, &AssetLibraryDock::assetActivated,
             this, [this](const QString &path, const QString &kind) {
@@ -392,6 +415,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     auto *windowMenu = menuBar()->addMenu(tr("&Window"));
     windowMenu->addAction(toolsDock->toggleViewAction());
     windowMenu->addAction(m_assetLibraryDock->toggleViewAction());
+    windowMenu->addAction(m_faceMorphDock->toggleViewAction());
+    windowMenu->addAction(m_bodyMorphDock->toggleViewAction());
     connect(loadMorph, &QPushButton::clicked, this, &MainWindow::loadMusclePreset);
     connect(m_chestWeight, &QSlider::valueChanged, this, [this](int value) {
         m_preview3D->setMorphChannelWeight("chest", float(value) / 100.0f);
@@ -478,7 +503,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     {
         const QSignalBlocker modeBlocker(m_textureLayoutMode);
         const QSignalBlocker targetBlocker(m_textureTarget);
-        const int mode = qBound(0, QSettings().value("textureLayout/mode", 0).toInt(), 1);
+        const int mode = 0; // Always use one-piece Atlas until split-texture conversion is ready.
         m_textureLayoutMode->setCurrentIndex(mode);
         m_textureTarget->clear();
         if (mode == 0) {
@@ -697,6 +722,10 @@ bool MainWindow::loadGenderAvatar(const QString &gender, QString *error, bool lo
     // Apply the official CC0 macrodetails target to the matching hm08 base topology.
     m_preview3D->setMorphWeight(1.0f);
     m_currentGender = normalized;
+    m_faceMorphDock->setGender(normalized);
+    m_bodyMorphDock->setGender(normalized);
+    m_faceMorphDock->setMeshLoaded(true);
+    m_bodyMorphDock->setMeshLoaded(true);
     {
         const QSignalBlocker genderBlocker(m_muscleGender);
         m_muscleGender->setCurrentIndex(m_muscleGender->findData(normalized));
@@ -843,6 +872,8 @@ bool MainWindow::activateLibraryAsset(const QString &path, const QString &kind)
         }
         refreshMaterialSlotSelectors();
         updatePreviewMaterialTextures();
+        if (m_faceMorphDock) m_faceMorphDock->setMeshLoaded(false);
+        if (m_bodyMorphDock) m_bodyMorphDock->setMeshLoaded(false);
         m_morphWeight->setEnabled(false);
         m_chestWeight->setEnabled(false);
         m_backWeight->setEnabled(false);
@@ -927,6 +958,11 @@ void MainWindow::createMenus()
         tr("Generate Head / Body Seam Candidate Profile..."));
     connect(generateSeamCandidate, &QAction::triggered,
             this, &MainWindow::generateSeamCandidateProfile);
+
+    auto *previewSplit = makeHumanMenu->addAction(
+        tr("Preview Head / Body Split (Candidate Diagnostic)..."));
+    connect(previewSplit, &QAction::triggered,
+            this, &MainWindow::previewHeadBodySplitDiagnostic);
 
     auto *editSeam = makeHumanMenu->addAction(tr("Edit Seam Candidate Control Points"));
     editSeam->setCheckable(true);
@@ -1376,6 +1412,207 @@ void MainWindow::exportMaterialFile()
     statusBar()->showMessage("Current texture target material exported: " + path, 6000);
 }
 
+
+void MainWindow::previewHeadBodySplitDiagnostic()
+{
+    const QString objPath = QFileDialog::getOpenFileName(
+        this, tr("Select the exact source OBJ for this Candidate profile"),
+        m_activeModelAssetPath.isEmpty() ? QString() : QFileInfo(m_activeModelAssetPath).absolutePath(),
+        tr("Wavefront OBJ Mesh (*.obj)"));
+    if (objPath.isEmpty()) return;
+
+    const QString profilePath = QFileDialog::getOpenFileName(
+        this, tr("Select saved seam Candidate profile"), QFileInfo(objPath).absolutePath(),
+        tr("Seam Profile JSON (*.json)"));
+    if (profilePath.isEmpty()) return;
+
+    QFile objFile(objPath);
+    if (!objFile.open(QIODevice::ReadOnly)) {
+        QMessageBox::warning(this, tr("Cannot Read OBJ"), objFile.errorString());
+        return;
+    }
+    const QByteArray objBytes = objFile.readAll();
+    objFile.close();
+    const std::string exactObj(objBytes.constData(), static_cast<std::size_t>(objBytes.size()));
+
+    makeskin::uv::HeadBodySeamProfile profile;
+    QString qtError;
+    if (!makeskin::app::HeadBodySeamProfileJsonStore::loadFile(profilePath, profile, &qtError)) {
+        QMessageBox::warning(this, tr("Invalid Seam Profile"), qtError);
+        return;
+    }
+    if (profile.reviewStatus != makeskin::uv::SeamReviewStatus::Candidate) {
+        QMessageBox::warning(this, tr("Candidate Diagnostic Only"),
+            tr("This preview action accepts Candidate profiles only. Approved profiles use a separate production workflow."));
+        return;
+    }
+
+    makeskin::uv::SeamSourceIdentity identity;
+    makeskin::uv::ObjSourceIdentityOptions identityOptions;
+    identityOptions.requiredGroup = profile.sourceGroup;
+    std::string error;
+    if (!makeskin::uv::ObjSourceIdentityReader::inspect(exactObj, identityOptions, identity, &error)) {
+        QMessageBox::warning(this, tr("Source Identity Failed"), QString::fromStdString(error));
+        return;
+    }
+    const auto sourceCheck = makeskin::uv::HeadBodySeamProfileValidator::validateForSource(profile, identity);
+    if (!sourceCheck.valid) {
+        QMessageBox::warning(this, tr("Source OBJ Does Not Match"),
+            tr("The selected OBJ must exactly match the profile's SHA-256, vertex count, face count and group.\n\n%1")
+                .arg(QString::fromStdString(sourceCheck.error)));
+        return;
+    }
+
+    makeskin::uv::ObjUvReadOptions readOptions;
+    readOptions.requiredGroup = profile.sourceGroup;
+    std::vector<makeskin::uv::GeometricUvTriangle> sourceTriangles;
+    if (!makeskin::uv::ObjUvTriangleReader::parseGeometric(exactObj, readOptions, sourceTriangles, &error)) {
+        QMessageBox::warning(this, tr("OBJ UV Read Failed"), QString::fromStdString(error));
+        return;
+    }
+
+    makeskin::uv::SeamClipConfig clipConfig;
+    clipConfig.axis = profile.axis;
+    clipConfig.coordinate = profile.coordinate;
+    clipConfig.tolerance = profile.tolerance;
+    clipConfig.positiveSideIsHead = profile.positiveSideIsHead;
+    makeskin::uv::SeamClipResult clipped;
+    if (!makeskin::uv::HeadBodySeamClipper::clip(sourceTriangles, clipConfig, clipped, &error)) {
+        QMessageBox::warning(this, tr("Split Diagnostic Failed"), QString::fromStdString(error));
+        return;
+    }
+
+    makeskin::uv::SeamVertexRegistryResult registry;
+    if (!makeskin::uv::HeadBodySeamVertexRegistry::build(
+            clipped, profile.axis, profile.coordinate, profile.tolerance, registry, &error)) {
+        QMessageBox::warning(this, tr("Seam Registration Failed"), QString::fromStdString(error));
+        return;
+    }
+    makeskin::uv::AssembledSeamMesh assembled;
+    makeskin::uv::SeamAssemblyReport audit;
+    if (!makeskin::uv::HeadBodySeamAssembler::assemble(
+            registry, profile.tolerance, assembled, audit, &error)) {
+        QMessageBox::warning(this, tr("Reassembly Failed"), QString::fromStdString(error));
+        return;
+    }
+
+    QTemporaryDir previewFiles;
+    if (!previewFiles.isValid()) {
+        QMessageBox::warning(this, tr("Cannot Create Preview Files"),
+                             tr("A temporary folder for the split preview could not be created."));
+        return;
+    }
+
+    const auto writeIndexedObj = [](const QString& path,
+                                    const makeskin::uv::IndexedSeamMesh& mesh,
+                                    QString* writeError) {
+        QFile file(path);
+        if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+            if (writeError) *writeError = file.errorString();
+            return false;
+        }
+        QTextStream stream(&file);
+        stream.setRealNumberPrecision(17);
+        for (const auto& vertex : mesh.vertices)
+            stream << "v " << vertex.position.x << " " << vertex.position.y << " "
+                   << vertex.position.z << "\n";
+        for (const auto& vertex : mesh.vertices)
+            stream << "vt " << vertex.atlasUv.x << " " << vertex.atlasUv.y << "\n";
+        for (const auto& triangle : mesh.triangles) {
+            const auto a = static_cast<qulonglong>(triangle.indices[0]) + 1;
+            const auto b = static_cast<qulonglong>(triangle.indices[1]) + 1;
+            const auto c = static_cast<qulonglong>(triangle.indices[2]) + 1;
+            stream << "f " << a << "/" << a << " "
+                   << b << "/" << b << " " << c << "/" << c << "\n";
+        }
+        if (stream.status() != QTextStream::Ok) {
+            if (writeError) *writeError = tr("Failed while writing the temporary OBJ preview.");
+            return false;
+        }
+        return true;
+    };
+
+    const QString headObjPath = previewFiles.filePath(QStringLiteral("head-preview.obj"));
+    const QString bodyObjPath = previewFiles.filePath(QStringLiteral("body-preview.obj"));
+    QString previewError;
+    if (!writeIndexedObj(headObjPath, registry.head, &previewError) ||
+        !writeIndexedObj(bodyObjPath, registry.body, &previewError)) {
+        QMessageBox::warning(this, tr("Cannot Build Split Preview"), previewError);
+        return;
+    }
+
+    QDialog splitDialog(this);
+    splitDialog.setWindowTitle(tr("Head / Body Split — Candidate Diagnostic"));
+    splitDialog.resize(1180, 760);
+    auto* splitLayout = new QVBoxLayout(&splitDialog);
+    auto* previewsLayout = new QHBoxLayout();
+
+    auto* headColumn = new QVBoxLayout();
+    auto* headLabel = new QLabel(
+        tr("HEAD — %1 triangles").arg(static_cast<qulonglong>(registry.head.triangles.size())),
+        &splitDialog);
+    auto* headPreview = new Preview3D(&splitDialog);
+    headPreview->setMinimumSize(420, 420);
+    if (!headPreview->loadObjMesh(headObjPath, &previewError)) {
+        QMessageBox::warning(this, tr("Head Preview Failed"), previewError);
+        return;
+    }
+    headColumn->addWidget(headLabel);
+    headColumn->addWidget(headPreview, 1);
+
+    auto* bodyColumn = new QVBoxLayout();
+    auto* bodyLabel = new QLabel(
+        tr("BODY — %1 triangles").arg(static_cast<qulonglong>(registry.body.triangles.size())),
+        &splitDialog);
+    auto* bodyPreview = new Preview3D(&splitDialog);
+    bodyPreview->setMinimumSize(420, 420);
+    if (!bodyPreview->loadObjMesh(bodyObjPath, &previewError)) {
+        QMessageBox::warning(this, tr("Body Preview Failed"), previewError);
+        return;
+    }
+    bodyColumn->addWidget(bodyLabel);
+    bodyColumn->addWidget(bodyPreview, 1);
+
+    previewsLayout->addLayout(headColumn, 1);
+    previewsLayout->addLayout(bodyColumn, 1);
+    splitLayout->addLayout(previewsLayout, 1);
+
+    const QString auditText = audit.valid
+        ? tr("Seam audit: clean for this planar split")
+        : tr("Seam audit: warnings found — do not use as a production conversion");
+    auto* reportLabel = new QLabel(
+        tr("CANDIDATE DIAGNOSTIC ONLY — NOT APPROVED FOR EXPORT\n"
+           "Input triangles: %1 | Split source triangles: %2 | Shared seam positions: %3\n"
+           "Reassembled triangles: %4 | Boundary edges: %5 | Non-manifold edges: %6\n"
+           "Duplicate faces: %7 | Degenerate triangles: %8\n"
+           "%9\n"
+           "The ordered contour is not yet used for arbitrary clipping. This planar preview does not prove "
+           "anatomical correctness, whole-model watertightness, morph stability, or texture-export readiness.")
+            .arg(static_cast<qulonglong>(clipped.inputTriangleCount))
+            .arg(static_cast<qulonglong>(clipped.splitSourceTriangleCount))
+            .arg(static_cast<qulonglong>(registry.sharedVertices.size()))
+            .arg(static_cast<qulonglong>(audit.outputTriangles))
+            .arg(static_cast<qulonglong>(audit.seamBoundaryEdgeCount))
+            .arg(static_cast<qulonglong>(audit.seamNonManifoldEdgeCount))
+            .arg(static_cast<qulonglong>(audit.duplicateFaceCount))
+            .arg(static_cast<qulonglong>(audit.degenerateTriangleCount))
+            .arg(auditText),
+        &splitDialog);
+    reportLabel->setWordWrap(true);
+    splitLayout->addWidget(reportLabel);
+
+    auto* actionRow = new QHBoxLayout();
+    auto* closeButton = new QPushButton(tr("Close"), &splitDialog);
+    actionRow->addStretch(1);
+    actionRow->addWidget(closeButton);
+    splitLayout->addLayout(actionRow);
+
+    connect(closeButton, &QPushButton::clicked, &splitDialog, &QDialog::accept);
+
+    splitDialog.exec();
+    statusBar()->showMessage(tr("Candidate split preview closed. Two-part skin texture export is temporarily disabled."), 8000);
+}
+
 void MainWindow::loadAvatarMesh()
 {
     const QString bundledMesh = QDir(QCoreApplication::applicationDirPath())
@@ -1392,6 +1629,8 @@ void MainWindow::loadAvatarMesh()
         QMessageBox::warning(this, "Cannot load 3D mesh", error);
         return;
     }
+    if (m_faceMorphDock) m_faceMorphDock->setMeshLoaded(false);
+    if (m_bodyMorphDock) m_bodyMorphDock->setMeshLoaded(false);
     m_morphWeight->setEnabled(false);
     m_chestWeight->setEnabled(false);
     m_backWeight->setEnabled(false);
@@ -1533,6 +1772,8 @@ void MainWindow::loadMakeHumanProxy()
         QMessageBox::warning(this, "Cannot load proxy mesh", error);
         return;
     }
+    if (m_faceMorphDock) m_faceMorphDock->setMeshLoaded(false);
+    if (m_bodyMorphDock) m_bodyMorphDock->setMeshLoaded(false);
     refreshMaterialSlotSelectors();
     updatePreviewMaterialTextures();
 

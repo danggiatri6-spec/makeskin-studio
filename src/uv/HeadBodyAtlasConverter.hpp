@@ -1,6 +1,7 @@
 #pragma once
 
 #include "HeadBodyUvPartitioner.hpp"
+#include "HeadBodySeamClipper.hpp"
 #include "ObjUvTriangleReader.hpp"
 #include "TwoPartSkinRemapper.hpp"
 
@@ -21,6 +22,12 @@ struct HeadBodyConversionResult {
 // map. It does not infer anatomy or create a mesh/material split.
 class HeadBodyAtlasConverter final {
 public:
+    static bool convertClipped(const SeamClipResult& clipped,
+                               const RgbaImage& sourceAtlas,
+                               const TwoPartExportConfig& config,
+                               TwoPartExportResult& output,
+                               std::string* error = nullptr);
+
     static bool convert(const std::string& objText,
                         const RgbaImage& sourceAtlas,
                         const std::vector<FaceRegionAssignment>& ownership,

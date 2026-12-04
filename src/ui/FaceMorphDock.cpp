@@ -4,7 +4,6 @@
 
 #include <QDir>
 #include <QFile>
-#include <QFileInfo>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QJsonArray>
@@ -18,13 +17,16 @@
 #include <QWidget>
 
 FaceMorphDock::FaceMorphDock(Preview3D *preview, const QString &assetRoot,
+                             const QString &mappingFile, const QString &title,
                              QWidget *parent)
-    : QDockWidget(tr("Face Editor"), parent),
+    : QDockWidget(title, parent),
       m_preview(preview),
-      m_assetRoot(assetRoot)
+      m_assetRoot(assetRoot),
+      m_mappingFile(mappingFile)
 {
-    setObjectName(QStringLiteral("FaceMorphDock"));
-    setMinimumWidth(300);
+    setObjectName(title == QStringLiteral("Face Features")
+        ? QStringLiteral("FaceMorphDock") : QStringLiteral("BodyMorphDock"));
+    setMinimumWidth(320);
 
     auto *scroll = new QScrollArea(this);
     scroll->setWidgetResizable(true);
@@ -33,7 +35,7 @@ FaceMorphDock::FaceMorphDock(Preview3D *preview, const QString &assetRoot,
     layout->setContentsMargins(8, 8, 8, 8);
     layout->setSpacing(8);
 
-    m_status = new QLabel(tr("Load a compatible MakeHuman hm08 base mesh to enable face sliders."), content);
+    m_status = new QLabel(tr("Load the bundled MakeHuman hm08 avatar to enable these controls."), content);
     m_status->setWordWrap(true);
     layout->addWidget(m_status);
 
@@ -41,13 +43,12 @@ FaceMorphDock::FaceMorphDock(Preview3D *preview, const QString &assetRoot,
     scroll->setWidget(content);
 
     if (!buildFromMapping())
-        m_status->setText(tr("Face slider mapping file is missing or invalid. Install the MakeHuman face TARGET assets."));
+        m_status->setText(tr("Slider mapping is missing or invalid. Reinstall the bundled MakeHuman TARGET assets."));
 }
 
 bool FaceMorphDock::buildFromMapping()
 {
-    const QString mappingPath = QDir(m_assetRoot).filePath("face-morph-mappings.json");
-    QFile file(mappingPath);
+    QFile file(QDir(m_assetRoot).filePath(m_mappingFile));
     if (!file.open(QIODevice::ReadOnly))
         return false;
 
@@ -63,15 +64,12 @@ bool FaceMorphDock::buildFromMapping()
 
     auto *content = qobject_cast<QScrollArea *>(widget())->widget();
     auto *layout = qobject_cast<QVBoxLayout *>(content->layout());
-    const QJsonArray categories = root.value("categories").toArray();
-
-    for (const QJsonValue &categoryValue : categories) {
+    for (const QJsonValue &categoryValue : root.value("categories").toArray()) {
         const QJsonObject category = categoryValue.toObject();
         auto *group = new QGroupBox(category.value("label").toString(), content);
         auto *groupLayout = new QVBoxLayout(group);
-        const QJsonArray sliders = category.value("sliders").toArray();
 
-        for (const QJsonValue &sliderValue : sliders) {
+        for (const QJsonValue &sliderValue : category.value("sliders").toArray()) {
             const QJsonObject sliderObject = sliderValue.toObject();
             SliderBinding binding;
             binding.id = sliderObject.value("id").toString();
@@ -88,12 +86,12 @@ bool FaceMorphDock::buildFromMapping()
             auto *rowLayout = new QHBoxLayout(row);
             rowLayout->setContentsMargins(2, 2, 2, 2);
             auto *label = new QLabel(binding.label, row);
-            label->setMinimumWidth(112);
+            label->setMinimumWidth(126);
             binding.slider = new QSlider(Qt::Horizontal, row);
             binding.slider->setRange(0, 100);
             binding.slider->setValue(50);
             binding.slider->setEnabled(false);
-            binding.slider->setToolTip(tr("50 = neutral; lower and higher values blend the paired MakeHuman TARGET files."));
+            binding.slider->setToolTip(tr("50 = neutral; move left or right to blend official MakeHuman TARGETs."));
             binding.valueLabel = new QLabel(QStringLiteral("50"), row);
             binding.valueLabel->setMinimumWidth(28);
             binding.valueLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
@@ -112,7 +110,6 @@ bool FaceMorphDock::buildFromMapping()
                 if (m_preview)
                     m_preview->setMorphChannelWeight(channelId, float(value) / 100.0f);
             });
-
             m_bindings.append(binding);
         }
 
@@ -121,16 +118,14 @@ bool FaceMorphDock::buildFromMapping()
         else
             delete group;
     }
-
     layout->addStretch(1);
     return !m_bindings.isEmpty();
 }
 
-void FaceMorphDock::setAllSlidersEnabled(bool enabled)
+void FaceMorphDock::setGender(const QString &gender)
 {
-    for (SliderBinding &binding : m_bindings)
-        if (binding.slider)
-            binding.slider->setEnabled(enabled && binding.loaded);
+    m_gender = gender.compare(QStringLiteral("male"), Qt::CaseInsensitive) == 0
+        ? QStringLiteral("male") : QStringLiteral("female");
 }
 
 void FaceMorphDock::setMeshLoaded(bool loaded)
@@ -138,50 +133,52 @@ void FaceMorphDock::setMeshLoaded(bool loaded)
     if (!loaded || !m_preview || !m_preview->hasMesh()) {
         for (SliderBinding &binding : m_bindings) {
             binding.loaded = false;
-            if (binding.slider)
-                binding.slider->setEnabled(false);
+            if (binding.slider) binding.slider->setEnabled(false);
         }
-        m_status->setText(tr("Load a compatible MakeHuman hm08 base mesh to enable face sliders."));
+        m_status->setText(tr("Load the bundled MakeHuman hm08 avatar to enable these controls."));
         return;
     }
 
     int loadedCount = 0;
     int failedCount = 0;
     QString firstError;
-
     for (SliderBinding &binding : m_bindings) {
-        QStringList negativePaths;
-        QStringList positivePaths;
-        for (const QString &relative : binding.negativeTargets)
-            negativePaths.append(QDir(m_assetRoot).filePath("targets/" + relative));
-        for (const QString &relative : binding.positiveTargets)
-            positivePaths.append(QDir(m_assetRoot).filePath("targets/" + relative));
+        QStringList lowPaths, highPaths;
+        for (const QString &relative : binding.negativeTargets) {
+            QString resolved = relative;
+            resolved.replace("{gender}", m_gender);
+            lowPaths.append(QDir(m_assetRoot).filePath(QStringLiteral("targets/") + resolved));
+        }
+        for (const QString &relative : binding.positiveTargets) {
+            QString resolved = relative;
+            resolved.replace("{gender}", m_gender);
+            highPaths.append(QDir(m_assetRoot).filePath(QStringLiteral("targets/") + resolved));
+        }
 
         QString error;
         binding.loaded = m_preview->loadMorphTargetGroup(
-            binding.id, negativePaths, positivePaths, binding.label, &error, false);
+            binding.id, lowPaths, highPaths, binding.label, &error);
         if (binding.loaded) {
             ++loadedCount;
             const QSignalBlocker blocker(binding.slider);
             binding.slider->setValue(50);
             binding.valueLabel->setText(QStringLiteral("50"));
             binding.slider->setEnabled(true);
-            binding.slider->setToolTip(tr("50 = neutral. This control blends verified MakeHuman TARGET groups."));
+            binding.slider->setToolTip(tr("50 = neutral; this control blends verified hm08 target groups."));
         } else {
             ++failedCount;
             binding.slider->setEnabled(false);
             binding.slider->setToolTip(error);
-            if (firstError.isEmpty())
-                firstError = error;
+            if (firstError.isEmpty()) firstError = error;
         }
     }
 
     m_preview->refreshMorphs();
-    if (loadedCount == m_bindings.size()) {
-        m_status->setText(tr("%1 face controls ready. All mapped TARGET groups passed hm08 compatibility checks.")
-                              .arg(loadedCount));
+    if (failedCount == 0) {
+        m_status->setText(tr("%1 controls ready for the %2 avatar.")
+            .arg(loadedCount).arg(m_gender));
     } else {
-        m_status->setText(tr("%1 of %2 face controls ready. %3 unavailable. %4")
-                              .arg(loadedCount).arg(m_bindings.size()).arg(failedCount).arg(firstError));
+        m_status->setText(tr("%1 of %2 controls ready; %3 unavailable. %4")
+            .arg(loadedCount).arg(m_bindings.size()).arg(failedCount).arg(firstError));
     }
 }

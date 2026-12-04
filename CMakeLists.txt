@@ -38,6 +38,8 @@ add_library(makeskin_uv_core STATIC
     src/uv/HeadBodySeamBoundaryMatcher.hpp
     src/uv/HeadBodySeamVertexRegistry.cpp
     src/uv/HeadBodySeamVertexRegistry.hpp
+    src/uv/HeadBodySeamAssembler.cpp
+    src/uv/HeadBodySeamAssembler.hpp
     src/uv/HeadBodySeamProfile.cpp
     src/uv/HeadBodySeamProfile.hpp
     src/uv/ObjSourceIdentityReader.cpp
@@ -74,6 +76,8 @@ qt_add_executable(MakeSkinStudio
     src/ui/Preview3D.h
     src/ui/FusionPanel.cpp
     src/ui/FusionPanel.h
+    src/ui/FaceMorphDock.cpp
+    src/ui/FaceMorphDock.h
     src/ui/SkinAssetBrowserDialog.cpp
     src/ui/SkinAssetBrowserDialog.h
     src/ui/AssetLibraryDock.cpp
@@ -141,6 +145,10 @@ if(BUILD_TESTING)
     add_executable(HeadBodySeamVertexRegistryTests tests/HeadBodySeamVertexRegistryTests.cpp)
     target_link_libraries(HeadBodySeamVertexRegistryTests PRIVATE makeskin_uv_core)
     add_test(NAME HeadBodySeamVertexRegistryTests COMMAND HeadBodySeamVertexRegistryTests)
+
+    add_executable(HeadBodySeamAssemblerTests tests/HeadBodySeamAssemblerTests.cpp)
+    target_link_libraries(HeadBodySeamAssemblerTests PRIVATE makeskin_uv_core)
+    add_test(NAME HeadBodySeamAssemblerTests COMMAND HeadBodySeamAssemblerTests)
     add_executable(HeadBodySeamProfileTests tests/HeadBodySeamProfileTests.cpp)
     target_link_libraries(HeadBodySeamProfileTests PRIVATE makeskin_uv_core)
     add_test(NAME HeadBodySeamProfileTests COMMAND HeadBodySeamProfileTests)

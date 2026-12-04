@@ -6,6 +6,7 @@ class UVEditor;
 class Preview3D;
 class FusionPanel;
 class AssetLibraryDock;
+class FaceMorphDock;
 class QDoubleSpinBox;
 class QSlider;
 class QPushButton;
@@ -39,6 +40,7 @@ private:
     void browseMakeHumanSkins();
     void inspectMakeHumanBaseMesh();
     void generateSeamCandidateProfile();
+    void previewHeadBodySplitDiagnostic();
     void loadAvatarMesh();
     void loadMakeHumanProxy();
     void loadMorphTarget();
@@ -50,6 +52,8 @@ private:
     void toggleSelectedLayerLock();
     QString m_currentGender;
     AssetLibraryDock *m_assetLibraryDock = nullptr;
+    FaceMorphDock *m_faceMorphDock = nullptr;
+    FaceMorphDock *m_bodyMorphDock = nullptr;
     QString m_activeSkinAssetPath;
     QString m_activeModelAssetPath;
     UVEditor *m_uvEditor = nullptr;
