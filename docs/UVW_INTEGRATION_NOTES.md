@@ -32,3 +32,13 @@
 - **独立模块编译与测试（本机 Clang 23.1.6，`-Wall -Wextra`）**：
   - `TwoPartSkinRemapperTests`（纯 **C++17**）：编译通过，运行输出 `TwoPartSkinRemapperTests passed.`
   - `UvwRigBackendTests`（**C++20**，链接 `uvw_avatar_runtime` / `uvw_avatar_asset` / `uvw_avatar_core`）：编译通过，运行输出 `UvwRigBackendTests passed.`
+
+
+---
+
+## 补充：身体模型（OBJ / GLB）与 `.skin` 导出模块（`feature/export-body-obj-glb-and-skin`）
+- 新增纯 C++17 静态库 `makeskin_export_core`（无 Qt / 无外部库依赖）：
+  - `BodyModelExporter::exportObj()`：导出 Wavefront `.obj` + 配套 `.mtl`，保留 `HeadSkin` / `BodySkin` 多材质分组。
+  - `BodyModelExporter::exportGlb()`：导出标准 glTF 2.0 二进制 `.glb`（含 `POSITION` + `min/max`、`NORMAL`、`TEXCOORD_0`、`indices` 与材质槽）。
+  - `SkinPackageExporter::exportSkinBundleDirectory()` / `exportSkinArchive()`：内置零依赖 PNG 编码与 Store ZIP 打包，直接导出 `skin.json`（`uvw-skin-override-v1`）+ `skin_head_2048.png` + `skin_body_2048.png` 为 `.skin/` 目录或单文件 `.skin` 包。
+- `ExportBodyObjGlbAndSkinTests` 在纯 C++17 下本地编译运行通过；`MainWindow` 导出菜单 UI 接线待 Qt6 环境联调。

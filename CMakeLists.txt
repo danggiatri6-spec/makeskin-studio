@@ -28,6 +28,16 @@ add_library(makeskin_uv_core STATIC
 target_include_directories(makeskin_uv_core PUBLIC src)
 target_compile_features(makeskin_uv_core PUBLIC cxx_std_17)
 
+add_library(makeskin_export_core STATIC
+    src/export/BodyModelExporter.cpp
+    src/export/BodyModelExporter.hpp
+    src/export/SkinPackageExporter.cpp
+    src/export/SkinPackageExporter.hpp
+)
+target_include_directories(makeskin_export_core PUBLIC src)
+target_link_libraries(makeskin_export_core PUBLIC makeskin_uv_core)
+target_compile_features(makeskin_export_core PUBLIC cxx_std_17)
+
 if(MAKESKIN_HAS_UVW)
     add_library(makeskin_rig_core STATIC
         src/rig/IRigSession.hpp
@@ -74,7 +84,7 @@ qt_add_executable(MakeSkinStudio
     src/material/MorphTargetBlend.h
 )
 
-target_link_libraries(MakeSkinStudio PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets makeskin_uv_core)
+target_link_libraries(MakeSkinStudio PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets makeskin_uv_core makeskin_export_core)
 if(MAKESKIN_HAS_UVW)
     target_link_libraries(MakeSkinStudio PRIVATE makeskin_rig_core)
 endif()
@@ -89,6 +99,10 @@ if(BUILD_TESTING)
     add_executable(TwoPartSkinRemapperTests tests/TwoPartSkinRemapperTests.cpp)
     target_link_libraries(TwoPartSkinRemapperTests PRIVATE makeskin_uv_core)
     add_test(NAME TwoPartSkinRemapperTests COMMAND TwoPartSkinRemapperTests)
+
+    add_executable(ExportBodyObjGlbAndSkinTests tests/ExportBodyObjGlbAndSkinTests.cpp)
+    target_link_libraries(ExportBodyObjGlbAndSkinTests PRIVATE makeskin_export_core)
+    add_test(NAME ExportBodyObjGlbAndSkinTests COMMAND ExportBodyObjGlbAndSkinTests)
 
     if(MAKESKIN_HAS_UVW)
         add_executable(UvwRigBackendTests tests/UvwRigBackendTests.cpp)

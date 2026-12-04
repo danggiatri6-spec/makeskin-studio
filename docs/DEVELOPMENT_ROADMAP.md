@@ -163,3 +163,5 @@ The 3D preview keeps an undeformed vertex buffer and applies the selected target
 - [x] 新增可选 `makeskin_rig_core`（`IRigSession` / `UvwRigBackend`）及 `UvwRigBackendTests`（依赖 `MAKESKIN_UVW_SOURCE_DIR`）
 - [ ] 在 GitHub Actions Windows CI / Qt6 环境验证完整桌面程序与全部测试
 - [ ] 将 `IRigSession::skinMatrices()` 接入 `Preview3D` GPU 蒙皮着色器，并将 `TwoPartSkinRemapper` 接入导出菜单（详见 [UVW_INTEGRATION_NOTES.md](UVW_INTEGRATION_NOTES.md)）
+- [x] 新增 `makeskin_export_core`（纯 C++17）：支持导出身体模型 `.obj` / `.glb` 及两段式 `.skin`（目录与 ZIP 包）
+- [ ] 在 `MainWindow` 菜单接入 `.obj` / `.glb` / `.skin` 导出入口（待 Qt6 环境）
