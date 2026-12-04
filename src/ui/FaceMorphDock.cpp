@@ -145,9 +145,9 @@ void FaceMorphDock::setMeshLoaded(bool loaded)
     for (SliderBinding &binding : m_bindings) {
         QStringList lowPaths, highPaths;
         for (const QString &relative : binding.negativeTargets) {
-            const QString resolved = relative;
-            lowPaths.append(QDir(m_assetRoot).filePath(
-                QStringLiteral("targets/") + resolved.replace("{gender}", m_gender)));
+            QString resolved = relative;
+            resolved.replace("{gender}", m_gender);
+            lowPaths.append(QDir(m_assetRoot).filePath(QStringLiteral("targets/") + resolved));
         }
         for (const QString &relative : binding.positiveTargets) {
             QString resolved = relative;

@@ -647,7 +647,7 @@ bool Preview3D::loadMorphTargetGroup(const QString &channelId,
 
     channel.weight = 0.5f;
     m_morphChannels.insert(channelId, channel);
-    m_morphDeltas.clear();
+    // Keep the already-loaded gender/base morph active alongside these channels.
     m_morphTargetName = label;
     applyMorphWeight();
     if (error) error->clear();
