@@ -90,7 +90,15 @@ jobs:
                     if (!(Test-Path -LiteralPath $targetPath)) {
                       throw "Morph target missing for $mappingName / $($slider.id): $targetPath"
                     }
-                    if (!(Select-String -LiteralPath $targetPath -Pattern '^# basemesh hm08
+                    if (!(Select-String -LiteralPath $targetPath -Pattern 'basemesh hm08' -Quiet)) {
+                      throw "Morph target does not declare hm08: $targetPath"
+                    }
+                  }
+                }
+              }
+            }
+          }
+          Write-Host "Validated all face/body morph mappings and hm08 TARGET files."
 
       - name: Configure
         run: cmake -S . -B build -A x64 -DBUILD_TESTING=ON
