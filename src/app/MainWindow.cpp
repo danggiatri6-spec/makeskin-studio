@@ -379,6 +379,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         restoreState(workspaceSettings.value("workspace/windowState").toByteArray());
     if (workspaceSettings.contains("workspace/windowGeometry"))
         restoreGeometry(workspaceSettings.value("workspace/windowGeometry").toByteArray());
+    // Make the newly restored face controls immediately discoverable on first launch.
+    m_faceMorphDock->raise();
 
     connect(m_assetLibraryDock, &AssetLibraryDock::assetActivated,
             this, [this](const QString &path, const QString &kind) {
