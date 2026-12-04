@@ -1627,6 +1627,8 @@ void MainWindow::loadAvatarMesh()
         QMessageBox::warning(this, "Cannot load 3D mesh", error);
         return;
     }
+    if (m_faceMorphDock) m_faceMorphDock->setMeshLoaded(false);
+    if (m_bodyMorphDock) m_bodyMorphDock->setMeshLoaded(false);
     m_morphWeight->setEnabled(false);
     m_chestWeight->setEnabled(false);
     m_backWeight->setEnabled(false);
@@ -1768,6 +1770,8 @@ void MainWindow::loadMakeHumanProxy()
         QMessageBox::warning(this, "Cannot load proxy mesh", error);
         return;
     }
+    if (m_faceMorphDock) m_faceMorphDock->setMeshLoaded(false);
+    if (m_bodyMorphDock) m_bodyMorphDock->setMeshLoaded(false);
     refreshMaterialSlotSelectors();
     updatePreviewMaterialTextures();
 

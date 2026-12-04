@@ -585,7 +585,7 @@ bool Preview3D::loadMorphTargetPair(const QString &channelId, const QString &low
     for (const auto &delta : high.deltas()) channel.increaseDeltas.insert(delta.vertexIndex, delta.offset);
     channel.weight = 0.5f;
     m_morphChannels.insert(channelId, channel);
-    m_morphDeltas.clear();
+    // Preserve the gender/base macro morph while adding another independent channel.
     m_morphTargetName = "MakeHuman muscle preset";
     applyMorphWeight();
     return true;
