@@ -58,6 +58,23 @@ f 1 1 7
     expect(report.destructiveCleanupAllowed).toBe(false);
   });
 
+  it("flags nearby similarly oriented faces in separate components for review", () => {
+    const obj = `v 0 0 0
+v 1 0 0
+v 0 1 0
+v 0 0 0.001
+v 1 0 0.001
+v 0 1 0.001
+f 1 2 3
+f 4 5 6
+`;
+    const report = analyzeObjDocument(parseObjDocument(obj));
+    expect(report.nearSurfaceComponentPairs).toHaveLength(1);
+    expect(report.nearSurfaceComponentPairs[0].matchingTrianglePairs).toBe(1);
+    expect(report.nearSurfaceComponentPairs[0].reviewCandidate).toBe(false);
+    expect(report.destructiveCleanupAllowed).toBe(false);
+  });
+
   it("does not silently accept invalid or forward indices", () => {
     const document = parseObjDocument("v 0 0 0\nf 1 2 3");
     expect(document.faces).toHaveLength(0);
