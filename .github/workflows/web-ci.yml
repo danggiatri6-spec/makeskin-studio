@@ -2,7 +2,7 @@ name: Web CI
 
 on:
   push:
-    branches: [main, "feat/web-app-foundation"]
+    branches: [main, "feat/web-app-foundation", "feat/builtin-avatar-skin-library"]
     paths:
       - "web/**"
       - ".github/workflows/web-ci.yml"
