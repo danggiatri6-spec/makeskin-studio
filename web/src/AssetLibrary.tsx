@@ -6,11 +6,13 @@ type LibraryAsset = {
   compatibility: string; size: string; sourceUrl: string; projectUrl: string; description: string;
 };
 type LibraryCatalog = { schemaVersion: number; assets: LibraryAsset[] };
+type InstalledSkin = { id: string; name: string; packId: string; textureUrl: string; materialUrl: string; license: string; uvCompatibility: string };
+type InstalledCatalog = { schemaVersion: number; generatedUtc: string; packCount: number; skinCount: number; skins: InstalledSkin[] };
 
 const filters = ["All", "Skin", "Avatar", "Hair", "VRM", "Realistic"];
 
 export default function AssetLibrary() {
-  const [catalog, setCatalog] = useState<LibraryCatalog | null>(null);
+  const [catalog, setCatalog] = useState<LibraryCatalog | null>(null);\n  const [installed, setInstalled] = useState<InstalledCatalog | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All");
   const [error, setError] = useState("");
@@ -58,7 +60,7 @@ export default function AssetLibrary() {
         </article>)}
         {assets.length === 0 && <div className="library-message">No assets match this search.</div>}
       </div>}
-      <div className="library-footnote">Important: catalogued does not mean installed. Official CC0 archives are currently source-download entries, not yet shipped in this web build. Third-party items remain excluded from bundling until exact file-level redistribution rights are verified. A standalone VRM/GLB is not automatically compatible with the shared body mesh.</div>
+      {installed && <div className="installed-skins"><div className="installed-skins-heading"><h3>Installed MakeHuman Skin Materials</h3><span>{installed.skinCount} materials · {installed.packCount} packs</span></div><div className="installed-skins-grid">{installed.skins.map((skin) => <article className="installed-skin-card" key={skin.id}><img src={`${import.meta.env.BASE_URL}library/${skin.textureUrl}`} loading="lazy" alt={skin.name} /><div><strong>{skin.name}</strong><small>{skin.packId} · {skin.license} · UV: {skin.uvCompatibility}</small></div><a href={`${import.meta.env.BASE_URL}library/${skin.materialUrl}`} target="_blank" rel="noreferrer">MHMAT</a></article>)}</div></div>}\n      <div className="library-footnote">Important: catalogued does not mean installed. Official CC0 archives are currently source-download entries, not yet shipped in this web build. Third-party items remain excluded from bundling until exact file-level redistribution rights are verified. A standalone VRM/GLB is not automatically compatible with the shared body mesh.</div>
     </section>
   );
 }
