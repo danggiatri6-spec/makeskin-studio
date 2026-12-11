@@ -33,7 +33,7 @@ The current product is a C++17 / Qt 6 desktop application. Existing capabilities
 - [x] Surface component and warning reports in the browser workspace.
 - [x] Add unit tests for parser/index behavior and non-destructive safety invariants.
 - [ ] Run diagnostics against the actual staged official MakeHuman base/proxy OBJ assets and save reports with source hashes.
-- [ ] Add spatially indexed near-surface pairing and candidate-shell confidence scoring; candidate detection must not trigger deletion.
+- [ ] Calibrate near-surface tolerance and candidate thresholds against the actual MakeHuman source mesh and known intentional separate anatomy; candidate detection must not trigger deletion.
 - [ ] Specify the accepted MakeHuman base mesh identity, source version and license.
 - Parse OBJ positions, UVs, normals, faces, groups, object names, material assignments and smoothing groups without discarding source metadata.
 - Build connected-component, duplicate-face, coincident-surface and spatial-overlap diagnostics.
