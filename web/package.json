@@ -8,7 +8,7 @@
     "build": "npm run typecheck && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run",
+    "test": "vitest run && node --test tests/catalog-validation.test.mjs",
     "validate:catalog": "node scripts/validate-asset-catalog.mjs"
   },
   "dependencies": {
