@@ -75,6 +75,31 @@ f 4 5 6
     expect(report.destructiveCleanupAllowed).toBe(false);
   });
 
+  it("scores shell-review evidence transparently without declaring a shell or enabling deletion", () => {
+    const obj = `v 0 0 0
+v 1 0 0
+v 0 1 0
+v 0 0 0.0001
+v 1 0 0.0001
+v 0 1 0.0001
+g outer_shell
+f 1 2 3
+f 1 2 3
+f 1 2 3
+g body
+f 4 5 6
+f 4 5 6
+f 4 5 6
+`;
+    const report = analyzeObjDocument(parseObjDocument(obj));
+    expect(report.nearSurfaceComponentPairs).toHaveLength(1);
+    const pair = report.nearSurfaceComponentPairs[0];
+    expect(pair.reviewPriority).toBe(true);
+    expect(pair.reviewScore).toBeGreaterThanOrEqual(50);
+    expect(pair.reviewSignals.some((signal) => signal.includes("naming hint"))).toBe(true);
+    expect(report.destructiveCleanupAllowed).toBe(false);
+  });
+
   it("does not silently accept invalid or forward indices", () => {
     const document = parseObjDocument("v 0 0 0\nf 1 2 3");
     expect(document.faces).toHaveLength(0);
