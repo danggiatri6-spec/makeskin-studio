@@ -120,3 +120,13 @@ npm run build
 - Geometry counts are visible.
 - No source asset is modified and no faces are removed.
 - Existing desktop build and tests remain unchanged.
+
+
+## GitHub Pages deployment
+
+- The web app is published from the `feat/web-app-foundation` branch using `.github/workflows/deploy-web-pages.yml`.
+- Deployment runs after pushes affecting `web/**` or the deployment workflow, and can also be started manually.
+- Typecheck, Vitest and production build run before the Pages artifact is deployed.
+- Vite uses `/makeskin-studio/` as the production base path on GitHub Actions and `/` for local development.
+- Expected project URL: https://danggiatri6-spec.github.io/makeskin-studio/
+- Repository Pages settings must permit GitHub Actions as the publishing source. The first deployment will verify that Pages is enabled and available.
