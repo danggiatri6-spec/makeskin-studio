@@ -39,6 +39,9 @@ export type NearSurfaceComponentPair = {
   matchingTrianglePairs: number;
   minimumCentroidDistance: number;
   reviewCandidate: boolean;
+  reviewScore: number;
+  reviewPriority: boolean;
+  reviewSignals: string[];
 };
 
 export type MeshAnalysisReport = {
@@ -353,15 +356,38 @@ export function analyzeObjDocument(document: ObjDocument, epsilon = 1e-6): MeshA
     if (!bins.has(key)) bins.set(key, []);
     bins.get(key)!.push(current);
   }
+  const componentById = new Map(components.map((component) => [component.id, component]));
   const nearSurfaceComponentPairs = [...pairStats.values()]
     .sort((a, b) => b.count - a.count)
-    .map((pair) => ({
-      componentA: pair.componentA,
-      componentB: pair.componentB,
-      matchingTrianglePairs: pair.count,
-      minimumCentroidDistance: pair.minDistance,
-      reviewCandidate: pair.count >= 3,
-    }));
+    .map((pair) => {
+      const a = componentById.get(pair.componentA)!;
+      const b = componentById.get(pair.componentB)!;
+      const signals: string[] = [];
+      let reviewScore = 0;
+      if (pair.count >= 10) { reviewScore += 50; signals.push("10+ nearby similarly oriented triangle pairs"); }
+      else if (pair.count >= 3) { reviewScore += 35; signals.push("3+ nearby similarly oriented triangle pairs"); }
+      if (a.metadataHint || b.metadataHint) { reviewScore += 20; signals.push("OBJ metadata contains an auxiliary-geometry naming hint"); }
+      const smaller = Math.min(a.faceCount, b.faceCount);
+      const larger = Math.max(a.faceCount, b.faceCount);
+      if (larger > 0 && smaller / larger >= 0.05 && smaller / larger <= 0.8) {
+        reviewScore += 15;
+        signals.push("component face counts have a plausible secondary-surface ratio");
+      }
+      if (diagonal > 0 && pair.minDistance / diagonal <= 0.0005) {
+        reviewScore += 15;
+        signals.push("minimum centroid gap is very small relative to mesh bounds");
+      }
+      return {
+        componentA: pair.componentA,
+        componentB: pair.componentB,
+        matchingTrianglePairs: pair.count,
+        minimumCentroidDistance: pair.minDistance,
+        reviewCandidate: pair.count >= 3,
+        reviewScore: Math.min(reviewScore, 100),
+        reviewPriority: reviewScore >= 50,
+        reviewSignals: signals,
+      };
+    });
 
   const metadataHints = components.filter((component) => component.metadataHint)
     .map((component) => `Component ${component.id} has an OBJ name suggesting auxiliary geometry; this is a review hint, not proof.`);
