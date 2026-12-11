@@ -266,39 +266,28 @@ export function analyzeObjDocument(document: ObjDocument, epsilon = 1e-6): MeshA
   }
 
   const componentRoots = [...componentFaces.keys()];
-  const components = componentRoots.map((root, id) => {
+  const componentEntries = componentRoots.map((root, id) => {
     const item = bounds.get(root)!;
     const objectNames = [...item.objects].sort();
     const groupNames = [...item.groups].sort();
     const materialNames = [...item.materials].sort();
     return {
-      id: id + 1,
-      faceCount: componentFaces.get(root)!.size,
-      uniquePositionCount: componentPositions.get(root)!.size,
-      boundsMin: item.min,
-      boundsMax: item.max,
-      objectNames,
-      groupNames,
-      materialNames,
-      metadataHint: [...objectNames, ...groupNames, ...materialNames].some((name) => shellHint.test(name)),
+      root,
+      report: {
+        id: id + 1,
+        faceCount: componentFaces.get(root)!.size,
+        uniquePositionCount: componentPositions.get(root)!.size,
+        boundsMin: item.min,
+        boundsMax: item.max,
+        objectNames,
+        groupNames,
+        materialNames,
+        metadataHint: [...objectNames, ...groupNames, ...materialNames].some((name) => shellHint.test(name)),
+      },
     };
-  }).sort((a, b) => b.faceCount - a.faceCount);
-
-  const componentIdByRoot = new Map<number, number>();
-  components.forEach((component) => {
-    const root = componentRoots.find((candidate) => {
-      const firstFace = componentFaces.get(candidate)!.values().next().value as number;
-      const face = document.faces[firstFace];
-      const names = [face.objectName, ...face.groups, ...(face.materialName ? [face.materialName] : [])].sort();
-      return component.faceCount === componentFaces.get(candidate)!.size &&
-        component.uniquePositionCount === componentPositions.get(candidate)!.size &&
-        component.objectNames.join("|") === [...new Set([...componentFaces.get(candidate)!].flatMap((i) => [document.faces[i].objectName]))].sort().join("|") &&
-        component.groupNames.join("|") === [...new Set([...componentFaces.get(candidate)!].flatMap((i) => document.faces[i].groups))].sort().join("|") &&
-        component.materialNames.join("|") === [...new Set([...componentFaces.get(candidate)!].flatMap((i) => document.faces[i].materialName ? [document.faces[i].materialName!] : []))].sort().join("|") &&
-        names.length >= 0;
-    });
-    if (root !== undefined) componentIdByRoot.set(root, component.id);
-  });
+  }).sort((a, b) => b.report.faceCount - a.report.faceCount);
+  const components = componentEntries.map((entry) => entry.report);
+  const componentIdByRoot = new Map(componentEntries.map((entry) => [entry.root, entry.report.id]));
 
   const min = [Infinity, Infinity, Infinity];
   const max = [-Infinity, -Infinity, -Infinity];
