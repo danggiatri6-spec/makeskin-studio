@@ -30,16 +30,18 @@ The current product is a C++17 / Qt 6 desktop application. Existing capabilities
 ### W1 — Canonical base mesh and outer-shell audit
 - [x] Add a non-destructive OBJ parser preserving original position/UV/normal indices, face-corner UV references, object/group/material/smoothing metadata, and negative indices.
 - [x] Add diagnostics for connected components, duplicate/coincident triangles, degenerate triangles, and missing UV corners.
+- [x] Add transparent evidence scoring for near-surface component pairs; scores prioritize human review and never authorize deletion.
 - [x] Surface component and warning reports in the browser workspace.
 - [x] Export a JSON audit report containing source SHA-256, component diagnostics, warnings and explicit non-destructive safety flags.
 - [x] Add unit tests for parser/index behavior and non-destructive safety invariants.
 - [ ] Run diagnostics against the actual staged official MakeHuman base/proxy OBJ assets and save reports with source hashes.
+- [ ] Validate review-score calibration against known MakeHuman shell and intentional-anatomy fixtures; current score is a triage heuristic only.
 - [ ] Calibrate near-surface tolerance and candidate thresholds against the actual MakeHuman source mesh and known intentional separate anatomy; candidate detection must not trigger deletion.
 - [ ] Specify the accepted MakeHuman base mesh identity, source version and license.
 - Parse OBJ positions, UVs, normals, faces, groups, object names, material assignments and smoothing groups without discarding source metadata.
 - Build connected-component, duplicate-face, coincident-surface and spatial-overlap diagnostics.
 - Distinguish the actual human body surface from auxiliary outer shells using explicit source metadata where available and geometric evidence where necessary.
-- Produce a review report and candidate face mask before deletion.
+- Produce a review report and candidate face mask before deletion. The current browser report assigns a transparent 0–100 evidence score to near-surface component pairs; the score is a manual-review priority only, not a probability that a component is a shell.
 - Never infer that every disconnected component is disposable; eyes, mouth cavity, lashes, teeth or other intentional anatomy may be separate.
 - Keep original vertex indices and provide a deterministic old-to-new vertex map. Preserve UV seam duplicates and per-corner UV assignments.
 - Require visual review and topology/UV regression tests before enabling destructive export.
