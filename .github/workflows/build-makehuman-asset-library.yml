@@ -1,6 +1,12 @@
 name: Build MakeHuman Asset Library
 
 on:
+  push:
+    branches: ["feat/builtin-avatar-skin-library"]
+    paths:
+      - ".github/workflows/build-makehuman-asset-library.yml"
+      - "tools/Download-MakeHumanAssets.ps1"
+      - "tools/Publish-MakeHumanAssetsToWeb.ps1"
   workflow_dispatch:
     inputs:
       include_system_assets:
