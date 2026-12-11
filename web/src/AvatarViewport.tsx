@@ -39,55 +39,58 @@ export default function AvatarViewport({ model, textureUrl }: Props) {
 
     let activeModel: THREE.Group | null = null;
     let loadedTexture: THREE.Texture | null = null;
+    let disposed = false;
 
-    const applyModel = () => {
-      if (activeModel) {
-        scene.remove(activeModel);
-        activeModel.traverse((node) => {
-          if (node instanceof THREE.Mesh) {
-            const materials = Array.isArray(node.material) ? node.material : [node.material];
-            materials.forEach((material) => material.dispose());
-          }
-        });
-      }
-      if (!model) {
-        activeModel = null;
-        return;
-      }
-      activeModel = model;
-      if (textureUrl) {
-        new THREE.TextureLoader().load(textureUrl, (texture) => {
-          loadedTexture?.dispose();
-          loadedTexture = texture;
-          texture.colorSpace = THREE.SRGBColorSpace;
-          activeModel?.traverse((node) => {
-            if (node instanceof THREE.Mesh) {
-              const material = new THREE.MeshStandardMaterial({
-                map: texture,
-                roughness: 0.82,
-                metalness: 0,
-                side: THREE.DoubleSide,
-              });
-              node.material = material;
-            }
-          });
-        });
-      } else {
-        activeModel.traverse((node) => {
-          if (node instanceof THREE.Mesh) {
-            node.material = new THREE.MeshStandardMaterial({
-              color: "#b8a99c",
-              roughness: 0.86,
-              side: THREE.DoubleSide,
-            });
-          }
-        });
-      }
-      scene.add(activeModel);
+    if (model) {
+      // Clone the hierarchy so centering/material changes never mutate the imported source model.
+      activeModel = model.clone(true);
+      activeModel.traverse((node) => {
+        if (node instanceof THREE.Mesh) {
+          const sourceMaterials = Array.isArray(node.material) ? node.material : [node.material];
+          const clonedMaterials = sourceMaterials.map((material) => material.clone());
+          node.material = Array.isArray(node.material) ? clonedMaterials : clonedMaterials[0];
+        }
+      });
+
       const bounds = new THREE.Box3().setFromObject(activeModel);
       const center = bounds.getCenter(new THREE.Vector3());
       const size = bounds.getSize(new THREE.Vector3());
       activeModel.position.sub(center);
+      scene.add(activeModel);
+
+      const applyMaterial = (map: THREE.Texture | null) => {
+        activeModel?.traverse((node) => {
+          if (!(node instanceof THREE.Mesh)) return;
+          const material = new THREE.MeshStandardMaterial({
+            map,
+            color: map ? 0xffffff : new THREE.Color("#b8a99c"),
+            roughness: 0.84,
+            metalness: 0,
+            side: THREE.DoubleSide,
+          });
+          const oldMaterials = Array.isArray(node.material) ? node.material : [node.material];
+          oldMaterials.forEach((oldMaterial) => oldMaterial.dispose());
+          node.material = material;
+        });
+      };
+
+      if (textureUrl) {
+        new THREE.TextureLoader().load(textureUrl, (texture) => {
+          if (disposed) {
+            texture.dispose();
+            return;
+          }
+          loadedTexture?.dispose();
+          loadedTexture = texture;
+          texture.colorSpace = THREE.SRGBColorSpace;
+          applyMaterial(texture);
+        }, undefined, () => {
+          if (!disposed) applyMaterial(null);
+        });
+      } else {
+        applyMaterial(null);
+      }
+
       controls.target.set(0, 0, 0);
       const largest = Math.max(size.x, size.y, size.z, 0.1);
       camera.position.set(largest * 0.15, largest * 0.2, largest * 2.7);
@@ -95,8 +98,7 @@ export default function AvatarViewport({ model, textureUrl }: Props) {
       camera.far = largest * 100;
       camera.updateProjectionMatrix();
       controls.update();
-    };
-    applyModel();
+    }
 
     const resize = () => {
       const width = Math.max(host.clientWidth, 1);
@@ -118,11 +120,20 @@ export default function AvatarViewport({ model, textureUrl }: Props) {
     render();
 
     return () => {
+      disposed = true;
       cancelAnimationFrame(frame);
       observer.disconnect();
       controls.dispose();
       loadedTexture?.dispose();
-      if (activeModel) scene.remove(activeModel);
+      if (activeModel) {
+        scene.remove(activeModel);
+        activeModel.traverse((node) => {
+          if (node instanceof THREE.Mesh) {
+            const materials = Array.isArray(node.material) ? node.material : [node.material];
+            materials.forEach((material) => material.dispose());
+          }
+        });
+      }
       renderer.dispose();
       renderer.domElement.remove();
     };
