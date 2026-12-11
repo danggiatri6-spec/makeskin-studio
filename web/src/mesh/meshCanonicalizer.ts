@@ -33,6 +33,14 @@ export type MeshComponentReport = {
   metadataHint: boolean;
 };
 
+export type NearSurfaceComponentPair = {
+  componentA: number;
+  componentB: number;
+  matchingTrianglePairs: number;
+  minimumCentroidDistance: number;
+  reviewCandidate: boolean;
+};
+
 export type MeshAnalysisReport = {
   positionCount: number;
   texcoordCount: number;
@@ -41,6 +49,7 @@ export type MeshAnalysisReport = {
   triangleCount: number;
   components: MeshComponentReport[];
   duplicateTriangleCount: number;
+  nearSurfaceComponentPairs: NearSurfaceComponentPair[];
   degenerateTriangleCount: number;
   missingUvCornerCount: number;
   metadataHints: string[];
@@ -139,19 +148,20 @@ export function parseObjDocument(source: string): ObjDocument {
 
 type Triangle = {
   face: ObjFace;
+  faceIndex: number;
   positions: [number, number, number];
   points: [[number, number, number], [number, number, number], [number, number, number]];
 };
 
 function trianglesOf(document: ObjDocument): Triangle[] {
   const triangles: Triangle[] = [];
-  for (const face of document.faces) {
+  document.faces.forEach((face, faceIndex) => {
     for (let i = 1; i < face.corners.length - 1; i++) {
       const corners = [face.corners[0], face.corners[i], face.corners[i + 1]];
       const points = corners.map((corner) => document.positions[corner.position]) as Triangle["points"];
-      triangles.push({ face, positions: corners.map((corner) => corner.position) as Triangle["positions"], points });
+      triangles.push({ face, faceIndex, positions: corners.map((corner) => corner.position) as Triangle["positions"], points });
     }
-  }
+  });
   return triangles;
 }
 
@@ -255,7 +265,8 @@ export function analyzeObjDocument(document: ObjDocument, epsilon = 1e-6): MeshA
     duplicateMap.set(key, count + 1);
   }
 
-  const components = [...componentFaces.keys()].map((root, id) => {
+  const componentRoots = [...componentFaces.keys()];
+  const components = componentRoots.map((root, id) => {
     const item = bounds.get(root)!;
     const objectNames = [...item.objects].sort();
     const groupNames = [...item.groups].sort();
@@ -273,10 +284,101 @@ export function analyzeObjDocument(document: ObjDocument, epsilon = 1e-6): MeshA
     };
   }).sort((a, b) => b.faceCount - a.faceCount);
 
+  const componentIdByRoot = new Map<number, number>();
+  components.forEach((component) => {
+    const root = componentRoots.find((candidate) => {
+      const firstFace = componentFaces.get(candidate)!.values().next().value as number;
+      const face = document.faces[firstFace];
+      const names = [face.objectName, ...face.groups, ...(face.materialName ? [face.materialName] : [])].sort();
+      return component.faceCount === componentFaces.get(candidate)!.size &&
+        component.uniquePositionCount === componentPositions.get(candidate)!.size &&
+        component.objectNames.join("|") === [...new Set([...componentFaces.get(candidate)!].flatMap((i) => [document.faces[i].objectName]))].sort().join("|") &&
+        component.groupNames.join("|") === [...new Set([...componentFaces.get(candidate)!].flatMap((i) => document.faces[i].groups))].sort().join("|") &&
+        component.materialNames.join("|") === [...new Set([...componentFaces.get(candidate)!].flatMap((i) => document.faces[i].materialName ? [document.faces[i].materialName!] : []))].sort().join("|") &&
+        names.length >= 0;
+    });
+    if (root !== undefined) componentIdByRoot.set(root, component.id);
+  });
+
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-Infinity, -Infinity, -Infinity];
+  for (const point of document.positions) for (let axis = 0; axis < 3; axis++) {
+    min[axis] = Math.min(min[axis], point[axis]);
+    max[axis] = Math.max(max[axis], point[axis]);
+  }
+  const diagonal = Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]);
+  const surfaceTolerance = Math.max(diagonal * 0.002, epsilon * 10);
+  const bins = new Map<string, Array<{ triangle: Triangle; componentRoot: number; centroid: [number, number, number]; normal: [number, number, number]; area: number }>>();
+  const pairStats = new Map<string, { componentA: number; componentB: number; count: number; minDistance: number }>();
+  const cell = (value: number) => Math.floor(value / surfaceTolerance);
+  const binKey = (x: number, y: number, z: number) => `${x},${y},${z}`;
+  for (const triangle of triangles) {
+    const root = faceComponent.find(triangle.faceIndex);
+    const [a, b, cPoint] = triangle.points;
+    const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const ac = [cPoint[0] - a[0], cPoint[1] - a[1], cPoint[2] - a[2]];
+    const cross = [
+      ab[1] * ac[2] - ab[2] * ac[1],
+      ab[2] * ac[0] - ab[0] * ac[2],
+      ab[0] * ac[1] - ab[1] * ac[0],
+    ];
+    const length = Math.hypot(cross[0], cross[1], cross[2]);
+    const area = length * 0.5;
+    if (length === 0) continue;
+    const current = {
+      triangle,
+      componentRoot: root,
+      centroid: [(a[0] + b[0] + cPoint[0]) / 3, (a[1] + b[1] + cPoint[1]) / 3, (a[2] + b[2] + cPoint[2]) / 3] as [number, number, number],
+      normal: [cross[0] / length, cross[1] / length, cross[2] / length] as [number, number, number],
+      area,
+    };
+    const bx = cell(current.centroid[0]), by = cell(current.centroid[1]), bz = cell(current.centroid[2]);
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+      const nearby = bins.get(binKey(bx + dx, by + dy, bz + dz)) ?? [];
+      for (const previous of nearby) {
+        if (previous.componentRoot === root) continue;
+        const distance = Math.hypot(
+          current.centroid[0] - previous.centroid[0],
+          current.centroid[1] - previous.centroid[1],
+          current.centroid[2] - previous.centroid[2],
+        );
+        if (distance > surfaceTolerance) continue;
+        const normalAgreement = Math.abs(
+          current.normal[0] * previous.normal[0] +
+          current.normal[1] * previous.normal[1] +
+          current.normal[2] * previous.normal[2],
+        );
+        const areaRatio = current.area / previous.area;
+        if (normalAgreement < 0.96 || areaRatio < 0.5 || areaRatio > 2) continue;
+        const aId = componentIdByRoot.get(root) ?? 0;
+        const bId = componentIdByRoot.get(previous.componentRoot) ?? 0;
+        const componentA = Math.min(aId, bId), componentB = Math.max(aId, bId);
+        const key = `${componentA}:${componentB}`;
+        const stat = pairStats.get(key) ?? { componentA, componentB, count: 0, minDistance: Infinity };
+        stat.count++;
+        stat.minDistance = Math.min(stat.minDistance, distance);
+        pairStats.set(key, stat);
+      }
+    }
+    const key = binKey(bx, by, bz);
+    if (!bins.has(key)) bins.set(key, []);
+    bins.get(key)!.push(current);
+  }
+  const nearSurfaceComponentPairs = [...pairStats.values()]
+    .sort((a, b) => b.count - a.count)
+    .map((pair) => ({
+      componentA: pair.componentA,
+      componentB: pair.componentB,
+      matchingTrianglePairs: pair.count,
+      minimumCentroidDistance: pair.minDistance,
+      reviewCandidate: pair.count >= 3,
+    }));
+
   const metadataHints = components.filter((component) => component.metadataHint)
     .map((component) => `Component ${component.id} has an OBJ name suggesting auxiliary geometry; this is a review hint, not proof.`);
   const warnings = [...document.warnings];
   if (duplicateTriangleCount > 0) warnings.push(`${duplicateTriangleCount} duplicate/coincident triangles detected; inspect before removal.`);
+  if (nearSurfaceComponentPairs.length > 0) warnings.push(`${nearSurfaceComponentPairs.length} component pair(s) contain nearby, similarly oriented surface triangles; these are review candidates, not proof of an outer shell.`);
   if (degenerateTriangleCount > 0) warnings.push(`${degenerateTriangleCount} zero-area or near-zero-area triangles detected.`);
   if (components.length > 1) warnings.push(`${components.length} connected components detected. Disconnected anatomy may be intentional.`);
   if (missingUvCornerCount > 0) warnings.push(`${missingUvCornerCount} face corners have no UV coordinate.`);
@@ -289,6 +391,7 @@ export function analyzeObjDocument(document: ObjDocument, epsilon = 1e-6): MeshA
     triangleCount: triangles.length,
     components,
     duplicateTriangleCount,
+    nearSurfaceComponentPairs,
     degenerateTriangleCount,
     missingUvCornerCount,
     metadataHints,
