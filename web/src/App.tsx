@@ -205,7 +205,7 @@ export default function App() {
         </article>
       </section>
 
-      <AssetLibrary />
+      <AssetLibrary hasModel={Boolean(model)} onPreviewTexture={(url, name) => { setTextureUrl(url); setTextureName(name); setNotice("Testing the selected skin on the imported mesh. UV compatibility is not yet certified."); }} />
 
       <footer className="app-footer"><span>{notice}</span><span>Desktop edition remains unchanged · Web migration in progress</span></footer>
     </main>
