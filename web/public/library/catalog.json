@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "catalogName": "MakeSkin Studio Avatar & Skin Library",
+  "generatedAt": "2026-12-11",
+  "policy": {
+    "bundledMeans": "Files are shipped by MakeSkin and have passed license and integrity checks.",
+    "sourceAvailableMeans": "A publisher download is available, but the files are not yet bundled in this repository.",
+    "reviewRequiredMeans": "A candidate source is listed for evaluation; redistribution permission is not yet verified."
+  },
+  "assets": [
+    {
+      "id": "mh-system",
+      "name": "MakeHuman System Assets",
+      "publisher": "MakeHuman Community",
+      "kind": "asset-pack",
+      "categories": [
+        "Skin",
+        "Hair",
+        "Eyes",
+        "Teeth",
+        "Proxy"
+      ],
+      "license": "CC0-1.0",
+      "licenseStatus": "verified",
+      "distributionStatus": "source-available",
+      "compatibility": "MakeHuman hm08 ecosystem; individual proxy/UV compatibility still requires validation",
+      "size": "約267 MB",
+      "sourceUrl": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+      "projectUrl": "https://github.com/makehumancommunity/makehuman",
+      "description": "官方系统资源包，含皮肤、代理网格、眼睛、牙齿、头发、眉毛和睫毛。"
+    },
+    {
+      "id": "mh-female-skins",
+      "name": "Natural Female Skins",
+      "publisher": "MakeHuman Community",
+      "kind": "skin-pack",
+      "categories": [
+        "Skin",
+        "Realistic"
+      ],
+      "license": "CC0-1.0",
+      "licenseStatus": "verified",
+      "distributionStatus": "source-available",
+      "compatibility": "MakeHuman skin material; UV mapping must be checked against the selected canonical body",
+      "size": "約99 MB",
+      "sourceUrl": "https://files.makehumancommunity.org/asset_packs/skins01/skins01_cc0.zip",
+      "projectUrl": "https://github.com/makehumancommunity/makehuman",
+      "description": "官方女性写实皮肤资源包。"
+    },
+    {
+      "id": "mh-male-skins",
+      "name": "Natural Male Skins",
+      "publisher": "MakeHuman Community",
+      "kind": "skin-pack",
+      "categories": [
+        "Skin",
+        "Realistic"
+      ],
+      "license": "CC0-1.0",
+      "licenseStatus": "verified",
+      "distributionStatus": "source-available",
+      "compatibility": "MakeHuman skin material; UV mapping must be checked against the selected canonical body",
+      "size": "約72 MB",
+      "sourceUrl": "https://files.makehumancommunity.org/asset_packs/skins02/skins02_cc0.zip",
+      "projectUrl": "https://github.com/makehumancommunity/makehuman",
+      "description": "官方男性写实皮肤资源包。"
+    },
+    {
+      "id": "osa-registry",
+      "name": "Open Source Avatars Registry",
+      "publisher": "ToxSam community",
+      "kind": "avatar-collection",
+      "categories": [
+        "Avatar",
+        "VRM",
+        "GLB"
+      ],
+      "license": "Per-item license",
+      "licenseStatus": "review-required",
+      "distributionStatus": "review-required",
+      "compatibility": "Standalone by default; canonical conversion requires topology/UV/rig validation",
+      "size": "Registry",
+      "sourceUrl": "https://github.com/ToxSam/open-source-avatars",
+      "projectUrl": "https://github.com/ToxSam/open-source-avatars",
+      "description": "第三方开源 Avatar 汇总目录；必须逐个模型核实授权，不能按仓库统一打包。"
+    },
+    {
+      "id": "100avatars",
+      "name": "100Avatars",
+      "publisher": "PolygonalMind",
+      "kind": "avatar-collection",
+      "categories": [
+        "Avatar",
+        "VRM",
+        "FBX"
+      ],
+      "license": "CC0 claim; verify release contents",
+      "licenseStatus": "review-required",
+      "distributionStatus": "review-required",
+      "compatibility": "Standalone VRM/FBX; canonical compatibility not established",
+      "size": "Collection",
+      "sourceUrl": "https://github.com/PolygonalMind/100Avatars",
+      "projectUrl": "https://github.com/PolygonalMind/100Avatars",
+      "description": "第三方角色集合候选。需要逐个检查 release 文件、模型来源与再分发条件。"
+    },
+    {
+      "id": "vrm-samples",
+      "name": "VRM Samples",
+      "publisher": "madjin",
+      "kind": "avatar-collection",
+      "categories": [
+        "Avatar",
+        "VRM"
+      ],
+      "license": "Per-model terms",
+      "licenseStatus": "review-required",
+      "distributionStatus": "review-required",
+      "compatibility": "Standalone VRM; UV/rig differs by model",
+      "size": "Samples",
+      "sourceUrl": "https://github.com/madjin/vrm-samples",
+      "projectUrl": "https://github.com/madjin/vrm-samples",
+      "description": "VRM 示例集合；示例模型的授权与可再分发范围需逐个确认。"
+    },
+    {
+      "id": "vrm-avatar-maker",
+      "name": "VRM Avatar Maker",
+      "publisher": "ffunch",
+      "kind": "tool-and-assets",
+      "categories": [
+        "Avatar",
+        "MakeHuman"
+      ],
+      "license": "Code MIT; asset terms require per-file review",
+      "licenseStatus": "review-required",
+      "distributionStatus": "review-required",
+      "compatibility": "Potential MakeHuman-derived assets; inspect each source asset",
+      "size": "Source project",
+      "sourceUrl": "https://github.com/ffunch/vrm-avatar-maker",
+      "projectUrl": "https://github.com/ffunch/vrm-avatar-maker",
+      "description": "第三方 Avatar 制作工具，可作为资源来源与流程参考；代码许可不能替代模型/贴图许可。"
+    }
+  ]
+}

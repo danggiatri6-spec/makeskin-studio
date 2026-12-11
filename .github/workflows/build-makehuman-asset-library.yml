@@ -1,0 +1,60 @@
+name: Build MakeHuman Asset Library
+
+on:
+  push:
+    branches: ["feat/builtin-avatar-skin-library"]
+    paths:
+      - ".github/workflows/build-makehuman-asset-library.yml"
+      - "tools/Download-MakeHumanAssets.ps1"
+      - "tools/Publish-MakeHumanAssetsToWeb.ps1"
+  workflow_dispatch:
+    inputs:
+      include_system_assets:
+        description: Include the 267 MB MakeHuman system assets pack
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-assets:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/builtin-avatar-skin-library
+      - name: Download official CC0 MakeHuman packs
+        shell: pwsh
+        run: |
+          $downloadArgs = @{}
+          $includeSystemAssets = $true
+          if ("${{ github.event_name }}" -eq "workflow_dispatch" -and "${{ inputs.include_system_assets }}" -eq "false") {
+            $includeSystemAssets = $false
+          }
+          if (-not $includeSystemAssets) { $downloadArgs.SkipSystemAssets = $true }
+          ./tools/Download-MakeHumanAssets.ps1 @downloadArgs
+      - name: Publish installed skin catalog into web static assets
+        shell: pwsh
+        run: ./tools/Publish-MakeHumanAssetsToWeb.ps1
+      - name: Verify published catalog and files
+        shell: pwsh
+        run: |
+          $libraryRoot = "web/public/library"
+          $catalog = Get-Content "$libraryRoot/makehuman/installed-catalog.json" -Raw | ConvertFrom-Json
+          if ($catalog.skinCount -lt 1) { throw "No skin materials were published." }
+          foreach ($skin in $catalog.skins) {
+            $texture = Join-Path $libraryRoot ($skin.textureUrl.Replace("/", [IO.Path]::DirectorySeparatorChar))
+            $material = Join-Path $libraryRoot ($skin.materialUrl.Replace("/", [IO.Path]::DirectorySeparatorChar))
+            if (-not (Test-Path $texture)) { throw "Missing texture: $($skin.textureUrl) -> $texture" }
+            if (-not (Test-Path $material)) { throw "Missing material: $($skin.materialUrl) -> $material" }
+          }
+          Write-Host "Verified $($catalog.skinCount) skin materials in $($catalog.packCount) packs."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: makeskin-makehuman-library
+          path: web/public/library/makehuman/
+          if-no-files-found: error
+          retention-days: 30

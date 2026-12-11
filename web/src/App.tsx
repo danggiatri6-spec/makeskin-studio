@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
 import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
 import AvatarViewport from "./AvatarViewport";
+import AssetLibrary from "./AssetLibrary";
 import { analyzeObjDocument, parseObjDocument, type MeshAnalysisReport } from "./mesh/meshCanonicalizer";
 
 type ModelInfo = { name: string; vertices: number; faces: number; uvCount: number };
@@ -203,6 +204,8 @@ export default function App() {
           </div>}
         </article>
       </section>
+
+      <AssetLibrary hasModel={Boolean(model)} onPreviewTexture={(url, name) => { setTextureUrl(url); setTextureName(name); setNotice("Testing the selected skin on the imported mesh. UV compatibility is not yet certified."); }} />
 
       <footer className="app-footer"><span>{notice}</span><span>Desktop edition remains unchanged · Web migration in progress</span></footer>
     </main>
