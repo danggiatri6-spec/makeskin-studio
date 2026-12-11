@@ -9,9 +9,9 @@ type LibraryCatalog = { schemaVersion: number; assets: LibraryAsset[] };
 type InstalledSkin = { id: string; name: string; packId: string; textureUrl: string; materialUrl: string; license: string; uvCompatibility: string };
 type InstalledCatalog = { schemaVersion: number; generatedUtc: string; packCount: number; skinCount: number; skins: InstalledSkin[] };
 
-const filters = ["All", "Skin", "Avatar", "Hair", "VRM", "Realistic"];
+const filters = ["All", "Skin", "Avatar", "Hair", "VRM", "Realistic"];\ntype AssetLibraryProps = { hasModel: boolean; onPreviewTexture: (url: string, name: string) => void };
 
-export default function AssetLibrary() {
+export default function AssetLibrary({ hasModel, onPreviewTexture }: AssetLibraryProps) {
   const [catalog, setCatalog] = useState<LibraryCatalog | null>(null);
   const [installed, setInstalled] = useState<InstalledCatalog | null>(null);
   const [query, setQuery] = useState("");
@@ -72,7 +72,7 @@ export default function AssetLibrary() {
         <div className="installed-skins-grid">{installed.skins.map((skin) => <article className="installed-skin-card" key={skin.id}>
           <img src={`${import.meta.env.BASE_URL}library/${skin.textureUrl}`} loading="lazy" alt={skin.name} />
           <div><strong>{skin.name}</strong><small>{skin.packId} · {skin.license} · UV: {skin.uvCompatibility}</small></div>
-          <a href={`${import.meta.env.BASE_URL}library/${skin.materialUrl}`} target="_blank" rel="noreferrer">MHMAT</a>
+          <div className="installed-skin-actions"><button disabled={!hasModel} onClick={() => onPreviewTexture(`${import.meta.env.BASE_URL}library/${skin.textureUrl}`, skin.name)}>Test on current mesh</button><a href={`${import.meta.env.BASE_URL}library/${skin.materialUrl}`} target="_blank" rel="noreferrer">MHMAT</a></div>
         </article>)}</div>
       </div>}
       <div className="library-footnote">Catalog entries are not necessarily installed. Run the MakeHuman download and publish scripts to populate the installed skin previews. Third-party items remain excluded from bundling until exact file-level redistribution rights are verified. A standalone VRM/GLB is not automatically compatible with the shared body mesh.</div>
