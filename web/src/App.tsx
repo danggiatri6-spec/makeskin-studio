@@ -62,6 +62,7 @@ export default function App() {
   const [model, setModel] = useState<THREE.Group | null>(null);
   const [modelInfo, setModelInfo] = useState<ModelInfo | null>(null);
   const [meshReport, setMeshReport] = useState<MeshAnalysisReport | null>(null);
+  const [meshSourceHash, setMeshSourceHash] = useState<string | null>(null);
   const [textureUrl, setTextureUrl] = useState<string | null>(null);
   const [textureName, setTextureName] = useState<string | null>(null);
   const [notice, setNotice] = useState("Import a MakeHuman OBJ mesh to begin.");
@@ -75,16 +76,43 @@ export default function App() {
     try {
       const source = await file.text();
       const analysis = analyzeObjDocument(parseObjDocument(source));
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(source));
+      const sourceHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
       const parsed = new OBJLoader().parse(source);
       const info = countModel(parsed);
       info.name = file.name;
       setModel(parsed);
       setModelInfo(info);
       setMeshReport(analysis);
+      setMeshSourceHash(sourceHash);
       setNotice(info.uvCount > 0 ? "OBJ loaded. UV coordinates detected." : "OBJ loaded, but no UV coordinates were found.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Could not parse this OBJ file.");
     }
+  };
+
+  const exportMeshAudit = () => {
+    if (!meshReport || !modelInfo || !meshSourceHash) return;
+    const payload = {
+      schemaVersion: 1,
+      sourceFile: modelInfo.name,
+      sourceSha256: meshSourceHash,
+      generatedAt: new Date().toISOString(),
+      report: meshReport,
+      safety: {
+        sourceModified: false,
+        automaticFaceDeletion: false,
+        vertexReordering: false,
+        note: "Diagnostic evidence only. Candidate surfaces require visual and topology review before any cleanup."
+      }
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `${modelInfo.name.replace(/\\.obj$/i, "")}-mesh-audit.json`;
+    anchor.click();
+    URL.revokeObjectURL(url);
   };
 
   const loadTexture = (file?: File) => {
@@ -102,7 +130,7 @@ export default function App() {
         <div className="brand-copy"><strong>MakeSkin Studio</strong><span>WEB WORKSPACE · EARLY ACCESS</span></div>
         <div className="topbar-spacer" />
         <span className="status-dot" /> <span className="status-label">Local session</span>
-        <button className="quiet-button" onClick={() => { setModel(null); setModelInfo(null); setMeshReport(null); setNotice("Workspace cleared. Original files were not modified."); }}>Clear workspace</button>
+        <button className="quiet-button" onClick={() => { setModel(null); setModelInfo(null); setMeshReport(null); setMeshSourceHash(null); setNotice("Workspace cleared. Original files were not modified."); }}>Clear workspace</button>
       </header>
 
       <section className="intro-row">
@@ -144,6 +172,10 @@ export default function App() {
           <div className="panel-heading"><div><span className="panel-kicker">04 / CANONICAL MESH PIPELINE</span><h2>Base mesh diagnostics</h2></div><span className="panel-tag pending">{meshReport ? "ANALYZED" : "WAITING"}</span></div>
           <div className="pipeline-state"><span className="pipeline-indicator" /><div><strong>Non-destructive OBJ analysis</strong><span>{meshReport ? `${meshReport.components.length} connected components · ${meshReport.duplicateTriangleCount} duplicate triangles` : "Import an OBJ to inspect connected components and suspicious geometry."}</span></div></div>
           {meshReport && <div className="mesh-report">
+            <div className="audit-export-row">
+              <span>Source SHA-256 · <code>{meshSourceHash?.slice(0, 16)}…</code></span>
+              <button className="secondary-button" onClick={exportMeshAudit}>Export audit JSON</button>
+            </div>
             <div className="mesh-report-stats">
               <span><b>{meshReport.polygonCount.toLocaleString()}</b> polygons</span>
               <span><b>{meshReport.triangleCount.toLocaleString()}</b> triangles</span>
