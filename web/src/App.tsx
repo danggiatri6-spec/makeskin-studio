@@ -157,6 +157,13 @@ export default function App() {
                 {component.metadataHint && <em>name hint</em>}
               </div>)}
             </div>
+            {meshReport.nearSurfaceComponentPairs.length > 0 && <div className="surface-pairs">
+              <strong>Near-surface review signals</strong>
+              {meshReport.nearSurfaceComponentPairs.slice(0, 4).map((pair) => <div key={`${pair.componentA}-${pair.componentB}`}>
+                Components {pair.componentA} / {pair.componentB}: {pair.matchingTrianglePairs} similar face pair(s), min centroid gap {pair.minimumCentroidDistance.toFixed(5)}
+                {pair.reviewCandidate ? " · review candidate" : " · weak signal"}
+              </div>)}
+            </div>}
             {meshReport.warnings.length > 0 && <ul className="mesh-warnings">{meshReport.warnings.slice(0, 4).map((warning) => <li key={warning}>{warning}</li>)}</ul>}
             <p className="safety-note">Analysis only. No faces are deleted. Disconnected components, matching geometry or OBJ naming hints are not sufficient proof that a surface is an auxiliary shell. Export remains locked until the source topology, UV corners and vertex remap are verified.</p>
           </div>}
