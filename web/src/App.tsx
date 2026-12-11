@@ -110,7 +110,7 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = `${modelInfo.name.replace(/\\.obj$/i, "")}-mesh-audit.json`;
+    anchor.download = `${modelInfo.name.replace(/\.obj$/i, "")}-mesh-audit.json`;
     anchor.click();
     URL.revokeObjectURL(url);
   };
