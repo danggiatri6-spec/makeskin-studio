@@ -155,10 +155,6 @@ function trianglesOf(document: ObjDocument): Triangle[] {
   return triangles;
 }
 
-function distanceSquared(a: number[], b: number[]): number {
-  return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
-}
-
 function triangleAreaSquared(points: Triangle["points"]): number {
   const [a, b, c] = points;
   const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
@@ -201,7 +197,6 @@ class DisjointSet {
 
 export function analyzeObjDocument(document: ObjDocument, epsilon = 1e-6): MeshAnalysisReport {
   const triangles = trianglesOf(document);
-  const duplicateKeys = new Set<string>();
   let duplicateTriangleCount = 0;
   let degenerateTriangleCount = 0;
   let missingUvCornerCount = 0;
