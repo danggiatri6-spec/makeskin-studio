@@ -1,0 +1,6 @@
+# Downloaded and extracted MakeHuman asset packs (do not commit large binaries)
+/assets/makehuman/packs/
+/assets/makehuman/download-manifest.json
+/assets/makehuman/skin-catalog.json
+/assets/makehuman/proxy-catalog.json
+/web/public/library/makehuman/
