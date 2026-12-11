@@ -2,7 +2,7 @@ name: Web CI
 
 on:
   push:
-    branches: [main, "feat/web-app-foundation"]
+    branches: [main, "feat/web-app-foundation", "feat/builtin-avatar-skin-library"]
     paths:
       - "web/**"
       - ".github/workflows/web-ci.yml"
@@ -24,5 +24,6 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - run: npm run typecheck
+      - run: npm run validate:catalog
       - run: npm test
       - run: npm run build
