@@ -2,7 +2,7 @@ name: Deploy MakeSkin Studio Web to GitHub Pages
 
 on:
   push:
-    branches: [feat/web-app-foundation]
+    branches: [main]
     paths:
       - "web/**"
       - ".github/workflows/deploy-web-pages.yml"
