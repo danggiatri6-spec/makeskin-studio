@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
 import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
 import AvatarViewport from "./AvatarViewport";
+import { analyzeObjDocument, parseObjDocument, type MeshAnalysisReport } from "./mesh/meshCanonicalizer";
 
 type ModelInfo = { name: string; vertices: number; faces: number; uvCount: number };
 
@@ -60,6 +61,7 @@ function UVPreview({ model }: { model: THREE.Group | null }) {
 export default function App() {
   const [model, setModel] = useState<THREE.Group | null>(null);
   const [modelInfo, setModelInfo] = useState<ModelInfo | null>(null);
+  const [meshReport, setMeshReport] = useState<MeshAnalysisReport | null>(null);
   const [textureUrl, setTextureUrl] = useState<string | null>(null);
   const [textureName, setTextureName] = useState<string | null>(null);
   const [notice, setNotice] = useState("Import a MakeHuman OBJ mesh to begin.");
@@ -71,11 +73,14 @@ export default function App() {
   const loadObj = async (file?: File) => {
     if (!file) return;
     try {
-      const parsed = new OBJLoader().parse(await file.text());
+      const source = await file.text();
+      const analysis = analyzeObjDocument(parseObjDocument(source));
+      const parsed = new OBJLoader().parse(source);
       const info = countModel(parsed);
       info.name = file.name;
       setModel(parsed);
       setModelInfo(info);
+      setMeshReport(analysis);
       setNotice(info.uvCount > 0 ? "OBJ loaded. UV coordinates detected." : "OBJ loaded, but no UV coordinates were found.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Could not parse this OBJ file.");
@@ -97,7 +102,7 @@ export default function App() {
         <div className="brand-copy"><strong>MakeSkin Studio</strong><span>WEB WORKSPACE · EARLY ACCESS</span></div>
         <div className="topbar-spacer" />
         <span className="status-dot" /> <span className="status-label">Local session</span>
-        <button className="quiet-button" onClick={() => { setModel(null); setModelInfo(null); setNotice("Workspace cleared. Original files were not modified."); }}>Clear workspace</button>
+        <button className="quiet-button" onClick={() => { setModel(null); setModelInfo(null); setMeshReport(null); setNotice("Workspace cleared. Original files were not modified."); }}>Clear workspace</button>
       </header>
 
       <section className="intro-row">
@@ -136,9 +141,25 @@ export default function App() {
           </div>
         </article>
         <article className="panel pipeline-panel">
-          <div className="panel-heading"><div><span className="panel-kicker">04 / CANONICAL MESH PIPELINE</span><h2>Base mesh preparation</h2></div><span className="panel-tag pending">PLANNED</span></div>
-          <div className="pipeline-state"><span className="pipeline-indicator" /><div><strong>Outer-shell analysis</strong><span>Next milestone · detect and classify auxiliary surfaces before any deletion.</span></div></div>
-          <p className="safety-note">No geometry is automatically removed in this preview. UVs, face winding, material groups and vertex correspondence must be validated before a cleaned mesh can be exported.</p>
+          <div className="panel-heading"><div><span className="panel-kicker">04 / CANONICAL MESH PIPELINE</span><h2>Base mesh diagnostics</h2></div><span className="panel-tag pending">{meshReport ? "ANALYZED" : "WAITING"}</span></div>
+          <div className="pipeline-state"><span className="pipeline-indicator" /><div><strong>Non-destructive OBJ analysis</strong><span>{meshReport ? `${meshReport.components.length} connected components · ${meshReport.duplicateTriangleCount} duplicate triangles` : "Import an OBJ to inspect connected components and suspicious geometry."}</span></div></div>
+          {meshReport && <div className="mesh-report">
+            <div className="mesh-report-stats">
+              <span><b>{meshReport.polygonCount.toLocaleString()}</b> polygons</span>
+              <span><b>{meshReport.triangleCount.toLocaleString()}</b> triangles</span>
+              <span><b>{meshReport.degenerateTriangleCount.toLocaleString()}</b> degenerate</span>
+              <span><b>{meshReport.missingUvCornerCount.toLocaleString()}</b> corners without UV</span>
+            </div>
+            <div className="component-list">
+              {meshReport.components.slice(0, 6).map((component) => <div className="component-row" key={component.id}>
+                <div><strong>Component {component.id}</strong><span>{component.objectNames.join(", ") || "unnamed"} · {component.groupNames.join(", ") || "no group"}</span></div>
+                <b>{component.faceCount.toLocaleString()} faces</b>
+                {component.metadataHint && <em>name hint</em>}
+              </div>)}
+            </div>
+            {meshReport.warnings.length > 0 && <ul className="mesh-warnings">{meshReport.warnings.slice(0, 4).map((warning) => <li key={warning}>{warning}</li>)}</ul>}
+            <p className="safety-note">Analysis only. No faces are deleted. Disconnected components, matching geometry or OBJ naming hints are not sufficient proof that a surface is an auxiliary shell. Export remains locked until the source topology, UV corners and vertex remap are verified.</p>
+          </div>}
         </article>
       </section>
 
