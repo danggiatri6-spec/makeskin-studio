@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
 import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
 import AvatarViewport from "./AvatarViewport";
@@ -63,6 +63,10 @@ export default function App() {
   const [textureUrl, setTextureUrl] = useState<string | null>(null);
   const [textureName, setTextureName] = useState<string | null>(null);
   const [notice, setNotice] = useState("Import a MakeHuman OBJ mesh to begin.");
+
+  useEffect(() => () => {
+    if (textureUrl) URL.revokeObjectURL(textureUrl);
+  }, [textureUrl]);
 
   const loadObj = async (file?: File) => {
     if (!file) return;
