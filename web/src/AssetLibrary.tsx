@@ -9,7 +9,8 @@ type LibraryCatalog = { schemaVersion: number; assets: LibraryAsset[] };
 type InstalledSkin = { id: string; name: string; packId: string; textureUrl: string; materialUrl: string; license: string; uvCompatibility: string };
 type InstalledCatalog = { schemaVersion: number; generatedUtc: string; packCount: number; skinCount: number; skins: InstalledSkin[] };
 
-const filters = ["All", "Skin", "Avatar", "Hair", "VRM", "Realistic"];\ntype AssetLibraryProps = { hasModel: boolean; onPreviewTexture: (url: string, name: string) => void };
+const filters = ["All", "Skin", "Avatar", "Hair", "VRM", "Realistic"];
+type AssetLibraryProps = { hasModel: boolean; onPreviewTexture: (url: string, name: string) => void };
 
 export default function AssetLibrary({ hasModel, onPreviewTexture }: AssetLibraryProps) {
   const [catalog, setCatalog] = useState<LibraryCatalog | null>(null);
