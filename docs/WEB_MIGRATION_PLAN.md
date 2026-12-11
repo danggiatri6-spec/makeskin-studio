@@ -31,6 +31,7 @@ The current product is a C++17 / Qt 6 desktop application. Existing capabilities
 - [x] Add a non-destructive OBJ parser preserving original position/UV/normal indices, face-corner UV references, object/group/material/smoothing metadata, and negative indices.
 - [x] Add diagnostics for connected components, duplicate/coincident triangles, degenerate triangles, and missing UV corners.
 - [x] Surface component and warning reports in the browser workspace.
+- [x] Export a JSON audit report containing source SHA-256, component diagnostics, warnings and explicit non-destructive safety flags.
 - [x] Add unit tests for parser/index behavior and non-destructive safety invariants.
 - [ ] Run diagnostics against the actual staged official MakeHuman base/proxy OBJ assets and save reports with source hashes.
 - [ ] Calibrate near-surface tolerance and candidate thresholds against the actual MakeHuman source mesh and known intentional separate anatomy; candidate detection must not trigger deletion.
