@@ -12,7 +12,8 @@ type InstalledCatalog = { schemaVersion: number; generatedUtc: string; packCount
 const filters = ["All", "Skin", "Avatar", "Hair", "VRM", "Realistic"];
 
 export default function AssetLibrary() {
-  const [catalog, setCatalog] = useState<LibraryCatalog | null>(null);\n  const [installed, setInstalled] = useState<InstalledCatalog | null>(null);
+  const [catalog, setCatalog] = useState<LibraryCatalog | null>(null);
+  const [installed, setInstalled] = useState<InstalledCatalog | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All");
   const [error, setError] = useState("");
@@ -23,6 +24,12 @@ export default function AssetLibrary() {
       .then((response) => { if (!response.ok) throw new Error(`Catalog request failed (${response.status})`); return response.json() as Promise<LibraryCatalog>; })
       .then((data) => { if (active) setCatalog(data); })
       .catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : "Could not load the asset catalog."); });
+
+    fetch(`${import.meta.env.BASE_URL}library/makehuman/installed-catalog.json`)
+      .then((response) => response.ok ? response.json() as Promise<InstalledCatalog> : null)
+      .then((data) => { if (active && data) setInstalled(data); })
+      .catch(() => { /* Installed packs are optional until the local publisher step is run. */ });
+
     return () => { active = false; };
   }, []);
 
@@ -60,7 +67,15 @@ export default function AssetLibrary() {
         </article>)}
         {assets.length === 0 && <div className="library-message">No assets match this search.</div>}
       </div>}
-      {installed && <div className="installed-skins"><div className="installed-skins-heading"><h3>Installed MakeHuman Skin Materials</h3><span>{installed.skinCount} materials · {installed.packCount} packs</span></div><div className="installed-skins-grid">{installed.skins.map((skin) => <article className="installed-skin-card" key={skin.id}><img src={`${import.meta.env.BASE_URL}library/${skin.textureUrl}`} loading="lazy" alt={skin.name} /><div><strong>{skin.name}</strong><small>{skin.packId} · {skin.license} · UV: {skin.uvCompatibility}</small></div><a href={`${import.meta.env.BASE_URL}library/${skin.materialUrl}`} target="_blank" rel="noreferrer">MHMAT</a></article>)}</div></div>}\n      <div className="library-footnote">Important: catalogued does not mean installed. Official CC0 archives are currently source-download entries, not yet shipped in this web build. Third-party items remain excluded from bundling until exact file-level redistribution rights are verified. A standalone VRM/GLB is not automatically compatible with the shared body mesh.</div>
+      {installed && <div className="installed-skins">
+        <div className="installed-skins-heading"><h3>Installed MakeHuman Skin Materials</h3><span>{installed.skinCount} materials · {installed.packCount} packs</span></div>
+        <div className="installed-skins-grid">{installed.skins.map((skin) => <article className="installed-skin-card" key={skin.id}>
+          <img src={`${import.meta.env.BASE_URL}library/${skin.textureUrl}`} loading="lazy" alt={skin.name} />
+          <div><strong>{skin.name}</strong><small>{skin.packId} · {skin.license} · UV: {skin.uvCompatibility}</small></div>
+          <a href={`${import.meta.env.BASE_URL}library/${skin.materialUrl}`} target="_blank" rel="noreferrer">MHMAT</a>
+        </article>)}</div>
+      </div>}
+      <div className="library-footnote">Catalog entries are not necessarily installed. Run the MakeHuman download and publish scripts to populate the installed skin previews. Third-party items remain excluded from bundling until exact file-level redistribution rights are verified. A standalone VRM/GLB is not automatically compatible with the shared body mesh.</div>
     </section>
   );
 }
