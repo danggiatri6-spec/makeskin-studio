@@ -68,6 +68,16 @@ The current product is a C++17 / Qt 6 desktop application. Existing capabilities
 - Server-side AI texture transformation as an opt-in job.
 - Upload only the assets needed for the requested operation; local preview/editing remains available.
 
+### W6 — Built-in Avatar & Skin Library (new requirement)
+- [ ] Build a built-in library of all legally redistributable avatar models, complete skin packages and appearance presets.
+- [ ] Use one canonical cleaned body mesh, UV profile and rig for realistic and anime appearance modes.
+- [ ] Integrate official MakeHuman CC0 system assets and female/male skin packs; preserve MHMAT/proxy relative paths.
+- [ ] Validate every bundled skin against the canonical mesh, UV orientation, seam continuity and material mapping.
+- [ ] Add typed asset manifests, licence/provenance display, search/filter and on-demand loading.
+- [ ] Add a versioned static asset origin for large model/texture files; keep GitHub Pages focused on the app shell and compact catalogue.
+- [ ] Create anime skin variants constrained to the same canonical UV layout; store them as derived assets with provenance.
+- Detailed scope and acceptance criteria: [Built-in Avatar & Skin Library](BUILTIN_AVATAR_SKIN_LIBRARY.md).
+
 ## Canonical mesh safety contract
 
 The MakeHuman `base.obj` outer-shell removal requirement is a first-class mesh-normalization task. “Outer shell” must be defined by evidence, not by visual intuition alone. The pipeline must classify faces as body surface, auxiliary shell, intentional separate anatomy, or unresolved. Only positively classified auxiliary faces may be removed automatically. Unresolved faces must be retained and reported.
@@ -99,6 +109,7 @@ web/
     styles.css
 docs/
   WEB_MIGRATION_PLAN.md
+  BUILTIN_AVATAR_SKIN_LIBRARY.md
 ```
 
 ## Development
@@ -120,7 +131,6 @@ npm run build
 - Geometry counts are visible.
 - No source asset is modified and no faces are removed.
 - Existing desktop build and tests remain unchanged.
-
 
 ## GitHub Pages deployment
 
