@@ -194,6 +194,8 @@ export default function App() {
               {meshReport.nearSurfaceComponentPairs.slice(0, 4).map((pair) => <div key={`${pair.componentA}-${pair.componentB}`}>
                 Components {pair.componentA} / {pair.componentB}: {pair.matchingTrianglePairs} similar face pair(s), min centroid gap {pair.minimumCentroidDistance.toFixed(5)}
                 {pair.reviewCandidate ? " · review candidate" : " · weak signal"}
+                <span className="review-score"> · evidence score {pair.reviewScore}/100{pair.reviewPriority ? " · prioritize manual review" : ""}</span>
+                {pair.reviewSignals.length > 0 && <ul>{pair.reviewSignals.map((signal) => <li key={signal}>{signal}</li>)}</ul>}
               </div>)}
             </div>}
             {meshReport.warnings.length > 0 && <ul className="mesh-warnings">{meshReport.warnings.slice(0, 4).map((warning) => <li key={warning}>{warning}</li>)}</ul>}
