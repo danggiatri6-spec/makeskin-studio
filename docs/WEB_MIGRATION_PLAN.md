@@ -28,7 +28,13 @@ The current product is a C++17 / Qt 6 desktop application. Existing capabilities
 - Preserve the native desktop project and build system.
 
 ### W1 — Canonical base mesh and outer-shell audit
-- Specify the accepted MakeHuman base mesh identity, source version and license.
+- [x] Add a non-destructive OBJ parser preserving original position/UV/normal indices, face-corner UV references, object/group/material/smoothing metadata, and negative indices.
+- [x] Add diagnostics for connected components, duplicate/coincident triangles, degenerate triangles, and missing UV corners.
+- [x] Surface component and warning reports in the browser workspace.
+- [x] Add unit tests for parser/index behavior and non-destructive safety invariants.
+- [ ] Run diagnostics against the actual staged official MakeHuman base/proxy OBJ assets and save reports with source hashes.
+- [ ] Add spatially indexed near-surface pairing and candidate-shell confidence scoring; candidate detection must not trigger deletion.
+- [ ] Specify the accepted MakeHuman base mesh identity, source version and license.
 - Parse OBJ positions, UVs, normals, faces, groups, object names, material assignments and smoothing groups without discarding source metadata.
 - Build connected-component, duplicate-face, coincident-surface and spatial-overlap diagnostics.
 - Distinguish the actual human body surface from auxiliary outer shells using explicit source metadata where available and geometric evidence where necessary.
