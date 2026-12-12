@@ -9,6 +9,7 @@ class QCheckBox;
 class QSpinBox;
 class QPushButton;
 class QLabel;
+class QListWidget;
 class QThread;
 
 class StyleConversionDialog final : public QDialog
@@ -31,6 +32,7 @@ private:
     QLineEdit *m_regionMask = nullptr;
     QLineEdit *m_batchManifest = nullptr;
     QLabel *m_batchInfo = nullptr;
+    QListWidget *m_batchQueue = nullptr;
     QLabel *m_sourcePreview = nullptr;
     QLabel *m_resultPreview = nullptr;
     QLineEdit *m_assetId = nullptr;
