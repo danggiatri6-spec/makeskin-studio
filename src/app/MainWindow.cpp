@@ -1058,6 +1058,7 @@ void MainWindow::loadMakeHumanProxy()
         QMessageBox::warning(this, "Cannot load proxy mesh", error);
         return;
     }
+    if (m_shapeEditor) m_shapeEditor->setMeshLoaded(false);
     refreshMaterialSlotSelectors();
     updatePreviewMaterialTextures();
 
