@@ -24,12 +24,6 @@ bool safePathComponent(const QString &value)
            value != QStringLiteral("..");
 }
 
-QString hashBytes(const QByteArray &bytes)
-{
-    return QString::fromLatin1(QCryptographicHash::hash(
-        bytes, QCryptographicHash::Sha256).toHex());
-}
-
 bool hashFile(const QString &path, QString *digest, QString *error)
 {
     QFile file(path);
@@ -235,10 +229,16 @@ bool StyleTextureProcessor::process(const StyleTextureProcessRequest &request,
         mask = mask.convertToFormat(QImage::Format_Grayscale8);
     }
 
+    // Refuse to overwrite a previous variant. Re-runs must use a new output root
+    // or a future explicit variant revision identifier.
     const QString outputDirectory = QDir(request.outputRoot).filePath(
         request.input.assetId + QLatin1Char('/') +
         request.profile.styleId + QLatin1Char('/') +
         request.input.materialSlot);
+    if (QFileInfo::exists(outputDirectory)) {
+        result->error = QStringLiteral("Style variant already exists; refusing to overwrite it.");
+        return false;
+    }
     if (!QDir().mkpath(outputDirectory)) {
         result->error = QStringLiteral("Cannot create style-variant output directory.");
         return false;
@@ -257,7 +257,17 @@ bool StyleTextureProcessor::process(const StyleTextureProcessRequest &request,
 
     QJsonObject mapHashes;
     QJsonObject outputMaps;
+    QJsonObject outputMapHashes;
     for (const StyleTextureMapInput &map : request.input.maps) {
+        QString currentSourceHash;
+        if (!hashFile(map.canonicalPath, &currentSourceHash, &error)) {
+            result->error = error;
+            return false;
+        }
+        if (currentSourceHash != map.sha256) {
+            result->error = QStringLiteral("Source texture changed after validation; rebuild the input manifest before processing.");
+            return false;
+        }
         const QString channel = QString::fromLatin1(styleTextureChannelName(map.channel));
         if (map.channel == StyleTextureChannel::BaseColor) {
             QString digest;
@@ -267,6 +277,7 @@ bool StyleTextureProcessor::process(const StyleTextureProcessRequest &request,
             }
             mapHashes.insert(channel, map.sha256);
             outputMaps.insert(channel, QStringLiteral("base_color.png"));
+            outputMapHashes.insert(channel, digest);
             result->sourceBaseColorSha256 = map.sha256;
             result->outputBaseColorSha256 = digest;
             continue;
@@ -283,6 +294,7 @@ bool StyleTextureProcessor::process(const StyleTextureProcessRequest &request,
         }
         mapHashes.insert(channel, map.sha256);
         outputMaps.insert(channel, outputName);
+        outputMapHashes.insert(channel, currentSourceHash);
     }
 
     QJsonObject manifest;
@@ -298,6 +310,7 @@ bool StyleTextureProcessor::process(const StyleTextureProcessRequest &request,
     manifest.insert(QStringLiteral("preserve_original_design"),
                      request.profile.preserveOriginalDesign);
     manifest.insert(QStringLiteral("source_maps_sha256"), mapHashes);
+    manifest.insert(QStringLiteral("output_maps_sha256"), outputMapHashes);
     manifest.insert(QStringLiteral("maps"), outputMaps);
     manifest.insert(QStringLiteral("dimensions"), QJsonArray{
         request.input.dimensions.width(), request.input.dimensions.height()});
