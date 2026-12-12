@@ -15,6 +15,11 @@ on:
         required: true
         default: true
         type: boolean
+      include_agpl:
+        description: Include optional AGPL-licensed community archives
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -45,11 +50,10 @@ jobs:
         if: inputs.include_mh2_pbr_expansion
         shell: pwsh
         run: |
-          if ("${{ inputs.include_ccby }}" -eq "false") {
-            ./tools/Download-MH2CommunityPbrPacks.ps1 -SkipCCBY
-          } else {
-            ./tools/Download-MH2CommunityPbrPacks.ps1
-          }
+          $downloadArgs = @()
+          if ("${{ inputs.include_ccby }}" -eq "false") { $downloadArgs += "-SkipCCBY" }
+          if ("${{ inputs.include_agpl }}" -eq "true") { $downloadArgs += "-IncludeAGPL" }
+          ./tools/Download-MH2CommunityPbrPacks.ps1 @downloadArgs
 
       - name: Import MPFB2 Shape target library
         shell: pwsh
@@ -94,6 +98,7 @@ jobs:
           $mh2Path = "assets/makehuman/mh2-community-download-manifest.json"
           $mh2 = if (Test-Path $mh2Path) { Get-Content $mh2Path -Raw | ConvertFrom-Json } else { $null }
           $mh2Size = if ($mh2) { [math]::Round((($mh2.packs | Measure-Object archiveBytes -Sum).Sum / 1GB), 2) } else { 0 }
+          $agplPacks = if ($mh2) { @($mh2.packs | Where-Object license -eq "AGPL-3.0") } else { @() }
           $ccbyAssets = @($metadata | Where-Object { $_.packLicense -eq "CC-BY" })
           $includeCCBY = "${{ inputs.include_ccby }}" -ne "false"
           @(
@@ -106,6 +111,7 @@ jobs:
             "- CC-BY included: $includeCCBY",
             "- Curated MH2 PBR archives: $($mh2.includedPackCount)",
             "- Curated MH2 PBR archive size: $mh2Size GB",
+            "- Optional AGPL archives: $($agplPacks.Count)",
             "- MPFB2 target files: $($mpfb.targetFiles)",
             "- MPFB2 example images: $($mpfb.illustrationFiles)",
             "",
