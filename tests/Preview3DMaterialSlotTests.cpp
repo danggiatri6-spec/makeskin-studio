@@ -1,4 +1,5 @@
 #include "ui/Preview3D.h"
+#include "material/SkeletonDocument.h"
 #include <memory>
 
 #include <QApplication>
@@ -49,8 +50,10 @@ int main(int argc, char **argv)
         "vt 1 0\n"
         "vt 1 1\n"
         "vt 0 1\n"
+        "g joint-root\n"
         "usemtl head_skin\n"
         "f 1/1 2/2 3/3\n"
+        "g joint-upper-arm\n"
         "usemtl body_skin\n"
         "f 1/1 3/3 4/4\n";
     if (obj.write(meshData) != meshData.size() || !obj.flush()) return 1;
@@ -108,6 +111,42 @@ int main(int argc, char **argv)
     const QVector<QVector3D> deformed = preview.currentDeformedSourcePositions();
     if (deformed.size() != 4 || qAbs(deformed[1].x() - 1.5f) > 0.0001f) {
         std::cerr << "Morph snapshot did not combine macro and ordinary target offsets.\n";
+        return 1;
+    }
+
+
+    const QByteArray rigData = R"JSON({
+      "version":110,"is_subrig":false,"bones":{
+        "root":{
+          "head":{"strategy":"CUBE","cube_name":"joint-root","default_position":[0,0,0]},
+          "tail":{"strategy":"VERTEX","vertex_index":3,"default_position":[0,1,0]},
+          "roll":0.0,"parent":""
+        },
+        "upper_arm.L":{
+          "head":{"strategy":"CUBE","cube_name":"joint-upper-arm","default_position":[0,0,0]},
+          "tail":{"strategy":"VERTEX","vertex_index":1,"default_position":[1,0,0]},
+          "roll":0.0,"parent":"root"
+        }
+      }
+    })JSON";
+    makeskin::SkeletonDocument skeleton;
+    if (!skeleton.loadFromJson(rigData,&error)) {
+        std::cerr << "Skeleton rig fixture failed: " << error.toStdString() << "\\n";
+        return 1;
+    }
+    QHash<QString,QMatrix4x4> localPose;
+    QMatrix4x4 rootPose;
+    rootPose.translate(0.25f,0.0f,0.0f);
+    localPose.insert("root",rootPose);
+    QHash<QString,QMatrix4x4> boneMatrices;
+    if (!preview.buildSkeletonSkinningMatrices(&skeleton,localPose,&boneMatrices,&error) ||
+        !boneMatrices.contains("upper_arm.L")) {
+        std::cerr << "Shaped hm08 mesh did not produce skeleton skinning matrices: "
+                  << error.toStdString() << "\\n";
+        return 1;
+    }
+    if (qAbs(skeleton.bones()[skeleton.indexOf("root")].head.x() - (2.5f / 3.0f)) > 0.0001f) {
+        std::cerr << "Skeleton endpoint did not follow the combined macro + ordinary morph snapshot.\\n";
         return 1;
     }
 
@@ -230,6 +269,12 @@ int main(int argc, char **argv)
         std::cerr << "A second garment did not receive its own component slot.\n";
         return 1;
     }
+    if (!preview.applyGarmentBonePose(boneMatrices,&error)) {
+        std::cerr << "Garment did not accept the skeleton pose matrices: "
+                  << error.toStdString() << "\\n";
+        return 1;
+    }
+
     preview.setMorphWeight(0.75f);
     if (preview.fittedGarmentCount() != 2) {
         std::cerr << "Morph refresh changed the number of attached garments.\n";

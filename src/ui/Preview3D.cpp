@@ -4,6 +4,7 @@
 #include "material/GarmentComponent.h"
 #include "material/MtlDocument.h"
 #include "material/VertexBoneWeights.h"
+#include "material/ObjJointGroupDocument.h"
 
 #include <QFile>
 #include <QFileInfo>
@@ -256,7 +257,16 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
     const QVector3D extent = maxP - minP;
     const float largest = qMax(extent.x(), qMax(extent.y(), extent.z()));
     m_modelScale = largest > 0.00001f ? 2.0f / largest : 1.0f;
+    // Joint groups are optional for ordinary preview meshes. The canonical
+    // hm08 base.obj carries them as OBJ group sections; other OBJ assets may not.
+    makeskin::ObjJointGroupDocument jointGroups;
+    QHash<QString,QVector<int>> parsedJointGroups;
+    if (jointGroups.loadFromFile(path, nullptr) &&
+        jointGroups.vertexCount() == positions.size())
+        parsedJointGroups = jointGroups.jointVertexGroups();
+
     m_sourcePositions = positions;
+    m_jointVertexGroups = std::move(parsedJointGroups);
     m_vertices = std::move(vertices);
     m_baseVertices = m_vertices;
     m_indices = std::move(indices);
@@ -914,6 +924,30 @@ bool Preview3D::addFittedGarmentProxy(const QString &proxyPath,
     if (error) error->clear();
     update();
     return true;
+}
+
+
+bool Preview3D::buildSkeletonSkinningMatrices(
+    makeskin::SkeletonDocument *skeleton,
+    const QHash<QString,QMatrix4x4> &localPose,
+    QHash<QString,QMatrix4x4> *boneMatrices, QString *error, float rigScaleFactor) const
+{
+    if (!skeleton || !boneMatrices) {
+        if (error) *error=QStringLiteral("Skeleton or skinning matrix output is null.");
+        return false;
+    }
+    if (m_sourcePositions.isEmpty() || m_jointVertexGroups.isEmpty()) {
+        if (error) *error=QStringLiteral("Load a MakeHuman hm08 OBJ with joint-* groups first.");
+        return false;
+    }
+    const QVector<QVector3D> shapedPositions=currentDeformedSourcePositions();
+    if (shapedPositions.size()!=m_sourcePositions.size()) {
+        if (error) *error=QStringLiteral("Shaped source vertex count changed unexpectedly.");
+        return false;
+    }
+    if (!skeleton->resolveAgainstMesh(shapedPositions,m_jointVertexGroups,rigScaleFactor,error))
+        return false;
+    return skeleton->buildSkinningMatrices(localPose,boneMatrices,error);
 }
 
 bool Preview3D::applyGarmentBonePose(const QHash<QString, QMatrix4x4> &boneMatrices,
