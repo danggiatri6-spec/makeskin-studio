@@ -39,6 +39,10 @@ public:
     QStringList importedMaterialTextureNames() const { return m_importedMaterialImages.keys(); }
     bool hasMesh() const { return !m_vertices.isEmpty(); }
     QString meshBaseMeshName() const { return m_meshBaseMesh; }
+    void frameFace();
+    void frameFullBody();
+    void setFrontView();
+    void setSideView();
 
 public slots:
     void setPreviewImage(const QImage &image);
