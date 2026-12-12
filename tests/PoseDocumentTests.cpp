@@ -54,12 +54,15 @@ int main(int argc,char **argv)
     const QByteArray oldPose=R"JSON({
       "skeleton_type":"default",
       "bone_rotations":{"root":[1.0,0.0,0.0,0.0]},
-      "bone_translations":{},
+      "bone_translations":{"root":[1.0,2.0,3.0]},
       "has_ik_bones":false,
       "original_spine_length":0.0,
       "original_shoulder_width":0.0
     })JSON";
     if(!check(pose.loadFromJson(oldPose,&error),"old pose format infers quaternion mode"))return 1;
+    if(!check(pose.buildLocalPose(skeleton,&local,4.0f,5.0f,&error),"build unscaled legacy translation"))return 1;
+    if(!check((local.value("root").map(QVector3D())-QVector3D(1,2,3)).length()<1e-4f,
+              "zero source dimensions disable pose translation scale correction"))return 1;
 
     const QByteArray broken=R"JSON({
       "skeleton_type":"default","bone_rotations":{"ghost":[0,0,0]},
