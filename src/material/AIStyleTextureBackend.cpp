@@ -40,7 +40,7 @@ bool AIStyleTextureBackend::transform(const StyleTextureTransformRequest &reques
 
     const StylePromptPolicyResult policy = StylePromptPolicy::build(
         StylePromptPolicyRequest{request.category, request.styleId,
-                                 request.strength, true});
+                                 request.strength, request.preserveOriginalDesign});
     if (!policy.supported) {
         result->error = policy.error;
         return false;
