@@ -14,7 +14,7 @@
 #include <QScrollArea>
 #include <QSlider>
 #include <QVBoxLayout>
-#include <QSignalBlocker>
+#include <QSignalBlocker>\n#include <algorithm>
 
 ShapeEditorDock::ShapeEditorDock(Preview3D *preview, const QString &assetRoot,
                                  QWidget *parent)
@@ -75,24 +75,32 @@ bool ShapeEditorDock::buildFromMetadata()
             const bool sided = category.value("has_left_and_right").toBool(false);
             const QStringList sides = sided ? QStringList{"left", "right"} : QStringList{"unsided"};
             for (const QString &side : sides) {
-                const QString prefix = side == "left" ? "left-" :
-                                       side == "right" ? "right-" : "unsided-";
                 const QString lowKey = side == "left" ? "negative-left" :
                                        side == "right" ? "negative-right" : "negative-unsided";
                 const QString highKey = side == "left" ? "positive-left" :
                                         side == "right" ? "positive-right" : "positive-unsided";
                 const QString lowName = opposites.value(lowKey).toString();
                 const QString highName = opposites.value(highKey).toString();
-                if (lowName.isEmpty() || highName.isEmpty()) continue;
-                const QString lowPath = findTarget(lowName);
-                const QString highPath = findTarget(highName);
-                if (lowPath.isEmpty() || highPath.isEmpty()) continue;
+                QString lowPath = findTarget(lowName);
+                QString highPath = findTarget(highName);
+                bool oneSided = false;
+                if (lowPath.isEmpty() || highPath.isEmpty()) {
+                    if (sided) continue;
+                    const auto targetNames = category.value("targets").toArray();
+                    if (targetNames.isEmpty()) continue;
+                    const QString onlyName = targetNames.first().toString();
+                    highPath = findTarget(onlyName);
+                    if (highPath.isEmpty()) continue;
+                    lowPath.clear();
+                    oneSided = true;
+                }
 
                 Control control;
                 control.id = sectionName + "/" + category.value("name").toString() + "/" + side;
                 control.label = sided ? QString("%1 (%2)").arg(label, side) : label;
                 control.lowPath = lowPath;
                 control.highPath = highPath;
+                control.oneSided = oneSided;
 
                 auto *row = new QWidget(group);
                 auto *rowLayout = new QHBoxLayout(row);
@@ -101,7 +109,7 @@ bool ShapeEditorDock::buildFromMetadata()
                 nameLabel->setMinimumWidth(145);
                 nameLabel->setToolTip(control.id);
                 control.slider = new QSlider(Qt::Horizontal, row);
-                control.slider->setRange(-100, 100);
+                control.slider->setRange(control.oneSided ? 0 : -100, 100);
                 control.slider->setValue(0);
                 control.slider->setEnabled(false);
                 auto *valueLabel = new QLabel("0", row);
@@ -116,9 +124,15 @@ bool ShapeEditorDock::buildFromMetadata()
                 connect(control.slider, &QSlider::valueChanged, this,
                         [this, channelId, valueLabel](int value) {
                     valueLabel->setText(QString::number(value));
-                    if (m_preview)
-                        m_preview->setMorphChannelWeight(channelId,
-                            0.5f + float(value) / 200.0f);
+                    if (m_preview) {
+                        const auto it = std::find_if(m_controls.cbegin(), m_controls.cend(),
+                            [&channelId](const Control &item) { return item.id == channelId; });
+                        if (it != m_controls.cend()) {
+                            const float weight = it->oneSided ? float(value) / 100.0f
+                                                              : 0.5f + float(value) / 200.0f;
+                            m_preview->setMorphChannelWeight(channelId, weight);
+                        }
+                    }
                 });
                 m_controls.append(control);
                 ++total;
@@ -155,8 +169,9 @@ void ShapeEditorDock::setMeshLoaded(bool loaded)
     QString firstError;
     for (Control &control : m_controls) {
         QString error;
-        control.loaded = m_preview->loadMorphTargetPair(
-            control.id, control.lowPath, control.highPath, control.label, &error);
+        control.loaded = control.oneSided
+            ? m_preview->loadMorphTargetOneSided(control.id, control.highPath, control.label, &error)
+            : m_preview->loadMorphTargetPair(control.id, control.lowPath, control.highPath, control.label, &error);
         if (control.loaded) {
             ++ready;
             const QSignalBlocker blocker(control.slider);
