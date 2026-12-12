@@ -2,8 +2,10 @@
 #include "material/StyleTextureInput.h"
 #include "material/StyleTextureProcessor.h"
 #include "material/IStyleTextureBackend.h"
+#include "ui/RegionMaskEditorDialog.h"
 
-#include <QCoreApplication>
+#include <QApplication>
+#include <QMouseEvent>
 #include <QColor>
 #include <QDir>
 #include <QFile>
@@ -60,7 +62,7 @@ static QByteArray makeManifest()
 
 int main(int argc, char **argv)
 {
-    QCoreApplication app(argc, argv);
+    QApplication app(argc, argv);
     QTemporaryDir temp;
     CHECK(temp.isValid());
     const QString root = temp.path();
@@ -194,6 +196,40 @@ int main(int argc, char **argv)
     CHECK(tamperedNormal.write("changed-after-validation") > 0);
     tamperedNormal.close();
     CHECK(!makeskin::StyleTextureProcessor::process(request, &result));
+
+    // Exercise the interactive region mask canvas: paint, erase, undo and redo.
+    QImage maskEditorSource(64, 64, QImage::Format_RGB32);
+    maskEditorSource.fill(Qt::gray);
+    RegionMaskCanvas maskCanvas(maskEditorSource, QImage());
+    maskCanvas.resize(520, 360);
+    maskCanvas.setBrushSize(8);
+    maskCanvas.setPaintWhite(true);
+    maskCanvas.show();
+    QApplication::processEvents();
+    const QPointF maskCenter(260.0, 180.0);
+    QMouseEvent paintPress(QEvent::MouseButtonPress, maskCenter,
+                           Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(&maskCanvas, &paintPress);
+    QMouseEvent paintRelease(QEvent::MouseButtonRelease, maskCenter,
+                             Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(&maskCanvas, &paintRelease);
+    CHECK(qGray(maskCanvas.maskImage().pixel(32, 32)) > 200);
+    CHECK(maskCanvas.canUndo());
+    maskCanvas.undo();
+    CHECK(qGray(maskCanvas.maskImage().pixel(32, 32)) == 0);
+    CHECK(maskCanvas.canRedo());
+    maskCanvas.redo();
+    CHECK(qGray(maskCanvas.maskImage().pixel(32, 32)) > 200);
+    maskCanvas.setPaintWhite(false);
+    const QPointF erasePoint(300.0, 180.0);
+    QMouseEvent erasePress(QEvent::MouseButtonPress, erasePoint,
+                           Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(&maskCanvas, &erasePress);
+    QMouseEvent eraseRelease(QEvent::MouseButtonRelease, erasePoint,
+                             Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(&maskCanvas, &eraseRelease);
+    CHECK(qGray(maskCanvas.maskImage().pixel(39, 32)) < 30);
+    CHECK(maskCanvas.maskImage().size() == maskEditorSource.size());
 
     return 0;
 }
