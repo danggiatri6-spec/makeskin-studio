@@ -37,7 +37,7 @@ bool StyleTextureBatchProcessor::process(const StyleTextureBatchRequest &request
     const StyleAssetCategory category = first.category;
     DeterministicColorGradeBackend defaultBackend;
     const IStyleTextureBackend *selectedBackend = backend ? backend : &defaultBackend;
-    QSet<QString> slots;
+    QSet<QString> materialSlots;
 
     // Preflight every slot before publishing any output. This catches metadata,
     // profile, backend and path errors without leaving a half-started batch.
@@ -70,7 +70,7 @@ bool StyleTextureBatchProcessor::process(const StyleTextureBatchRequest &request
             material.profile.preserveRigAndWeights != first.profile.preserveRigAndWeights ||
             material.profile.categories != first.profile.categories ||
             material.category != category) {
-            result->error = QStringLiteral("All slots in one batch must share Asset ID, UV Layout ID, output root, style, strength, design-preservation setting and asset category.");
+            result->error = QStringLiteral("All materialSlots in one batch must share Asset ID, UV Layout ID, output root, style, strength, design-preservation setting and asset category.");
             return false;
         }
         if (!material.profile.categories.contains(
@@ -82,11 +82,11 @@ bool StyleTextureBatchProcessor::process(const StyleTextureBatchRequest &request
             result->error = QStringLiteral("The selected texture backend does not support this batch style and category.");
             return false;
         }
-        if (slots.contains(material.input.materialSlot)) {
+        if (materialSlots.contains(material.input.materialSlot)) {
             result->error = QStringLiteral("Duplicate material slot in batch: ") + material.input.materialSlot;
             return false;
         }
-        slots.insert(material.input.materialSlot);
+        materialSlots.insert(material.input.materialSlot);
     }
 
     result->items.reserve(request.materials.size());
