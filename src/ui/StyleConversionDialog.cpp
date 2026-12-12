@@ -98,7 +98,7 @@ protected:
 
     void mousePressEvent(QMouseEvent *event) override
     {
-        if (event->button() != Qt::LeftButton) return;
+        if (event->button() != Qt::LeftButton || !imageRect().contains(event->position().toPoint())) return;
         m_drawing = true;
         m_lastPoint = imagePoint(event->position().toPoint());
         paintStroke(m_lastPoint, m_lastPoint);
@@ -107,6 +107,7 @@ protected:
     void mouseMoveEvent(QMouseEvent *event) override
     {
         if (!m_drawing) return;
+        if (!imageRect().contains(event->position().toPoint())) return;
         const QPoint next = imagePoint(event->position().toPoint());
         paintStroke(m_lastPoint, next);
         m_lastPoint = next;
