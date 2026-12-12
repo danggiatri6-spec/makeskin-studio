@@ -222,7 +222,7 @@ In both single-slot and batch UI modes, Base Color is AI-converted while all
 other maps are copied byte-for-byte and fingerprinted in the output provenance
 manifest. Batch slots are processed sequentially on a worker thread. Shape
 remains outside this dialog because it needs a separate geometry/morph
-conversion pipeline. The UI does not yet provide a multi-asset queue, an in-dialog batch-slot mask painter, or a full-resolution comparison workspace. It does provide batch cancellation between slots and a side-by-side source/result preview for the selected batch material slot.
+conversion pipeline. The UI does not yet provide a multi-asset queue or a full-resolution comparison workspace. It provides batch cancellation between slots, a side-by-side source/result preview for the selected batch material slot, and an in-dialog batch-slot mask painter. The operator can select a validated material slot, paint its own mask, and atomically save the relative mask path back into the asset batch manifest without reusing another slot's mask.
 
 
 ## Asset-level batch manifest format
