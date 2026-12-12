@@ -180,10 +180,12 @@ The desktop application exposes the first conversion workflow under
 **Style Conversion → AI Texture Style Conversion**. The dialog selects a Base Color image and optional Normal, Roughness, Metallic,
 Ambient Occlusion, Emissive and Opacity maps from the same source folder. The
 manifest validator requires all supplied maps to have matching dimensions and
-keeps every resolved file inside that folder. The dialog also selects one of
-the five texture categories (Skin, Cloth, Hair, Shoes or Accessories), strength,
-design-preservation preference, ComfyUI server, API workflow, checkpoint
-filename and output folder. The conversion runs on a worker thread.
+keeps every resolved file inside that folder. The dialog exposes editable Asset
+ID, UV Layout ID and Material Slot provenance fields (with a filename-derived
+Asset ID default), as well as one of the five texture categories (Skin, Cloth,
+Hair, Shoes or Accessories), strength, design-preservation preference, ComfyUI
+server, API workflow, checkpoint filename and output folder. The conversion
+runs on a worker thread.
 
 In this first material-set UI pass, Base Color is AI-converted while all other
 maps are copied byte-for-byte and fingerprinted in the output provenance
