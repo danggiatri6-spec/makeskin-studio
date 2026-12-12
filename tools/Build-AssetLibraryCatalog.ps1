@@ -15,7 +15,7 @@ function Get-Field([string]$Path,[string]$Key) {
     return ""
 }
 function Get-Category([string]$Relative,[string]$Extension) {
-    $p=$Relative.ToLowerInvariant().Replace("\\","/")
+    $p=$Relative.ToLowerInvariant().Replace("\","/")
     if ($p -match '(^|/)(shoes?|boots?|sandals?)(/|_|\.)' -or $p -match '(shoe|boot|sandal)') { return "鞋子" }
     if ($p -match '(hair|eyebrow|eyelash|beard|moustache)') { return "Hair" }
     if ($p -match '(skin|skins|eye_material|eyematerial|teeth|tongue)') { return "Skin" }
