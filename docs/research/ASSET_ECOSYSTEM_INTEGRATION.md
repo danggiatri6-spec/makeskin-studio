@@ -33,5 +33,6 @@ Compatibility is deliberately marked not-yet-validated. Downloading an asset is 
 ## Known limitations
 
 - The legacy MakeHuman user asset repository is currently not browseable. Its downloadable files remain online and a master metadata JSON is documented by the community, but the canonical metadata URL and a stable replacement API must be verified before an automated importer is enabled.
+- The separate MakeHuman-2 AGPL asset repository currently describes its available packs as legacy originals; it is excluded from the default bundle because the maintained CC0/CC-BY repositories provide newer alternatives. Revisit it if updated assets appear and review the AGPL obligations before redistribution.
 - Third-party sources require a verifiable license and redistribution permission. A public download URL alone is not permission to redistribute.
-- This staging pipeline does not yet implement format conversion, rig retargeting, clothes fitting or the full asset-browser UI.
+- The Qt browser currently indexes common asset files and exposes source/license metadata. Thumbnail grids, interactive 3D garment previews, format conversion, rig retargeting and clothes fitting are not implemented yet.
