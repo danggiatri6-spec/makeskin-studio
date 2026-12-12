@@ -62,6 +62,38 @@ int main(int argc, char **argv)
         return 1;
     }
 
+    const QString referencePath = directory.filePath("hm08-reference.obj");
+    QFile reference(referencePath);
+    if (!reference.open(QIODevice::WriteOnly | QIODevice::Text)) return 1;
+    const QByteArray referenceData =
+        "# basemesh hm08\\n"
+        "v 0 0 0\\n"
+        "v 1 0 0\\n"
+        "v 1 1 0\\n"
+        "v 0 1 0\\n";
+    if (reference.write(referenceData) != referenceData.size()) return 1;
+    reference.close();
+    if (!preview.validateAgainstBaseMesh(referencePath, &error)) {
+        std::cerr << "Matching hm08 reference was rejected: " << error.toStdString() << "\\n";
+        return 1;
+    }
+
+    const QString reorderedPath = directory.filePath("hm08-reordered.obj");
+    QFile reordered(reorderedPath);
+    if (!reordered.open(QIODevice::WriteOnly | QIODevice::Text)) return 1;
+    const QByteArray reorderedData =
+        "# basemesh hm08\\n"
+        "v 1 0 0\\n"
+        "v 0 0 0\\n"
+        "v 1 1 0\\n"
+        "v 0 1 0\\n";
+    if (reordered.write(reorderedData) != reorderedData.size()) return 1;
+    reordered.close();
+    if (preview.validateAgainstBaseMesh(reorderedPath, &error)) {
+        std::cerr << "hm08 reference validator accepted a reordered vertex array.\\n";
+        return 1;
+    }
+
     const QStringList expectedSlots = {QStringLiteral("head_skin"), QStringLiteral("body_skin")};
     if (preview.materialSlotNames() != expectedSlots) {
         std::cerr << "Unexpected OBJ material groups discovered.\n";
