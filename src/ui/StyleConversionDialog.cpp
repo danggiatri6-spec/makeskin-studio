@@ -119,7 +119,29 @@ StyleConversionDialog::StyleConversionDialog(QWidget *parent)
     m_batchQueue = new QListWidget(this);
     m_batchQueue->setMaximumHeight(120);
     m_batchQueue->setAlternatingRowColors(true);
-    m_batchQueue->setToolTip(tr("Per-material-slot progress for the current batch."));
+    m_batchQueue->setToolTip(tr("Per-material-slot progress for the current batch. Select a row to compare its source and converted texture."));
+    connect(m_batchQueue, &QListWidget::currentRowChanged, this, [this](int row) {
+        if (row < 0 || !m_batchQueue->item(row)) return;
+        QListWidgetItem *item = m_batchQueue->item(row);
+        const QImage source(item->data(Qt::UserRole + 1).toString());
+        if (source.isNull()) {
+            m_sourcePreview->setPixmap(QPixmap());
+            m_sourcePreview->setText(tr("Source preview unavailable"));
+        } else {
+            m_sourcePreview->setText(QString());
+            m_sourcePreview->setPixmap(QPixmap::fromImage(source).scaled(
+                m_sourcePreview->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        }
+        const QImage converted(item->data(Qt::UserRole + 2).toString());
+        if (converted.isNull()) {
+            m_resultPreview->setPixmap(QPixmap());
+            m_resultPreview->setText(tr("No converted result for this material slot yet"));
+        } else {
+            m_resultPreview->setText(QString());
+            m_resultPreview->setPixmap(QPixmap::fromImage(converted).scaled(
+                m_resultPreview->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        }
+    });
     layout->addWidget(m_batchQueue);
 
     m_assetId = new QLineEdit(this);
@@ -395,6 +417,10 @@ void StyleConversionDialog::startBatchConversion()
     for (const makeskin::StyleTextureProcessRequest &item : batch.materials) {
         auto *row = new QListWidgetItem(tr("%1 — Waiting").arg(item.input.materialSlot), m_batchQueue);
         row->setData(Qt::UserRole, item.input.materialSlot);
+        const makeskin::StyleTextureMapInput *baseColor =
+            item.input.find(makeskin::StyleTextureChannel::BaseColor);
+        row->setData(Qt::UserRole + 1, baseColor ? baseColor->canonicalPath : QString());
+        row->setData(Qt::UserRole + 2, QString());
     }
     m_run->setEnabled(false);
     m_cancelBatch->setEnabled(true);
@@ -440,11 +466,22 @@ void StyleConversionDialog::startBatchConversion()
                 guard->m_batchCancel.reset();
                 QStringList summary;
                 for (const makeskin::StyleTextureBatchItemResult &item : result.items) {
+                    for (int row = 0; row < guard->m_batchQueue->count(); ++row) {
+                        QListWidgetItem *entry = guard->m_batchQueue->item(row);
+                        if (entry->data(Qt::UserRole).toString() == item.materialSlot) {
+                            if (item.result.success && !item.result.outputBaseColorPath.isEmpty())
+                                entry->setData(Qt::UserRole + 2, item.result.outputBaseColorPath);
+                            break;
+                        }
+                    }
                     summary.append(QStringLiteral("%1: %2")
                         .arg(item.materialSlot,
                              item.skipped ? guard->tr("already complete (skipped)")
                                  : (item.result.success ? guard->tr("complete") : item.result.error)));
                 }
+                const int selectedPreviewRow = guard->m_batchQueue->currentRow();
+                guard->m_batchQueue->setCurrentRow(-1);
+                guard->m_batchQueue->setCurrentRow(selectedPreviewRow);
                 if (!result.success) {
                     const QString message = guard->tr("Batch stopped after %1 of %2 slots.\n%3\n%4")
                         .arg(result.completedCount).arg(slotCount)
@@ -464,16 +501,6 @@ void StyleConversionDialog::startBatchConversion()
                     .arg(result.completedCount).arg(result.skippedCount)
                     .arg(summary.join(QLatin1Char('\n')));
                 guard->m_batchInfo->setText(message);
-                for (const makeskin::StyleTextureBatchItemResult &item : result.items) {
-                    if (item.result.success && !item.result.outputBaseColorPath.isEmpty()) {
-                        const QImage image(item.result.outputBaseColorPath);
-                        if (!image.isNull()) {
-                            guard->m_resultPreview->setText(QString());
-                            guard->m_resultPreview->setPixmap(QPixmap::fromImage(image).scaled(
-                                guard->m_resultPreview->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
-                        }
-                    }
-                }
                 guard->m_status->setText(guard->tr("Multi-material batch conversion complete."));
                 QMessageBox::information(guard, guard->tr("Batch Conversion Complete"), message);
             }, Qt::QueuedConnection);
