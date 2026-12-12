@@ -19,6 +19,7 @@ struct StyleTextureBatchItemResult {
 
 struct StyleTextureBatchResult {
     bool success = false;
+    bool cancelled = false;
     int completedCount = 0;
     int skippedCount = 0;
     QVector<StyleTextureBatchItemResult> items;
@@ -31,6 +32,7 @@ public:
                                                 const QString &state,
                                                 int currentIndex,
                                                 int totalCount)>;
+    using CancelCallback = std::function<bool()>;
 
     // Processes material slots sequentially. Each slot is published atomically by
     // StyleTextureProcessor; a later failure does not roll back already published
@@ -38,7 +40,8 @@ public:
     static bool process(const StyleTextureBatchRequest &request,
                         StyleTextureBatchResult *result,
                         const IStyleTextureBackend *backend = nullptr,
-                        const ProgressCallback &progress = ProgressCallback{});
+                        const ProgressCallback &progress = ProgressCallback{},
+                        const CancelCallback &cancel = CancelCallback{});
 };
 
 } // namespace makeskin
