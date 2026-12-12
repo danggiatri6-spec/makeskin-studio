@@ -26,6 +26,9 @@ private:
     void startConversion();
 
     QLineEdit *m_source = nullptr;
+    QLineEdit *m_assetId = nullptr;
+    QLineEdit *m_uvLayoutId = nullptr;
+    QLineEdit *m_materialSlot = nullptr;
     QMap<QString, QLineEdit *> m_mapFields;
     QComboBox *m_category = nullptr;
     QSpinBox *m_strength = nullptr;
