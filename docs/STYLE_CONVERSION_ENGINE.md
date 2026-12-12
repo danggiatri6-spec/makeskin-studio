@@ -82,6 +82,22 @@ The profile and planner are provider-neutral. A first `StyleTextureInput` valida
 
 The provider adapter must return generated maps plus provenance and validation metadata. It must not receive or mutate the source asset directory.
 
+## Category-aware image-to-image prompt policy
+
+`StylePromptPolicy` now generates provider-neutral positive/negative instructions
+for Skin, Cloth, Hair, Shoes and Accessories. It treats the input as a flat UV
+texture rather than a rendered object and explicitly forbids UV island movement,
+cropping, resolution changes and baked-in lighting. Category rules call out
+skin-tone continuity, garment prints and stitching, hair-card alpha coverage,
+shoe sole/upper boundaries, and accessory transparency/PBR semantics.
+
+Shape is intentionally rejected by this texture policy: Shape conversion belongs
+to the geometry/morph pipeline and must preserve topology, vertex order, rig and
+weights. The policy only prepares instructions; it does not call an AI service
+or claim to repaint any image. A provider adapter must still enforce dimensions,
+alpha, color-space, source immutability and output provenance in
+`StyleTextureProcessor`.
+
 ## Deterministic local processor milestone
 
 `StyleTextureProcessor` implements the first runnable texture pass for the semi-realistic target:
