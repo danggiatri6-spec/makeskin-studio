@@ -6,6 +6,7 @@
 #include <QJsonObject>
 #include <QJsonParseError>
 #include <QQuaternion>
+#include <QtMath>
 
 #include <cmath>
 #include <functional>
