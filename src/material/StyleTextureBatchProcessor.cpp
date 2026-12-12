@@ -70,7 +70,7 @@ bool StyleTextureBatchProcessor::process(const StyleTextureBatchRequest &request
             material.profile.preserveRigAndWeights != first.profile.preserveRigAndWeights ||
             material.profile.categories != first.profile.categories ||
             material.category != category) {
-            result->error = QStringLiteral("All materialSlots in one batch must share Asset ID, UV Layout ID, output root, style, strength, design-preservation setting and asset category.");
+            result->error = QStringLiteral("All material slots in one batch must share Asset ID, UV Layout ID, output root, style, strength, design-preservation setting and asset category.");
             return false;
         }
         if (!material.profile.categories.contains(
