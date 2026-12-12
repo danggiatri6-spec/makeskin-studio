@@ -96,6 +96,7 @@ bool ShapeEditorDock::buildFromMetadata()
                 auto *slider = new QSlider(Qt::Horizontal, row);
                 slider->setRange(0, 1000);
                 slider->setValue(initial);
+                slider->setEnabled(false);
                 auto *value = new QLabel(QString::number(initial / 10.0, 'f', 1), row);
                 value->setMinimumWidth(42);
                 rowLayout->addWidget(name);
@@ -265,6 +266,8 @@ void ShapeEditorDock::setControlsEnabled(bool enabled)
 void ShapeEditorDock::setMeshLoaded(bool loaded)
 {
     m_meshLoaded = loaded && m_preview && m_preview->hasMesh();
+    for (auto it = m_macroSliders.begin(); it != m_macroSliders.end(); ++it)
+        if (it.value()) it.value()->setEnabled(m_meshLoaded);
     if (!m_meshLoaded) {
         for (Control &control : m_controls) {
             control.loaded = false;
@@ -295,6 +298,8 @@ void ShapeEditorDock::setMeshLoaded(bool loaded)
         }
     }
     applyMacroPhenotype();
-    m_status->setText(tr("%1 / %2 local Shape controls ready. %3 unavailable. %4")
-                          .arg(ready).arg(m_controls.size()).arg(missing).arg(firstError));
+    const QString macroStatus = m_status->text();
+    const QString localStatus = tr("%1 / %2 local Shape controls ready. %3 unavailable. %4")
+                                    .arg(ready).arg(m_controls.size()).arg(missing).arg(firstError);
+    m_status->setText(m_macroConfig.isEmpty() ? localStatus : macroStatus + "\n" + localStatus);
 }
