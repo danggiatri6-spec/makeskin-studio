@@ -1,0 +1,709 @@
+{
+  "catalogVersion": 2,
+  "provider": "MakeHuman Community",
+  "sourceIndex": "https://static.makehumancommunity.org/assets/assetpacks/",
+  "sourceLicensePolicy": "Pack license is recorded per pack; CC-BY packs retain upstream pack pages and author metadata for attribution. Do not remove per-asset metadata.",
+  "categories": [
+    "Shape",
+    "Skin",
+    "Cloth",
+    "Hair",
+    "鞋子",
+    "配饰"
+  ],
+  "packs": [
+    {
+      "id": "makehuman_system_assets",
+      "name": "MakeHuman system assets",
+      "license": "CC0-1.0",
+      "category": "配饰",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "makehuman_system_poses",
+      "name": "MakeHuman system poses",
+      "license": "CC0-1.0",
+      "category": "Shape",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_poses.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/makehuman_system_poses/makehuman_system_poses_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "system_clothes_materials01",
+      "name": "System clothes materials 01",
+      "license": "CC0-1.0",
+      "category": "Cloth",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/system_clothes_materials01.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/system_clothes_materials01/system_clothes_materials01_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "system_hair_materials01",
+      "name": "System hair materials 01",
+      "license": "CC0-1.0",
+      "category": "Hair",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/system_hair_materials01.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/system_hair_materials01/system_hair_materials01_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "system_hair_materials02",
+      "name": "System hair materials 02",
+      "license": "CC0-1.0",
+      "category": "Hair",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/system_hair_materials02.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/system_hair_materials02/system_hair_materials02_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "system_eye_materials01",
+      "name": "System eye materials 01",
+      "license": "CC0-1.0",
+      "category": "Skin",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/system_eye_materials01.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/system_eye_materials01/system_eye_materials01_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "system_eye_materials02",
+      "name": "System eye materials 02",
+      "license": "CC0-1.0",
+      "category": "Skin",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/system_eye_materials02.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/system_eye_materials02/system_eye_materials02_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "system_eye_materials03",
+      "name": "System eye materials 03",
+      "license": "CC-BY",
+      "category": "Skin",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/system_eye_materials03.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/system_eye_materials03/system_eye_materials03_ccby.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "animal01",
+      "name": "Animal 01 targets",
+      "license": "CC0-1.0",
+      "category": "Shape",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/animal01.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/animal01/animal01_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "arms01",
+      "name": "Arms 01 targets",
+      "license": "CC0-1.0",
+      "category": "Shape",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/arms01.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/arms01/arms01_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "cheek01",
+      "name": "Cheek 01 targets",
+      "license": "CC0-1.0",
+      "category": "Shape",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/cheek01.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/cheek01/cheek01_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "ears01",
+      "name": "Ears 01 targets",
+      "license": "CC0-1.0",
+      "category": "Shape",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/ears01.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/ears01/ears01_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "hands01",
+      "name": "Hands 01 targets",
+      "license": "CC0-1.0",
+      "category": "Shape",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/hands01.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/hands01/hands01_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "nose01",
+      "name": "Nose 01 targets",
+      "license": "CC0-1.0",
+      "category": "Shape",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/nose01.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/nose01/nose01_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "animal02",
+      "name": "Animal 02 targets",
+      "license": "CC-BY",
+      "category": "Shape",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/animal02.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/animal02/animal02_ccby.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "animal03",
+      "name": "Animal 03 targets",
+      "license": "CC-BY",
+      "category": "Shape",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/animal03.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/animal03/animal03_ccby.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "animal04",
+      "name": "Animal 04 targets",
+      "license": "CC-BY",
+      "category": "Shape",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/animal04.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/animal04/animal04_ccby.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "poses01",
+      "name": "Poses 01",
+      "license": "CC0-1.0",
+      "category": "Shape",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/poses01.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/poses01/poses01_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "poses02",
+      "name": "Poses 02",
+      "license": "CC0-1.0",
+      "category": "Shape",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/poses02.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/poses02/poses02_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "poses03",
+      "name": "Poses 03",
+      "license": "CC0-1.0",
+      "category": "Shape",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/poses03.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/poses03/poses03_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "poses04",
+      "name": "Poses 04",
+      "license": "CC0-1.0",
+      "category": "Shape",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/poses04.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/poses04/poses04_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "poses05",
+      "name": "Poses 05",
+      "license": "CC0-1.0",
+      "category": "Shape",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/poses05.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/poses05/poses05_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "skins01",
+      "name": "Natural female skins",
+      "license": "CC0-1.0",
+      "category": "Skin",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/skins01.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/skins01/skins01_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "skins02",
+      "name": "Natural male skins",
+      "license": "CC0-1.0",
+      "category": "Skin",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/skins02.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/skins02/skins02_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "skins03",
+      "name": "Non-natural skins",
+      "license": "CC0-1.0",
+      "category": "Skin",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/skins03.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/skins03/skins03_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "bodyparts01",
+      "name": "Bodyparts 01 horns",
+      "license": "CC0-1.0",
+      "category": "配饰",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/bodyparts01.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/bodyparts01/bodyparts01_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "bodyparts04",
+      "name": "Bodyparts 04 nails",
+      "license": "CC0-1.0",
+      "category": "配饰",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/bodyparts04.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/bodyparts04/bodyparts04_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "bodyparts05",
+      "name": "Bodyparts 05 beards and moustaches",
+      "license": "CC0-1.0",
+      "category": "配饰",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/bodyparts05.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/bodyparts05/bodyparts05_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "dress01",
+      "name": "Dress 01",
+      "license": "CC0-1.0",
+      "category": "Cloth",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/dress01.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/dress01/dress01_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "equipment01",
+      "name": "Equipment 01",
+      "license": "CC0-1.0",
+      "category": "配饰",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/equipment01.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/equipment01/equipment01_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "eyebrows01",
+      "name": "Eyebrows 01",
+      "license": "CC0-1.0",
+      "category": "Hair",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/eyebrows01.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/eyebrows01/eyebrows01_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "eyelashes01",
+      "name": "Eyelashes 01",
+      "license": "CC0-1.0",
+      "category": "Hair",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/eyelashes01.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/eyelashes01/eyelashes01_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "glasses01",
+      "name": "Glasses 01",
+      "license": "CC0-1.0",
+      "category": "配饰",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/glasses01.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/glasses01/glasses01_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "gloves01",
+      "name": "Gloves 01",
+      "license": "CC0-1.0",
+      "category": "配饰",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/gloves01.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/gloves01/gloves01_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "hair01",
+      "name": "Hair 01",
+      "license": "CC0-1.0",
+      "category": "Hair",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/hair01.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/hair01/hair01_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "hats01",
+      "name": "Hats 01",
+      "license": "CC0-1.0",
+      "category": "配饰",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/hats01.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/hats01/hats01_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "hats02",
+      "name": "Hats 02",
+      "license": "CC0-1.0",
+      "category": "配饰",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/hats02.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/hats02/hats02_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "jewelry01",
+      "name": "Jewelry 01",
+      "license": "CC0-1.0",
+      "category": "配饰",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/jewelry01.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/jewelry01/jewelry01_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "masks01",
+      "name": "Masks 01",
+      "license": "CC0-1.0",
+      "category": "配饰",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/masks01.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/masks01/masks01_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "pants01",
+      "name": "Pants 01",
+      "license": "CC0-1.0",
+      "category": "Cloth",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/pants01.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/pants01/pants01_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "shirts01",
+      "name": "Shirts 01",
+      "license": "CC0-1.0",
+      "category": "Cloth",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/shirts01.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/shirts01/shirts01_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "shoes01",
+      "name": "Shoes 01",
+      "license": "CC0-1.0",
+      "category": "鞋子",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/shoes01.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/shoes01/shoes01_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "skirts01",
+      "name": "Skirts 01",
+      "license": "CC0-1.0",
+      "category": "Cloth",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/skirts01.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/skirts01/skirts01_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "suits01",
+      "name": "Suits 01",
+      "license": "CC0-1.0",
+      "category": "Cloth",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/suits01.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/suits01/suits01_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "suits02",
+      "name": "Suits 02",
+      "license": "CC0-1.0",
+      "category": "Cloth",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/suits02.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/suits02/suits02_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "suits05",
+      "name": "Suits 05",
+      "license": "CC0-1.0",
+      "category": "Cloth",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/suits05.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/suits05/suits05_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "underwear01",
+      "name": "Underwear 01",
+      "license": "CC0-1.0",
+      "category": "Cloth",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/underwear01/underwear01_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "underwear04",
+      "name": "Underwear 04 socks",
+      "license": "CC0-1.0",
+      "category": "Cloth",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/underwear04.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/underwear04/underwear04_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "bodyparts02",
+      "name": "Bodyparts 02",
+      "license": "CC-BY",
+      "category": "配饰",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/bodyparts02.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/bodyparts02/bodyparts02_ccby.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "bodyparts03",
+      "name": "Bodyparts 03",
+      "license": "CC-BY",
+      "category": "配饰",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/bodyparts03.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/bodyparts03/bodyparts03_ccby.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "bodyparts06",
+      "name": "Bodyparts 06",
+      "license": "CC-BY",
+      "category": "配饰",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/bodyparts06.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/bodyparts06/bodyparts06_ccby.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "dress02",
+      "name": "Dress 02",
+      "license": "CC-BY",
+      "category": "Cloth",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/dress02/dress02_ccby.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "dress03",
+      "name": "Dress 03",
+      "license": "CC-BY",
+      "category": "Cloth",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/dress03/dress03_ccby.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "equipment02",
+      "name": "Equipment 02",
+      "license": "CC-BY",
+      "category": "配饰",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/equipment02.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/equipment02/equipment02_ccby.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "equipment03",
+      "name": "Equipment 03",
+      "license": "CC-BY",
+      "category": "配饰",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/equipment03.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/equipment03/equipment03_ccby.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "glasses02",
+      "name": "Glasses 02",
+      "license": "CC-BY",
+      "category": "配饰",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/glasses02.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/glasses02/glasses02_ccby.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "hats03",
+      "name": "Hats 03",
+      "license": "CC-BY",
+      "category": "配饰",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/hats03.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/hats03/hats03_ccby.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "hats04",
+      "name": "Hats 04",
+      "license": "CC-BY",
+      "category": "配饰",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/hats04.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/hats04/hats04_ccby.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "hair02",
+      "name": "Hair 02",
+      "license": "CC-BY",
+      "category": "Hair",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/hair02.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/hair02/hair02_ccby.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "hair03",
+      "name": "Hair 03",
+      "license": "CC-BY",
+      "category": "Hair",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/hair03.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/hair03/hair03_ccby.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "jewelry02",
+      "name": "Jewelry 02",
+      "license": "CC-BY",
+      "category": "配饰",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/jewelry02.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/jewelry02/jewelry02_ccby.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "masks02",
+      "name": "Masks 02",
+      "license": "CC-BY",
+      "category": "配饰",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/masks02.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/masks02/masks02_ccby.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "pants02",
+      "name": "Pants 02",
+      "license": "CC-BY",
+      "category": "Cloth",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/pants02/pants02_ccby.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "pants03",
+      "name": "Pants 03",
+      "license": "CC-BY",
+      "category": "Cloth",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/pants03.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/pants03/pants03_ccby.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "shirts02",
+      "name": "Shirts 02",
+      "license": "CC-BY",
+      "category": "Cloth",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/shirts02/shirts02_ccby.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "shirts03",
+      "name": "Shirts 03",
+      "license": "CC-BY",
+      "category": "Cloth",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/shirts03/shirts03_ccby.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "shoes02",
+      "name": "Shoes 02",
+      "license": "CC-BY",
+      "category": "鞋子",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/shoes02.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/shoes02/shoes02_ccby.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "shoes03",
+      "name": "Shoes 03",
+      "license": "CC-BY",
+      "category": "鞋子",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/shoes03.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/shoes03/shoes03_ccby.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "skirts02",
+      "name": "Skirts 02",
+      "license": "CC-BY",
+      "category": "Cloth",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/skirts02/skirts02_ccby.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "suits03",
+      "name": "Suits 03",
+      "license": "CC-BY",
+      "category": "Cloth",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/suits03.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/suits03/suits03_ccby.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "suits04",
+      "name": "Suits 04",
+      "license": "CC-BY",
+      "category": "Cloth",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/suits04.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/suits04/suits04_ccby.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "underwear02",
+      "name": "Underwear 02",
+      "license": "CC-BY",
+      "category": "Cloth",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/underwear02/underwear02_ccby.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "underwear03",
+      "name": "Underwear 03",
+      "license": "CC-BY",
+      "category": "Cloth",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/underwear03/underwear03_ccby.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "hair_editor",
+      "name": "Hair editor functional assets",
+      "license": "CC0-1.0",
+      "category": "Hair",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/hair_editor.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/hair_editor/hair_editor_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "visemes01",
+      "name": "Visemes 01",
+      "license": "CC0-1.0",
+      "category": "Shape",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/visemes01.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/visemes01/visemes01_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "visemes02",
+      "name": "Visemes 02",
+      "license": "CC0-1.0",
+      "category": "Shape",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/visemes02.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/visemes02/visemes02_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    },
+    {
+      "id": "faceunits01",
+      "name": "Faceunits 01",
+      "license": "CC0-1.0",
+      "category": "Shape",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/faceunits01.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/faceunits01/faceunits01_cc0.zip",
+      "status": "catalogued-not-downloaded"
+    }
+  ]
+}
