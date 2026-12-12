@@ -32,6 +32,7 @@ private:
     void inspectMakeHumanBaseMesh();
     void loadAvatarMesh();
     void loadMakeHumanProxy();
+    void loadMakeHumanProxyFile(const QString &path);
     void loadMorphTarget();
     void loadMusclePreset();
     void updateLayerControls(bool hasLayer, qreal scalePercent, qreal rotationDegrees, int opacityPercent);
