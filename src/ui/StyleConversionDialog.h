@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QDialog>
+#include <QMap>
 
 class QComboBox;
 class QLineEdit;
@@ -19,11 +20,13 @@ public:
 
 private:
     void chooseSource();
+    void chooseMap(const QString &channel);
     void chooseWorkflow();
     void chooseOutput();
     void startConversion();
 
     QLineEdit *m_source = nullptr;
+    QMap<QString, QLineEdit *> m_mapFields;
     QComboBox *m_category = nullptr;
     QSpinBox *m_strength = nullptr;
     QCheckBox *m_preserve = nullptr;
