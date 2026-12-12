@@ -4,6 +4,8 @@
 #include "material/ComfyUIImageToImageProvider.h"
 #include "material/StyleConversionProfile.h"
 #include "material/StyleTextureInput.h"
+#include "material/StyleTextureBatchManifest.h"
+#include "material/StyleTextureBatchProcessor.h"
 #include "material/StyleTextureProcessor.h"
 
 #include <QCheckBox>
@@ -66,6 +68,21 @@ StyleConversionDialog::StyleConversionDialog(QWidget *parent)
     sourceLayout->addWidget(sourceButton);
     form->addRow(tr("Source Base Color"), sourceRow);
     connect(sourceButton, &QPushButton::clicked, this, &StyleConversionDialog::chooseSource);
+
+    auto *batchRow = new QWidget(this);
+    auto *batchLayout = new QHBoxLayout(batchRow);
+    batchLayout->setContentsMargins(0, 0, 0, 0);
+    m_batchManifest = new QLineEdit(batchRow);
+    m_batchManifest->setReadOnly(true);
+    m_batchManifest->setPlaceholderText(tr("Optional asset-level JSON with multiple material slots"));
+    auto *batchButton = new QPushButton(tr("Load Batch Manifest..."), batchRow);
+    batchLayout->addWidget(m_batchManifest, 1);
+    batchLayout->addWidget(batchButton);
+    form->addRow(tr("Multi-material asset"), batchRow);
+    connect(batchButton, &QPushButton::clicked, this, &StyleConversionDialog::chooseBatchManifest);
+    m_batchInfo = new QLabel(tr("Single-slot mode is used when no batch manifest is loaded."), this);
+    m_batchInfo->setWordWrap(true);
+    form->addRow(tr("Batch queue"), m_batchInfo);
 
     m_assetId = new QLineEdit(this);
     m_assetId->setPlaceholderText(tr("Stable source asset identifier"));
@@ -187,6 +204,16 @@ void StyleConversionDialog::chooseSource()
     }
 }
 
+void StyleConversionDialog::chooseBatchManifest()
+{
+    const QString path = QFileDialog::getOpenFileName(
+        this, tr("Load Asset Batch Manifest"), m_batchManifest->text(),
+        tr("MakeSkin Batch Manifest (*.json);;JSON Files (*.json)"));
+    if (path.isEmpty()) return;
+    m_batchManifest->setText(QFileInfo(path).canonicalFilePath());
+    m_batchInfo->setText(tr("Batch manifest selected. It will be validated before any material is processed."));
+}
+
 void StyleConversionDialog::chooseMap(const QString &channel)
 {
     QLineEdit *field = m_mapFields.value(channel, nullptr);
@@ -215,6 +242,10 @@ void StyleConversionDialog::chooseOutput()
 void StyleConversionDialog::startConversion()
 {
     if (m_worker && m_worker->isRunning()) return;
+    if (!m_batchManifest->text().trimmed().isEmpty()) {
+        startBatchConversion();
+        return;
+    }
     const QString sourcePath = QFileInfo(m_source->text()).canonicalFilePath();
     if (sourcePath.isEmpty()) {
         QMessageBox::warning(this, tr("Source Required"), tr("Choose a readable Base Color image."));
