@@ -20,12 +20,16 @@ public:
 
 private:
     void chooseSource();
+    void chooseBatchManifest();
+    void startBatchConversion();
     void chooseMap(const QString &channel);
     void chooseWorkflow();
     void chooseOutput();
     void startConversion();
 
     QLineEdit *m_source = nullptr;
+    QLineEdit *m_batchManifest = nullptr;
+    QLabel *m_batchInfo = nullptr;
     QLineEdit *m_assetId = nullptr;
     QLineEdit *m_uvLayoutId = nullptr;
     QLineEdit *m_materialSlot = nullptr;
