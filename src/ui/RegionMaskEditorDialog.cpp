@@ -251,7 +251,9 @@ void RegionMaskEditorDialog::saveMask()
     if (m_sourcePath.isEmpty() || targetDirectory.isEmpty() ||
         targetDirectory != sourceDirectory ||
         QFileInfo(path).fileName().compare(QFileInfo(m_sourcePath).fileName(), Qt::CaseInsensitive) == 0 ||
-        (!canonicalTarget.isEmpty() && canonicalTarget == m_sourcePath)) {
+        (!canonicalTarget.isEmpty() &&
+         (canonicalTarget == m_sourcePath ||
+          QFileInfo(canonicalTarget).absolutePath() != sourceDirectory))) {
         QMessageBox::warning(this, tr("Unsafe Mask Destination"),
             tr("Save a new PNG mask beside the Base Color image. The source texture must never be overwritten."));
         return;
