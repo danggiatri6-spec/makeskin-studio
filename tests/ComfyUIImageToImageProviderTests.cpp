@@ -1,0 +1,57 @@
+#include "material/ComfyUIImageToImageProvider.h"
+
+#include <QCoreApplication>
+#include <QFile>
+#include <QTemporaryFile>
+#include <QDebug>
+
+#define CHECK(condition) do { \
+    if (!(condition)) { \
+        qCritical() << "CHECK failed at" << __FILE__ << __LINE__ << #condition; \
+        return 1; \
+    } \
+} while (false)
+
+int main(int argc, char **argv)
+{
+    QCoreApplication app(argc, argv);
+
+    ComfyUIImageToImageConfig config;
+    ComfyUIImageToImageProvider provider(config);
+    QString reason;
+    CHECK(!provider.isAvailable(&reason));
+    CHECK(!reason.isEmpty());
+
+    QTemporaryFile workflow;
+    CHECK(workflow.open());
+    const QByteArray templateJson = R"({
+      "1":{"class_type":"LoadImage","inputs":{"image":"input.png"}},
+      "2":{"class_type":"CLIPTextEncode","inputs":{"text":"positive"}},
+      "3":{"class_type":"CLIPTextEncode","inputs":{"text":"negative"}},
+      "4":{"class_type":"KSampler","inputs":{"seed":1,"denoise":0.65}},
+      "5":{"class_type":"SaveImage","inputs":{"filename_prefix":"makeskin"}}
+    })";
+    CHECK(workflow.write(templateJson) == templateJson.size());
+    workflow.flush();
+
+    config.workflowTemplatePath = workflow.fileName();
+    config.loadImageNodeId = QStringLiteral("1");
+    config.positivePromptNodeId = QStringLiteral("2");
+    config.negativePromptNodeId = QStringLiteral("3");
+    config.samplerNodeId = QStringLiteral("4");
+    config.saveImageNodeId = QStringLiteral("5");
+    ComfyUIImageToImageProvider configured(config);
+    CHECK(configured.isAvailable(&reason));
+    CHECK(configured.providerId() == QStringLiteral("comfyui.local"));
+
+    config.baseUrl = QStringLiteral("file:///tmp/not-http");
+    ComfyUIImageToImageProvider invalidUrl(config);
+    CHECK(!invalidUrl.isAvailable(&reason));
+
+    config.baseUrl = QStringLiteral("http://127.0.0.1:8188");
+    config.timeoutMs = 500;
+    ComfyUIImageToImageProvider invalidTimeout(config);
+    CHECK(!invalidTimeout.isAvailable(&reason));
+
+    return 0;
+}
