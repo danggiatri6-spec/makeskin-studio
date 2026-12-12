@@ -136,8 +136,8 @@ bool SkeletonDocument::loadFromJson(const QByteArray &json, QString *error)
                        endpoint->strategy==QStringLiteral("XYZ")) {
                 if (!readIndexArray(source.value(QStringLiteral("vertex_indices")),
                                     &endpoint->vertexIndices)) return false;
-                if (endpoint->strategy==QStringLiteral("MEAN") && endpoint->vertexIndices.isEmpty()) return false;
-                if (endpoint->strategy==QStringLiteral("XYZ") && endpoint->vertexIndices.size()!=3) return false;
+                // MPFB permits an empty MEAN list; it falls back to default_position.
+                if (endpoint->strategy==QStringLiteral("XYZ") && endpoint->vertexIndices.size()<3) return false;
             } else if (endpoint->strategy!=QStringLiteral("DEFAULT")) {
                 return false;
             }
@@ -231,21 +231,26 @@ QVector3D SkeletonDocument::resolveEndpoint(
     const Endpoint &endpoint, const QVector<QVector3D> &baseVertices,
     const QHash<QString,QVector<int>> &jointVertexGroups, float rigScaleFactor)
 {
-    QVector3D position=endpoint.defaultPosition;
+    QVector3D position;
+    bool resolved=false;
     auto validVertex = [&](int index) { return index>=0 && index<baseVertices.size(); };
     if (endpoint.strategy==QStringLiteral("CUBE")) {
         const QVector<int> group=jointVertexGroups.value(endpoint.cubeName);
         QVector3D sum;
-        int count=0;
+        bool valid=!group.isEmpty();
         for (int index : group) {
-            if (!validVertex(index)) { count=0; break; }
+            if (!validVertex(index)) { valid=false; break; }
             sum+=baseVertices[index];
-            ++count;
         }
-        if (count>0) position=sum/float(count);
+        if (valid) {
+            position=sum/float(group.size());
+            resolved=true;
+        }
     } else if (endpoint.strategy==QStringLiteral("VERTEX")) {
-        if (endpoint.vertexIndices.size()==1 && validVertex(endpoint.vertexIndices[0]))
+        if (endpoint.vertexIndices.size()==1 && validVertex(endpoint.vertexIndices[0])) {
             position=baseVertices[endpoint.vertexIndices[0]];
+            resolved=true;
+        }
     } else if (endpoint.strategy==QStringLiteral("MEAN")) {
         QVector3D sum;
         bool valid=!endpoint.vertexIndices.isEmpty();
@@ -253,21 +258,28 @@ QVector3D SkeletonDocument::resolveEndpoint(
             if (!validVertex(index)) { valid=false; break; }
             sum+=baseVertices[index];
         }
-        if (valid) position=sum/float(endpoint.vertexIndices.size());
+        if (valid) {
+            position=sum/float(endpoint.vertexIndices.size());
+            resolved=true;
+        }
     } else if (endpoint.strategy==QStringLiteral("XYZ")) {
-        if (endpoint.vertexIndices.size()==3 &&
+        if (endpoint.vertexIndices.size()>=3 &&
             validVertex(endpoint.vertexIndices[0]) && validVertex(endpoint.vertexIndices[1]) &&
             validVertex(endpoint.vertexIndices[2])) {
             const QVector3D &x=baseVertices[endpoint.vertexIndices[0]];
             const QVector3D &y=baseVertices[endpoint.vertexIndices[1]];
             const QVector3D &z=baseVertices[endpoint.vertexIndices[2]];
             position=QVector3D(x.x(),y.y(),z.z());
+            resolved=true;
         }
     }
+    // Match MPFB: offsets apply only when a mesh strategy resolves. If it
+    // cannot resolve, use default_position verbatim without applying offset.
+    if (!resolved) return endpoint.defaultPosition;
     return position+endpoint.offset*rigScaleFactor;
 }
 
-bool SkeletonDocument::resolveAgainstMesh(
+SkeletonDocument::resolveAgainstMesh(
     const QVector<QVector3D> &baseVertices,
     const QHash<QString,QVector<int>> &jointVertexGroups,
     float rigScaleFactor, QString *error)
