@@ -11,6 +11,7 @@ Configure `ComfyUIImageToImageConfig` with these node IDs:
 
 | MakeSkin binding | ComfyUI node ID | Input |
 | --- | --- | --- |
+| Checkpoint loader | `1` | `ckpt_name` |
 | Load image | `2` | `image` |
 | Positive prompt | `3` | `text` |
 | Negative prompt | `4` | `text` |
