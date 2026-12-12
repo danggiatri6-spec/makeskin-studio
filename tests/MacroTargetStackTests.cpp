@@ -22,7 +22,7 @@ int main(int argc, char **argv)
     for (const QString &name : names) {
         const QString low = name == "gender" ? "female" : "low";
         const QString high = name == "gender" ? "male" : "high";
-        QJsonObject part{{"lowest", -0.01}, {"highest", 1.01},
+        QJsonObject part{{"lowest", 0.0}, {"highest", 1.0},
                          {"low", low}, {"high", high}};
         macros.insert(name, QJsonObject{{"label", name},
                                         {"parts", QJsonArray{part}}});
