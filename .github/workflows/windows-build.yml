@@ -118,6 +118,30 @@ jobs:
           }
           Write-Host "Validated MPFB2 Shape library: targets=$($targetFiles.Count), hm08BaseMesh=$baseMesh"
 
+          $targetConfig = Get-Content $targetMetadata -Raw | ConvertFrom-Json -AsHashtable
+          $semiProfile = Get-Content "assets/avatar-styles/semi-realistic.json" -Raw | ConvertFrom-Json -AsHashtable
+          $bindingCount = 0
+          foreach ($channel in $semiProfile.semantic_target_bindings.Keys) {
+            foreach ($binding in $semiProfile.semantic_target_bindings[$channel]) {
+              $parts = $binding.Split("/")
+              if ($parts.Count -ne 3) { throw "Invalid semantic face binding: $binding" }
+              $section = $targetConfig[$parts[0]]
+              $category = @($section.categories | Where-Object { $_.name -eq $parts[1] }) | Select-Object -First 1
+              if (!$category) { throw "Semantic face binding references unknown MPFB2 category: $binding" }
+              if ($category.has_left_and_right -and $parts[2] -notin @("left", "right")) {
+                throw "Bilateral MPFB2 face category requires left/right binding: $binding"
+              }
+              if (!$category.has_left_and_right -and $parts[2] -ne "unsided") {
+                throw "Unilateral MPFB2 face category requires unsided binding: $binding"
+              }
+              $bindingCount++
+            }
+          }
+          if ($bindingCount -lt 20) {
+            throw "Expected at least 20 validated semi-realistic face morph bindings; found $bindingCount."
+          }
+          Write-Host "Validated semantic face morph bindings against MPFB2 metadata: $bindingCount"
+
       - name: Build offline asset catalog
         shell: pwsh
         run: .\tools\Build-AssetLibraryCatalog.ps1
