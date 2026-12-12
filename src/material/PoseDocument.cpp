@@ -6,9 +6,11 @@
 #include <QJsonObject>
 #include <QJsonParseError>
 #include <QQuaternion>
+#include <QStringList>
 #include <QtMath>
 
 #include <cmath>
+#include <utility>
 
 namespace makeskin {
 namespace {
@@ -93,6 +95,11 @@ bool PoseDocument::loadFromJson(const QByteArray &json,QString *error)
     }
 
     QHash<QString,Rotation> rotations;
+    if (root.contains(QStringLiteral("bone_rotation_modes")) &&
+        !root.value(QStringLiteral("bone_rotation_modes")).isObject()) {
+        if(error)*error=QStringLiteral("bone_rotation_modes must be an object when present.");
+        return false;
+    }
     const QJsonObject modes=root.value(QStringLiteral("bone_rotation_modes")).toObject();
     const QJsonObject rotationObject=rotationsValue.toObject();
     for(auto it=rotationObject.begin();it!=rotationObject.end();++it) {
@@ -185,7 +192,9 @@ bool PoseDocument::buildLocalPose(const SkeletonDocument &skeleton,
         QMatrix4x4 basis;
         if(translation!=m_translations.cend()) {
             const QVector3D t=translation.value();
-            basis.translate(t.x()*shoulderWidthScale,t.y()*shoulderWidthScale,t.z()*spineLengthScale);
+            const float xyScale=m_originalShoulderWidth>0.0f?shoulderWidthScale:1.0f;
+            const float zScale=m_originalSpineLength>0.0f?spineLengthScale:1.0f;
+            basis.translate(t.x()*xyScale,t.y()*xyScale,t.z()*zScale);
         }
         if(rotation!=m_rotations.cend())
             basis.rotate(rotationFromValues(rotation->mode,rotation->values));
