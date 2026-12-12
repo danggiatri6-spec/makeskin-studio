@@ -299,7 +299,7 @@ void AssetLibraryDock::scanAssets()
             else if (category.compare("Hair", Qt::CaseInsensitive) == 0) index = 3;
             else if (category == QString::fromUtf8("鞋子")) index = 4;
             else if (category == QString::fromUtf8("配饰")) index = 5;
-            if (!id.isEmpty() && index >= 0)
+            if (!id.isEmpty() && index >= 0 && id != "makehuman_system_assets")
                 packCategories.insert(id, index);
         }
     }
