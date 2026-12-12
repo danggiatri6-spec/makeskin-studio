@@ -571,6 +571,7 @@ void StyleConversionDialog::startConversion()
     config.negativePromptNodeId = QStringLiteral("4");
     config.samplerNodeId = QStringLiteral("6");
     config.saveImageNodeId = QStringLiteral("8");
+    config.maskImageNodeId = m_maskNode->text().trimmed();
 
     const QString modelId = m_model->text().trimmed();
     m_run->setEnabled(false);
