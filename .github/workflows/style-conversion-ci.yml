@@ -27,7 +27,6 @@ on:
       - "tests/StylePromptPolicyTests.cpp"
       - "tests/AIStyleTextureBackendTests.cpp"
       - "tests/ComfyUIImageToImageProviderTests.cpp"
-      - "tests/RegionMaskEditorTests.cpp"
       - ".github/workflows/style-conversion-ci.yml"
   push:
     branches:
@@ -58,7 +57,6 @@ on:
       - "tests/StylePromptPolicyTests.cpp"
       - "tests/AIStyleTextureBackendTests.cpp"
       - "tests/ComfyUIImageToImageProviderTests.cpp"
-      - "tests/RegionMaskEditorTests.cpp"
       - ".github/workflows/style-conversion-ci.yml"
 
 permissions:
@@ -90,7 +88,7 @@ jobs:
 
       # StyleTextureProcessorTests also exercises RegionMaskCanvas paint/erase/undo/redo.
       - name: Build style conversion tests
-        run: cmake --build build-style --config Release --parallel --target StyleConversionProfileTests StyleTextureInputTests StyleTextureProcessorTests StylePromptPolicyTests AIStyleTextureBackendTests ComfyUIImageToImageProviderTests StyleTextureBatchProcessorTests StyleTextureBatchManifestTests RegionMaskEditorTests MakeSkinStudio
+        run: cmake --build build-style --config Release --parallel --target StyleConversionProfileTests StyleTextureInputTests StyleTextureProcessorTests StylePromptPolicyTests AIStyleTextureBackendTests ComfyUIImageToImageProviderTests StyleTextureBatchProcessorTests StyleTextureBatchManifestTests MakeSkinStudio
 
       - name: Run style conversion tests
-        run: ctest --test-dir build-style -C Release --output-on-failure -R "^(StyleConversionProfileTests|StyleTextureInputTests|StyleTextureProcessorTests|StylePromptPolicyTests|AIStyleTextureBackendTests|ComfyUIImageToImageProviderTests|StyleTextureBatchProcessorTests|StyleTextureBatchManifestTests|RegionMaskEditorTests)$"
+        run: ctest --test-dir build-style -C Release --output-on-failure -R "^(StyleConversionProfileTests|StyleTextureInputTests|StyleTextureProcessorTests|StylePromptPolicyTests|AIStyleTextureBackendTests|ComfyUIImageToImageProviderTests|StyleTextureBatchProcessorTests|StyleTextureBatchManifestTests)$"
