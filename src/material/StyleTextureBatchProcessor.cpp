@@ -63,7 +63,9 @@ bool matchesExistingVariant(const StyleTextureProcessRequest &request,
         manifest.value(QStringLiteral("preserve_source_assets")).toBool() != request.profile.preserveSourceAssets ||
         manifest.value(QStringLiteral("preserve_uv_layout")).toBool() != request.profile.preserveUvLayout ||
         manifest.value(QStringLiteral("preserve_topology")).toBool() != request.profile.preserveTopology ||
-        manifest.value(QStringLiteral("preserve_rig_and_weights")).toBool() != request.profile.preserveRigAndWeights) {
+        manifest.value(QStringLiteral("preserve_rig_and_weights")).toBool() != request.profile.preserveRigAndWeights ||
+        manifest.value(QStringLiteral("region_mask_applied")).toBool() != !request.input.regionMaskPath.isEmpty() ||
+        manifest.value(QStringLiteral("region_mask_sha256")).toString() != request.input.regionMaskSha256) {
         if (error) *error = QStringLiteral("An existing variant does not match the requested profile or asset metadata: ") + directory;
         return false;
     }
