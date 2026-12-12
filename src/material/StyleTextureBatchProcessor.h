@@ -37,7 +37,8 @@ public:
     // slots and is reported with completedCount and per-slot results.
     static bool process(const StyleTextureBatchRequest &request,
                         StyleTextureBatchResult *result,
-                        const IStyleTextureBackend *backend = nullptr);
+                        const IStyleTextureBackend *backend = nullptr,
+                        const ProgressCallback &progress = ProgressCallback{});
 };
 
 } // namespace makeskin
