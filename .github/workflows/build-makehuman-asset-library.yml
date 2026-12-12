@@ -155,8 +155,13 @@ jobs:
           }
           $assetFiles = @(Get-ChildItem -LiteralPath $assetSource -File -Recurse)
           $assetBytes = ($assetFiles | Measure-Object Length -Sum).Sum
+          $builtAssetSource = "build/Release/assets/makehuman"
+          if (!(Test-Path -LiteralPath $builtAssetSource)) {
+            throw "CMake did not stage the MakeHuman resources beside the Release executable."
+          }
           New-Item -ItemType Directory -Force -Path "$stage/assets" | Out-Null
-          Copy-Item -LiteralPath $assetSource -Destination "$stage/assets/makehuman" -Recurse -Force
+          # Move the CMake post-build copy instead of making another multi-GB copy.
+          Move-Item -LiteralPath $builtAssetSource -Destination "$stage/assets/makehuman"
 
           $windeployqt = Get-Command windeployqt -ErrorAction SilentlyContinue
           if (!$windeployqt) {
