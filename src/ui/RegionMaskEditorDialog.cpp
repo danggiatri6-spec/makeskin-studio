@@ -23,17 +23,16 @@ RegionMaskCanvas::RegionMaskCanvas(const QImage &source, const QImage &mask,
           ? QImage(source.size(), QImage::Format_Grayscale8)
           : mask.convertToFormat(QImage::Format_Grayscale8))
 {
-    if (m_mask.isNull())
+    if (mask.isNull()) {
         m_mask = QImage(source.size(), QImage::Format_Grayscale8);
+        m_mask.fill(0);
+    }
     if (m_mask.size() != m_source.size()) {
         m_mask = QImage(m_source.size(), QImage::Format_Grayscale8);
         m_mask.fill(0);
     }
     if (m_mask.isNull() || m_mask.size() != m_source.size())
         m_mask = QImage(m_source.size(), QImage::Format_Grayscale8);
-    if (m_mask.isGrayscale() && m_mask.isNull() == false &&
-        m_mask.format() != QImage::Format_Grayscale8)
-        m_mask = m_mask.convertToFormat(QImage::Format_Grayscale8);
     m_mask.detach();
     setMinimumSize(520, 360);
     setMouseTracking(true);
@@ -228,9 +227,6 @@ RegionMaskEditorDialog::RegionMaskEditorDialog(const QImage &source,
     connect(m_redo, &QPushButton::clicked, m_canvas, &RegionMaskCanvas::redo);
     connect(cancel, &QPushButton::clicked, this, &QDialog::reject);
     connect(save, &QPushButton::clicked, this, &RegionMaskEditorDialog::saveMask);
-    connect(m_canvas, &RegionMaskCanvas::customContextMenuRequested,
-            this, [](const QPoint &) {});
-    setContextMenuPolicy(Qt::NoContextMenu);
 }
 
 QString RegionMaskEditorDialog::savedPath() const
