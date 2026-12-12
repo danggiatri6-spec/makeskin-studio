@@ -242,6 +242,11 @@ void ShapeEditorDock::applyMacroPhenotype()
         }
         resolved.append(qMakePair(path, entry.weight));
     }
+    if (missing > 0) {
+        m_status->setText(tr("MPFB2 phenotype not applied: %1 of %2 required target files are missing.")
+                              .arg(missing).arg(stack.size()));
+        return;
+    }
     QString error;
     if (!m_preview->setMacroTargetStack(resolved, &error)) {
         m_status->setText(tr("Macro phenotype could not be applied: %1").arg(error));
