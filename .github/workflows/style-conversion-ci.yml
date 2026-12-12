@@ -60,7 +60,7 @@ on:
       - ".github/workflows/style-conversion-ci.yml"
 
 concurrency:
-  group: style-conversion-${{ github.head_ref || github.ref }}
+  group: style-conversion-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
