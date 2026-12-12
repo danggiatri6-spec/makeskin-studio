@@ -347,20 +347,35 @@ void ShapeEditorDock::updateStyleStatus()
     if (it == m_styleProfiles.cend()) return;
 
     const makeskin::AvatarStyleProfile &profile = it.value();
+    const bool hm08Style = profile.family == QStringLiteral("semi_realistic") &&
+                           profile.isCompatible(QStringLiteral("mpfb2-hm08-v1"));
+    const bool hm08EditingEnabled = m_meshLoaded && hm08Style;
+
+    // MPFB2 morphs and macro phenotype controls must never be applied to
+    // another topology (in particular, the future MakeSkin Anime mesh).
+    for (Control &control : m_controls) {
+        if (control.slider)
+            control.slider->setEnabled(hm08EditingEnabled);
+    }
+    for (auto macro = m_macroSliders.begin(); macro != m_macroSliders.end(); ++macro) {
+        if (macro.value())
+            macro.value()->setEnabled(hm08EditingEnabled);
+    }
+
     if (profile.family == QStringLiteral("anime")) {
         m_styleStatus->setText(
             tr("Anime profile selected. It requires the MakeSkin Anime Human base mesh; "
-               "the current MPFB2 hm08 mesh cannot use anime morphs. The anime geometry "
-               "and eye assets are not yet implemented."));
+               "all MPFB2 hm08 morph controls are disabled for topology safety. The anime "
+               "geometry and eye assets are not yet implemented."));
         return;
     }
-    if (m_meshLoaded && profile.isCompatible(QStringLiteral("mpfb2-hm08-v1"))) {
+    if (hm08EditingEnabled) {
         int availableFaceBindings = 0;
         int totalFaceBindings = 0;
-        for (auto it = profile.semanticTargetBindings.cbegin();
-             it != profile.semanticTargetBindings.cend(); ++it) {
-            totalFaceBindings += it.value().size();
-            for (const QString &controlId : it.value()) {
+        for (auto binding = profile.semanticTargetBindings.cbegin();
+             binding != profile.semanticTargetBindings.cend(); ++binding) {
+            totalFaceBindings += binding.value().size();
+            for (const QString &controlId : binding.value()) {
                 const bool found = std::any_of(m_controls.cbegin(), m_controls.cend(),
                     [&controlId](const Control &control) { return control.id == controlId; });
                 if (found) ++availableFaceBindings;
