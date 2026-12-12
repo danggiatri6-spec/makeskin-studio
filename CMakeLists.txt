@@ -49,6 +49,8 @@ qt_add_executable(MakeSkinStudio
     src/material/SkeletonDocument.h
     src/material/PoseDocument.cpp
     src/material/PoseDocument.h
+    src/material/BvhDocument.cpp
+    src/material/BvhDocument.h
     src/material/ObjJointGroupDocument.cpp
     src/material/ObjJointGroupDocument.h
     src/material/AvatarMaterialProfile.cpp
@@ -225,6 +227,15 @@ if(BUILD_TESTING)
     target_include_directories(PoseDocumentTests PRIVATE src)
     target_link_libraries(PoseDocumentTests PRIVATE Qt6::Core Qt6::Gui)
     add_test(NAME PoseDocumentTests COMMAND PoseDocumentTests)
+
+    add_executable(BvhDocumentTests
+        tests/BvhDocumentTests.cpp
+        src/material/BvhDocument.cpp
+        src/material/BvhDocument.h
+    )
+    target_include_directories(BvhDocumentTests PRIVATE src)
+    target_link_libraries(BvhDocumentTests PRIVATE Qt6::Core Qt6::Gui)
+    add_test(NAME BvhDocumentTests COMMAND BvhDocumentTests)
 
     add_executable(ObjJointGroupDocumentTests
         tests/ObjJointGroupDocumentTests.cpp
