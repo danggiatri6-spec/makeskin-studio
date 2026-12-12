@@ -137,7 +137,7 @@ int main(int argc, char **argv)
         "name Test Garment\n"
         "basemesh hm08\n"
         "obj_file garment\n"
-        "vertexboneweights_file garment.mhw\\n"
+        "vertexboneweights_file garment.mhw\n"
         "verts\n"
         "0\n1\n2\n3\n";
     if (proxyFile.write(proxyData) != proxyData.size()) return 1;
@@ -162,11 +162,11 @@ int main(int argc, char **argv)
     QFile inheritedProxy(inheritedProxyPath);
     if (!inheritedProxy.open(QIODevice::WriteOnly | QIODevice::Text)) return 1;
     const QByteArray inheritedProxyData =
-        "name Inherited Weight Garment\\n"
-        "basemesh hm08\\n"
-        "obj_file garment\\n"
-        "verts\\n"
-        "0\\n1\\n2\\n3\\n";
+        "name Inherited Weight Garment\n"
+        "basemesh hm08\n"
+        "obj_file garment\n"
+        "verts\n"
+        "0\n1\n2\n3\n";
     if (inheritedProxy.write(inheritedProxyData) != inheritedProxyData.size()) return 1;
     inheritedProxy.close();
 
