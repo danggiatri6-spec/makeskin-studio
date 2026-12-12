@@ -15,6 +15,7 @@ struct StyleTextureTransformRequest {
     StyleAssetCategory category = StyleAssetCategory::Skin;
     QString styleId = QStringLiteral("semi_realistic");
     int strength = 65;
+    bool preserveOriginalDesign = true;
 };
 
 struct StyleTextureTransformResult {
