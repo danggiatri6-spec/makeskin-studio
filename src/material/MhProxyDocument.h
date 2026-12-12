@@ -23,6 +23,7 @@ public:
     const std::string& name() const noexcept { return m_name; }
     const std::string& objFile() const noexcept { return m_objFile; }
     const std::string& materialFile() const noexcept { return m_materialFile; }
+    const std::string& vertexBoneWeightsFile() const noexcept { return m_vertexBoneWeightsFile; }
     const std::string& baseMesh() const noexcept { return m_baseMesh; }
     const std::string& author() const noexcept { return m_author; }
     const std::string& license() const noexcept { return m_license; }
@@ -53,6 +54,7 @@ private:
     std::string m_name;
     std::string m_objFile;
     std::string m_materialFile;
+    std::string m_vertexBoneWeightsFile;
     std::string m_baseMesh;
     std::string m_author;
     std::string m_license;
