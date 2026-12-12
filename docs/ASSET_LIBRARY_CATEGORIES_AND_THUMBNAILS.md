@@ -4,10 +4,10 @@ The desktop asset browser uses six top-level categories in this fixed order:
 
 1. **Shape** — base meshes, body/head parts, topology, proxies used as body shapes, and morph/target files.
 2. **Skin** — skin materials and skin texture assets.
-3. **Cloth** — tops, bottoms, dresses, suits, underwear, gloves, and other garments.
+3. **Cloth** — tops, bottoms, dresses, suits, underwear, and other garments.
 4. **Hair** — hair, eyebrows, eyelashes, and hair materials.
 5. **鞋子** — shoes, boots, and sandals.
-6. **配饰** — glasses, hats, jewelry, masks, equipment, and other accessories.
+6. **配饰** — glasses, hats, jewelry, gloves, masks, equipment, nails, and other accessories.
 
 Each discovered asset is displayed as an individual row with a 76×76 icon:
 - Image assets use their own image as the thumbnail.
