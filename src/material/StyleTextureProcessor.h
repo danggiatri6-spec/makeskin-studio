@@ -2,6 +2,7 @@
 
 #include "StyleConversionProfile.h"
 #include "StyleTextureInput.h"
+#include "IStyleTextureBackend.h"
 
 #include <QString>
 #include <QStringList>
@@ -32,7 +33,8 @@ class StyleTextureProcessor {
 public:
     static QString algorithmId();
     static bool process(const StyleTextureProcessRequest &request,
-                        StyleTextureProcessResult *result);
+                        StyleTextureProcessResult *result,
+                        const IStyleTextureBackend *backend = nullptr);
 };
 
 } // namespace makeskin
