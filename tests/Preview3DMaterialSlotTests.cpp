@@ -145,6 +145,10 @@ int main(int argc, char **argv)
                   << error.toStdString() << "\\n";
         return 1;
     }
+    if (qAbs(skeleton.bones()[skeleton.indexOf("root")].head.x() - (2.5f / 3.0f)) > 0.0001f) {
+        std::cerr << "Skeleton endpoint did not follow the combined macro + ordinary morph snapshot.\\n";
+        return 1;
+    }
 
     const QString garmentObjPath = directory.filePath("garment.obj");
     QFile garmentObj(garmentObjPath);
