@@ -7,6 +7,8 @@
 #include <QTemporaryFile>
 #include <QDebug>
 
+using namespace makeskin;
+
 #define CHECK(condition) do { \
     if (!(condition)) { \
         qCritical() << "CHECK failed at" << __FILE__ << __LINE__ << #condition; \
