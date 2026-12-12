@@ -277,6 +277,54 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
     return true;
 }
 
+bool Preview3D::validateAgainstBaseMesh(const QString &referenceObjPath, QString *error) const
+{
+    if (m_sourcePositions.isEmpty()) {
+        if (error) *error = "No OBJ mesh is loaded.";
+        return false;
+    }
+    QFile reference(referenceObjPath);
+    if (!reference.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        if (error) *error = QString("Cannot open the bundled hm08 reference mesh: %1").arg(referenceObjPath);
+        return false;
+    }
+
+    QVector<QVector3D> referencePositions;
+    while (!reference.atEnd()) {
+        const QByteArray line = reference.readLine().trimmed();
+        if (!line.startsWith("v ")) continue;
+        const QList<QByteArray> fields = line.simplified().split(' ');
+        if (fields.size() < 4) {
+            if (error) *error = "The bundled hm08 reference mesh contains a malformed vertex row.";
+            return false;
+        }
+        bool xOk = false, yOk = false, zOk = false;
+        const float x = fields[1].toFloat(&xOk);
+        const float y = fields[2].toFloat(&yOk);
+        const float z = fields[3].toFloat(&zOk);
+        if (!xOk || !yOk || !zOk || !std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) {
+            if (error) *error = "The bundled hm08 reference mesh contains invalid vertex coordinates.";
+            return false;
+        }
+        referencePositions.append(QVector3D(x, y, z));
+    }
+
+    if (referencePositions.size() != m_sourcePositions.size()) {
+        if (error) *error = QString("hm08 topology mismatch: reference has %1 positions, loaded mesh has %2.")
+                                .arg(referencePositions.size()).arg(m_sourcePositions.size());
+        return false;
+    }
+    constexpr float tolerance = 0.00015f;
+    for (int i = 0; i < referencePositions.size(); ++i) {
+        if ((referencePositions[i] - m_sourcePositions[i]).length() > tolerance) {
+            if (error) *error = QString("hm08 vertex order/position mismatch at vertex %1; refusing to apply MPFB2 targets.")
+                                    .arg(i);
+            return false;
+        }
+    }
+    return true;
+}
+
 bool Preview3D::loadMorphTarget(const QString &path, QString *error)
 {
     makeskin::MorphTargetDocument document;
