@@ -1,8 +1,8 @@
-name: Build offline MakeHuman asset library
+name: Build fully bundled MakeSkin Studio offline library
 
 on:
-  # Manual asset-only build. The Windows Build workflow already creates the
-  # complete portable application package, so avoid downloading all packs twice.
+  # Manual full-bundle build. The optional PBR expansion is large, so it is
+  # staged only when this workflow is explicitly dispatched.
   workflow_dispatch:
     inputs:
       include_ccby:
@@ -24,7 +24,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build-asset-library:
+  build-full-offline-package:
     runs-on: windows-latest
     timeout-minutes: 240
     steps:
@@ -100,6 +100,77 @@ jobs:
             "",
             "Original pack folders and native .thumb files are retained."
           ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+
+      - name: Configure
+        run: cmake -S . -B build -A x64 -DBUILD_TESTING=ON
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Run tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Package full portable Windows x64 application
+        shell: pwsh
+        run: |
+          $exe = "build/Release/MakeSkinStudio.exe"
+          if (!(Test-Path -LiteralPath $exe)) {
+            throw "Expected Release executable was not produced: $exe"
+          }
+
+          $stage = "package/MakeSkinStudio-Windows-x64-FullAssets"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item -LiteralPath $exe -Destination "$stage/MakeSkinStudio.exe"
+
+          $assetSource = "assets/makehuman"
+          if (!(Test-Path -LiteralPath (Join-Path $assetSource "asset-library.json")) -or
+              !(Test-Path -LiteralPath (Join-Path $assetSource "community-download-manifest.json")) -or
+              !(Test-Path -LiteralPath (Join-Path $assetSource "mpfb2/targets/target.json"))) {
+            throw "The complete offline asset catalog, community packs or MPFB2 targets are missing."
+          }
+          $assetFiles = @(Get-ChildItem -LiteralPath $assetSource -File -Recurse)
+          $assetBytes = ($assetFiles | Measure-Object Length -Sum).Sum
+          New-Item -ItemType Directory -Force -Path "$stage/assets" | Out-Null
+          Copy-Item -LiteralPath $assetSource -Destination "$stage/assets/makehuman" -Recurse -Force
+
+          $windeployqt = Get-Command windeployqt -ErrorAction SilentlyContinue
+          if (!$windeployqt) {
+            throw "windeployqt was not found on PATH after installing Qt."
+          }
+          & $windeployqt.Source --release --compiler-runtime --no-translations "$stage/MakeSkinStudio.exe"
+          if ($LASTEXITCODE -ne 0) {
+            throw "windeployqt failed with exit code $LASTEXITCODE"
+          }
+
+          @(
+            "MakeSkin Studio - Windows x64 full offline package",
+            "",
+            "Run MakeSkinStudio.exe. Qt runtime libraries and platform plugins are bundled.",
+            "The complete MakeHuman Community, MPFB2 and selected MakeHuman 2 PBR asset libraries are under assets/makehuman.",
+            "The asset catalog preserves original paths, source/license metadata, SHA-256 and preview/compatibility status.",
+            "Assets without real source thumbnails are marked model-render-pending; topology compatibility is unverified unless explicitly checked.",
+            "",
+            ("Bundled asset files: {0}" -f $assetFiles.Count),
+            ("Bundled asset data size: {0:N2} GB" -f ($assetBytes / 1GB))
+          ) | Set-Content "$stage/README.txt" -Encoding UTF8
+
+          Compress-Archive -Path "$stage/*" -DestinationPath "package/MakeSkinStudio-Windows-x64-FullAssets.zip" -Force
+
+      - name: Upload full offline Windows package
+        uses: actions/upload-artifact@v4
+        with:
+          name: MakeSkinStudio-Windows-x64-FullAssets
+          path: package/MakeSkinStudio-Windows-x64-FullAssets.zip
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Upload offline asset library
         uses: actions/upload-artifact@v4
