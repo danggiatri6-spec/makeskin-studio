@@ -5,7 +5,6 @@
 #include <QList>
 #include <QHash>
 #include <QJsonObject>
-#include <QHash>
 #include "material/AvatarStyleProfile.h"
 #include "material/MacroTargetStack.h"
 
