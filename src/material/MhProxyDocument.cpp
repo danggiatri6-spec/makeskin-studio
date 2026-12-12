@@ -74,6 +74,7 @@ bool MhProxyDocument::loadFromFile(const std::string& path, std::string* error)
     m_name.clear();
     m_objFile.clear();
     m_materialFile.clear();
+    m_vertexBoneWeightsFile.clear();
     m_baseMesh.clear();
     m_author.clear();
     m_license.clear();
@@ -130,6 +131,7 @@ bool MhProxyDocument::loadFromFile(const std::string& path, std::string* error)
             continue;
         }
         if (key.rfind("vertexboneweights", 0) == 0 && words.size() >= 2) {
+            m_vertexBoneWeightsFile = words[1];
             continue;
         }
 
@@ -251,6 +253,8 @@ bool MhProxyDocument::loadFromFile(const std::string& path, std::string* error)
             m_objFile = words[1];
         } else if (key == "material" && words.size() >= 2) {
             m_materialFile = words[1];
+        } else if (key.rfind("vertexboneweights", 0) == 0 && words.size() >= 2) {
+            m_vertexBoneWeightsFile = words[1];
         } else if (key == "basemesh" && words.size() >= 2) {
             m_baseMesh = words[1];
         } else if (key == "name" && words.size() >= 2) {

@@ -57,7 +57,7 @@ bool GarmentComponent::loadObj(const QString &path,QString *error){
  for(const QString &name:order){const auto &g=groups[name];if(g.isEmpty())continue;MaterialRange r;r.name=name;r.firstIndex=inds.size();r.indexCount=g.size();inds+=g;ranges<<r;}
  if(inds.isEmpty()){if(error)*error="Garment OBJ has no triangle faces.";return false;}
  // Commit only after parsing has succeeded.
- m_name=QFileInfo(path).completeBaseName();m_sourcePositions=pos;m_sourceNormals=norm;m_vertices=verts;m_indices=inds;m_ranges=ranges;m_hasNormals=!norm.isEmpty();m_textures.clear();
+ m_name=QFileInfo(path).completeBaseName();m_sourcePositions=pos;m_bindSourcePositions=pos;m_sourceNormals=norm;m_vertices=verts;m_indices=inds;m_ranges=ranges;m_hasNormals=!norm.isEmpty();m_textures.clear();
  if(!mtllib.isEmpty()){
   QString mtlPath=QFileInfo(path).absoluteDir().filePath(mtllib);MtlDocument doc;std::string e;
   if(doc.loadFromFile(mtlPath.toStdString(),&e))for(const auto &mat:doc.materials()){
@@ -73,7 +73,21 @@ bool GarmentComponent::applyFittedPositions(const QVector<QVector3D>& p,QString 
  if(!isValid()){if(error)*error="Cannot fit invalid garment.";return false;}
  if(p.size()!=m_sourcePositions.size()){if(error)*error="Fitted vertex count does not match garment source vertex count.";return false;}
  for(const auto &v:p)if(!std::isfinite(v.x())||!std::isfinite(v.y())||!std::isfinite(v.z())){if(error)*error="Fitted positions contain non-finite values.";return false;}
- m_sourcePositions=p;for(auto &v:m_vertices)v.position=p[v.sourcePosition];rebuildNormals();if(error)error->clear();return true;
+ m_sourcePositions=p;m_bindSourcePositions=p;for(auto &v:m_vertices)v.position=p[v.sourcePosition];rebuildNormals();if(error)error->clear();return true;
+}
+bool GarmentComponent::applyBonePose(const QHash<QString, QMatrix4x4> &boneMatrices, QString *error)
+{
+ if (m_bindSourcePositions.isEmpty()) { if(error)*error="Garment has no bind-pose positions."; return false; }
+ if (!m_boneWeights.isEmpty() && m_boneWeights.vertexCount()!=m_bindSourcePositions.size()) {
+  if(error)*error="Garment bone-weight vertex count does not match source positions."; return false;
+ }
+ QVector<QVector3D> deformed;
+ if(!SkinningDeformer::deform(m_bindSourcePositions,m_boneWeights.groups(),boneMatrices,&deformed,error)) return false;
+ m_sourcePositions=deformed;
+ for(auto &vertex:m_vertices) vertex.position=deformed[vertex.sourcePosition];
+ rebuildNormals();
+ if(error)error->clear();
+ return true;
 }
 void GarmentComponent::rebuildNormals(){
  for(auto &v:m_vertices)v.normal=QVector3D();

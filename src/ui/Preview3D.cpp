@@ -3,6 +3,7 @@
 #include "material/MhProxyDocument.h"
 #include "material/GarmentComponent.h"
 #include "material/MtlDocument.h"
+#include "material/VertexBoneWeights.h"
 
 #include <QFile>
 #include <QFileInfo>
@@ -445,6 +446,37 @@ bool Preview3D::createFittedGarmentComponent(
     QVector<QVector3D> fittedPositions;
     if (!fitProxyComponent(proxyPath, referenceBaseMeshPath, &fittedPositions, error)) return false;
     if (!candidate->applyFittedPositions(fittedPositions, error)) return false;
+    if (!proxy.vertexBoneWeightsFile().empty()) {
+        const std::string weightsPath = makeskin::MhProxyDocument::resolveReferencePath(
+            proxyPath.toStdString(), proxy.vertexBoneWeightsFile(), ".mhw");
+        if (weightsPath.empty() || !QFileInfo::exists(QString::fromStdString(weightsPath))) {
+            if (error) *error = QString("Proxy custom bone-weight file cannot be resolved: %1")
+                                    .arg(QString::fromStdString(proxy.vertexBoneWeightsFile()));
+            return false;
+        }
+        makeskin::VertexBoneWeights customWeights;
+        if (!customWeights.loadFromFile(QString::fromStdString(weightsPath),
+                                        candidate->sourcePositions().size(), error))
+            return false;
+        candidate->setBoneWeights(customWeights);
+    } else if (!m_baseBoneWeights.isEmpty()) {
+        QVector<makeskin::ProxyVertexMapping> mappings;
+        mappings.reserve(int(proxy.vertexMappings().size()));
+        for (const auto &source : proxy.vertexMappings()) {
+            makeskin::ProxyVertexMapping mapping;
+            for (int i = 0; i < 3; ++i) {
+                mapping.baseVertex[std::size_t(i)] = source.baseVertex[std::size_t(i)];
+                mapping.weight[std::size_t(i)] = source.weight[std::size_t(i)];
+                mapping.offset[std::size_t(i)] = source.offset[std::size_t(i)];
+            }
+            mapping.exact = source.exact;
+            mappings.append(mapping);
+        }
+        makeskin::VertexBoneWeights inheritedWeights;
+        if (!inheritedWeights.remapFromBase(m_baseBoneWeights, mappings, error, m_baseMeshVertexCount))
+            return false;
+        candidate->setBoneWeights(inheritedWeights);
+    }
     *component = std::move(candidate);
     if (error) error->clear();
     return true;
@@ -881,6 +913,32 @@ bool Preview3D::addFittedGarmentProxy(const QString &proxyPath,
     m_garments.push_back(std::move(candidate));
     if (error) error->clear();
     update();
+    return true;
+}
+
+bool Preview3D::applyGarmentBonePose(const QHash<QString, QMatrix4x4> &boneMatrices,
+                                        QString *error)
+{
+    if (m_garments.empty()) {
+        if (error) *error = "No fitted garment components are attached.";
+        return false;
+    }
+    if (m_glReady) makeCurrent();
+    for (auto &garment : m_garments) {
+        if (!garment || !garment->component) continue;
+        if (!garment->component->applyBonePose(boneMatrices, error)) {
+            if (m_glReady) doneCurrent();
+            return false;
+        }
+        if (m_glReady && !uploadGarmentResource(garment.get(), false)) {
+            if (m_glReady) doneCurrent();
+            if (error) *error = "Failed to upload skinned garment vertex positions.";
+            return false;
+        }
+    }
+    if (m_glReady) doneCurrent();
+    update();
+    if (error) error->clear();
     return true;
 }
 

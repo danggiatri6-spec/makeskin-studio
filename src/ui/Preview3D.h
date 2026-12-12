@@ -4,6 +4,7 @@
 #include "material/GarmentComponent.h"
 
 #include <QImage>
+#include <QMatrix4x4>
 #include <QOpenGLFunctions_3_3_Core>
 #include <QOpenGLShaderProgram>
 #include <QOpenGLVertexArrayObject>
@@ -39,7 +40,13 @@ public:
                                       QString *error = nullptr) const;
     bool addFittedGarmentProxy(const QString &proxyPath, const QString &referenceBaseMeshPath,
                                QString *error = nullptr);
+    void setBaseMeshBoneWeights(const makeskin::VertexBoneWeights::Groups &weights,
+                                int sourceVertexCount) {
+        m_baseBoneWeights = weights;
+        m_baseMeshVertexCount = sourceVertexCount;
+    }
     int fittedGarmentCount() const { return int(m_garments.size()); }
+    bool applyGarmentBonePose(const QHash<QString, QMatrix4x4> &boneMatrices, QString *error = nullptr);
     bool loadMorphTarget(const QString &path, QString *error = nullptr);
     bool loadMorphTargetPair(const QString &channelId, const QString &lowPath, const QString &highPath, const QString &label, QString *error = nullptr);
     bool loadMorphTargetOneSided(const QString &channelId, const QString &path, const QString &label, QString *error = nullptr);
@@ -120,6 +127,8 @@ private:
     bool m_importedMaterialTexturesEnabled = true;
     QHash<QString, GLuint> m_materialTextures;
     std::vector<std::unique_ptr<GarmentGpuResource>> m_garments;
+    makeskin::VertexBoneWeights::Groups m_baseBoneWeights;
+    int m_baseMeshVertexCount = -1;
     QString m_meshName;
     QString m_meshBaseMesh;
     QOpenGLShaderProgram m_program;

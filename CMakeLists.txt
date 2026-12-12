@@ -41,6 +41,10 @@ qt_add_executable(MakeSkinStudio
     src/material/MhProxyDocument.h
     src/material/GarmentComponent.cpp
     src/material/GarmentComponent.h
+    src/material/VertexBoneWeights.cpp
+    src/material/VertexBoneWeights.h
+    src/material/SkinningDeformer.cpp
+    src/material/SkinningDeformer.h
     src/material/AvatarMaterialProfile.cpp
     src/material/AvatarMaterialProfile.h
     src/material/MorphTargetDocument.cpp
@@ -166,12 +170,35 @@ if(BUILD_TESTING)
         tests/GarmentComponentTests.cpp
         src/material/GarmentComponent.cpp
         src/material/GarmentComponent.h
+        src/material/SkinningDeformer.cpp
+        src/material/SkinningDeformer.h
         src/material/MtlDocument.cpp
         src/material/MtlDocument.h
     )
     target_include_directories(GarmentComponentTests PRIVATE src)
     target_link_libraries(GarmentComponentTests PRIVATE Qt6::Widgets)
     add_test(NAME GarmentComponentTests COMMAND GarmentComponentTests)
+
+    add_executable(VertexBoneWeightsTests
+        tests/VertexBoneWeightsTests.cpp
+        src/material/VertexBoneWeights.cpp
+        src/material/VertexBoneWeights.h
+        src/material/MhProxyDocument.h
+    )
+    target_include_directories(VertexBoneWeightsTests PRIVATE src)
+    target_link_libraries(VertexBoneWeightsTests PRIVATE Qt6::Core)
+    add_test(NAME VertexBoneWeightsTests COMMAND VertexBoneWeightsTests)
+
+    add_executable(SkinningDeformerTests
+        tests/SkinningDeformerTests.cpp
+        src/material/SkinningDeformer.cpp
+        src/material/SkinningDeformer.h
+        src/material/VertexBoneWeights.h
+    )
+    target_include_directories(SkinningDeformerTests PRIVATE src)
+    target_link_libraries(SkinningDeformerTests PRIVATE Qt6::Core Qt6::Gui)
+    add_test(NAME SkinningDeformerTests COMMAND SkinningDeformerTests)
+
 
     add_executable(Preview3DMaterialSlotTests
         tests/Preview3DMaterialSlotTests.cpp
@@ -183,6 +210,8 @@ if(BUILD_TESTING)
         src/material/MhProxyDocument.h
         src/material/GarmentComponent.cpp
         src/material/GarmentComponent.h
+        src/material/VertexBoneWeights.cpp
+        src/material/VertexBoneWeights.h
         src/material/MorphTargetBlend.cpp
         src/material/MorphTargetBlend.h
         src/material/MtlDocument.cpp
