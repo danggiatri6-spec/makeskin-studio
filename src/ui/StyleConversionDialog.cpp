@@ -319,7 +319,8 @@ void StyleConversionDialog::startBatchConversion()
                 for (const makeskin::StyleTextureBatchItemResult &item : result.items) {
                     summary.append(QStringLiteral("%1: %2")
                         .arg(item.materialSlot,
-                             item.result.success ? guard->tr("complete") : item.result.error));
+                             item.skipped ? guard->tr("already complete (skipped)")
+                                 : (item.result.success ? guard->tr("complete") : item.result.error)));
                 }
                 if (!result.success) {
                     const QString message = guard->tr("Batch stopped after %1 of %2 slots.\n%3\n%4")
