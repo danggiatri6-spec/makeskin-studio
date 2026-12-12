@@ -422,6 +422,7 @@ void StyleConversionDialog::startBatchConversion()
         row->setData(Qt::UserRole + 1, baseColor ? baseColor->canonicalPath : QString());
         row->setData(Qt::UserRole + 2, QString());
     }
+    if (m_batchQueue->count() > 0) m_batchQueue->setCurrentRow(0);
     m_run->setEnabled(false);
     m_cancelBatch->setEnabled(true);
     m_batchCancel = std::make_shared<std::atomic_bool>(false);
