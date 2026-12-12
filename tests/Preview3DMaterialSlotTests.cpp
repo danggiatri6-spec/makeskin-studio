@@ -194,5 +194,10 @@ int main(int argc, char **argv)
         std::cerr << "Morph refresh changed the number of attached garments.\n";
         return 1;
     }
+    if (!preview.loadObjMesh(objPath, &error) || preview.fittedGarmentCount() != 0) {
+        std::cerr << "Replacing the Avatar mesh did not clear stale fitted garments: "
+                  << error.toStdString() << "\n";
+        return 1;
+    }
     return 0;
 }
