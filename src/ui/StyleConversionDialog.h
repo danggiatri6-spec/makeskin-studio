@@ -1,0 +1,37 @@
+#pragma once
+
+#include <QDialog>
+
+class QComboBox;
+class QLineEdit;
+class QCheckBox;
+class QSpinBox;
+class QPushButton;
+class QLabel;
+class QThread;
+
+class StyleConversionDialog final : public QDialog
+{
+    Q_OBJECT
+public:
+    explicit StyleConversionDialog(QWidget *parent = nullptr);
+    ~StyleConversionDialog() override;
+
+private:
+    void chooseSource();
+    void chooseWorkflow();
+    void chooseOutput();
+    void startConversion();
+
+    QLineEdit *m_source = nullptr;
+    QComboBox *m_category = nullptr;
+    QSpinBox *m_strength = nullptr;
+    QCheckBox *m_preserve = nullptr;
+    QLineEdit *m_server = nullptr;
+    QLineEdit *m_workflow = nullptr;
+    QLineEdit *m_model = nullptr;
+    QLineEdit *m_output = nullptr;
+    QPushButton *m_run = nullptr;
+    QLabel *m_status = nullptr;
+    QThread *m_worker = nullptr;
+};
