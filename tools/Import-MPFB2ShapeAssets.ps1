@@ -36,11 +36,14 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Could not check out MPFB2 data.' }
 
     $sourceTargets = Join-Path $sourceData 'targets'
+    $sourceBaseMesh = Join-Path $sourceData '3dobjs/base.obj'
     if (-not (Test-Path (Join-Path $sourceTargets 'target.json')) -or
         -not (Test-Path (Join-Path $sourceTargets 'macrodetails/macro.json')) -or
         -not (Test-Path (Join-Path $sourceData 'rigs/standard/rig.default.json')) -or
-        -not (Test-Path (Join-Path $sourceData 'node_trees/enhanced_skin.json'))) {
-        throw 'MPFB2 data library is incomplete; refusing to stage a partial resource set.'
+        -not (Test-Path (Join-Path $sourceData 'node_trees/enhanced_skin.json')) -or
+        -not (Test-Path $sourceBaseMesh) -or
+        (Get-Item -LiteralPath $sourceBaseMesh).Length -lt 1024) {
+        throw 'MPFB2 data library is incomplete: target metadata, macro metadata, rig, node tree and hm08 base mesh are all required.'
     }
 
     if (Test-Path $destination) { Remove-Item -Recurse -Force $destination }
@@ -62,6 +65,11 @@ try {
     $poses = @(Get-ChildItem -LiteralPath (Join-Path $destination 'poses') -File -Recurse -ErrorAction SilentlyContinue)
     $nodeTrees = @(Get-ChildItem -LiteralPath (Join-Path $destination 'node_trees') -File -Recurse -ErrorAction SilentlyContinue)
     $baseMeshes = @(Get-ChildItem -LiteralPath (Join-Path $destination '3dobjs') -File -Recurse -Include '*.obj' -ErrorAction SilentlyContinue)
+    $stagedBaseMesh = Join-Path $destination '3dobjs/base.obj'
+    if (-not (Test-Path -LiteralPath $stagedBaseMesh) -or
+        (Get-Item -LiteralPath $stagedBaseMesh).Length -lt 1024) {
+        throw 'MPFB2 hm08 reference mesh was not staged at assets/makehuman/mpfb2/3dobjs/base.obj.'
+    }
 
     $report = [ordered]@{
         provider = 'MakeHuman Community / MPFB2'
