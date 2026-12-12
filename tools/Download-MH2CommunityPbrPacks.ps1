@@ -61,8 +61,8 @@ function Get-AuthorFromDescription([string]$Description) {
 }
 function Get-MetadataForAsset($Map,[string]$AssetName) {
     $key=Get-NormalizedPackKey $AssetName
-    foreach ($entry in $Map.GetEnumerator()) {
-        if ((Get-NormalizedPackKey $entry.Key) -eq $key) { return $entry.Value }
+    foreach ($entry in $Map.PSObject.Properties) {
+        if ((Get-NormalizedPackKey $entry.Name) -eq $key) { return $entry.Value }
     }
     return $null
 }
@@ -137,7 +137,7 @@ foreach ($repository in $repositories) {
             repository=$repository.repo
             sourceUrl=$asset.browser_download_url
             sourceManifestUrl=$manifestUrl
-            sourceCommit=$release.target_commitish
+            releaseTarget=$release.target_commitish
             archiveSha256=(Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
             archiveBytes=$actual
             installedPath=("mh2-community-packs/" + $id)
