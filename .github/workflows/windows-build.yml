@@ -3,8 +3,30 @@ name: Windows Build
 on:
   push:
     branches: [ main ]
+    paths:
+      - "CMakeLists.txt"
+      - "src/**"
+      - "tests/**"
+      - "translations/**"
+      - "tools/Download-MakeHumanAssets.ps1"
+      - "tools/Download-MakeHumanCommunityPacks.ps1"
+      - "tools/Import-MPFB2ShapeAssets.ps1"
+      - "tools/Build-AssetLibraryCatalog.ps1"
+      - "assets/makehuman/morphs/**"
+      - ".github/workflows/windows-build.yml"
   pull_request:
     branches: [ main ]
+    paths:
+      - "CMakeLists.txt"
+      - "src/**"
+      - "tests/**"
+      - "translations/**"
+      - "tools/Download-MakeHumanAssets.ps1"
+      - "tools/Download-MakeHumanCommunityPacks.ps1"
+      - "tools/Import-MPFB2ShapeAssets.ps1"
+      - "tools/Build-AssetLibraryCatalog.ps1"
+      - "assets/makehuman/morphs/**"
+      - ".github/workflows/windows-build.yml"
   workflow_dispatch:
 
 jobs:
@@ -29,7 +51,9 @@ jobs:
           $errors = $null
           $scripts = @(
             "tools/Download-MakeHumanAssets.ps1",
-            "tools/Import-MPFB2ShapeAssets.ps1"
+            "tools/Download-MakeHumanCommunityPacks.ps1",
+            "tools/Import-MPFB2ShapeAssets.ps1",
+            "tools/Build-AssetLibraryCatalog.ps1"
           )
           foreach ($script in $scripts) {
             $tokens = $null
@@ -45,33 +69,24 @@ jobs:
             }
           }
 
-      - name: Download complete MakeHuman CC0 resource packs
+      - name: Download complete MakeHuman Community asset library
         shell: pwsh
         run: |
-          .\\tools\\Download-MakeHumanAssets.ps1
+          .\tools\Download-MakeHumanCommunityPacks.ps1
 
           $assetRoot = "assets/makehuman"
-          $requiredPacks = @(
-            "packs/makehuman-system-assets",
-            "packs/makehuman-skins-female",
-            "packs/makehuman-skins-male"
-          )
-          foreach ($pack in $requiredPacks) {
-            $path = Join-Path $assetRoot $pack
-            if (!(Test-Path $path)) {
-              throw "Required MakeHuman resource pack is missing: $path"
-            }
+          $packManifest = Get-Content (Join-Path $assetRoot "community-download-manifest.json") -Raw | ConvertFrom-Json
+          if ($packManifest.includedPackCount -ne 78) {
+            throw "Expected all 78 official MakeHuman Community packs; downloaded $($packManifest.includedPackCount)."
           }
-
-          $files = @(Get-ChildItem -LiteralPath $assetRoot -File -Recurse)
+          $files = @(Get-ChildItem -LiteralPath (Join-Path $assetRoot "community-packs") -File -Recurse)
           $objCount = @($files | Where-Object Extension -eq ".obj").Count
           $mhmatCount = @($files | Where-Object Extension -eq ".mhmat").Count
           $imageCount = @($files | Where-Object Extension -in @(".png", ".jpg", ".jpeg", ".tif", ".tiff")).Count
           if ($objCount -lt 1 -or $mhmatCount -lt 1 -or $imageCount -lt 1) {
             throw "MakeHuman resource validation failed: OBJ=$objCount MHMAT=$mhmatCount images=$imageCount"
           }
-
-          Write-Host "Validated MakeHuman resources: files=$($files.Count), OBJ=$objCount, MHMAT=$mhmatCount, images=$imageCount"
+          Write-Host "Validated community packs: packs=$($packManifest.includedPackCount), files=$($files.Count), OBJ=$objCount, MHMAT=$mhmatCount, images=$imageCount"
 
       - name: Import MPFB2 Shape target library
         shell: pwsh
@@ -85,6 +100,23 @@ jobs:
             throw "MPFB2 Shape library is incomplete: targets=$($targetFiles.Count)"
           }
           Write-Host "Validated MPFB2 Shape library: targets=$($targetFiles.Count)"
+
+      - name: Build offline asset catalog
+        shell: pwsh
+        run: .\tools\Build-AssetLibraryCatalog.ps1
+
+      - name: Validate CC-BY attribution metadata
+        shell: pwsh
+        run: |
+          $packs = Get-Content assets/makehuman/community-download-manifest.json -Raw | ConvertFrom-Json
+          $metadata = @(Get-Content assets/makehuman/asset-pack-metadata.json -Raw | ConvertFrom-Json)
+          $missingPages = @($packs.packs | Where-Object { $_.license -eq "CC-BY" -and $_.assetMetadataStatus -ne "captured" })
+          $missingAuthors = @($metadata | Where-Object { $_.packLicense -eq "CC-BY" -and [string]::IsNullOrWhiteSpace($_.author) })
+          if ($missingPages.Count -gt 0 -or $missingAuthors.Count -gt 0) {
+            Write-Host "CC-BY pack pages without metadata: $($missingPages.id -join ', ')"
+            Write-Host "CC-BY asset rows without author: $($missingAuthors.name -join ', ')"
+            throw "CC-BY attribution metadata is incomplete; refusing to package."
+          }
 
       - name: Configure
         run: cmake -S . -B build -A x64 -DBUILD_TESTING=ON
@@ -108,9 +140,10 @@ jobs:
           Copy-Item $exe "$stage/MakeSkinStudio.exe"
 
           $assetSource = "build/Release/assets/makehuman"
-          $manifest = Join-Path $assetSource "download-manifest.json"
-          if (!(Test-Path $manifest)) {
-            throw "MakeHuman download manifest is missing from the build output: $manifest"
+          $manifest = Join-Path $assetSource "community-download-manifest.json"
+          $catalog = Join-Path $assetSource "asset-library.json"
+          if (!(Test-Path $manifest) -or !(Test-Path $catalog)) {
+            throw "MakeHuman community download manifest or asset catalog is missing from the build output."
           }
           $assetFiles = @(Get-ChildItem -LiteralPath $assetSource -File -Recurse)
           $objCount = @($assetFiles | Where-Object Extension -eq ".obj").Count
@@ -138,7 +171,7 @@ jobs:
             ""
             "Run MakeSkinStudio.exe. Qt runtime libraries and platform plugins are bundled."
             "This package does not require Qt, CMake, or a separate MakeHuman asset download."
-            "The complete bundled MakeHuman CC0 system, female skin, male skin, morph and catalog resources are under assets/makehuman."
+            "The complete bundled MakeHuman Community asset packs, CC0 and attributed CC-BY resources, MPFB2 Shape targets, native thumbnails and catalog are under assets/makehuman."
           ) | Set-Content "$stage/README.txt" -Encoding UTF8
 
           Compress-Archive -Path "$stage/*" -DestinationPath "package/MakeSkinStudio-Windows-x64.zip" -Force
