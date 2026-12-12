@@ -1,6 +1,7 @@
 #pragma once
 
 #include "material/MorphTargetBlend.h"
+#include "material/GarmentComponent.h"
 
 #include <QImage>
 #include <QOpenGLFunctions_3_3_Core>
@@ -32,6 +33,9 @@ public:
     // CPU-only fitting; requires a canonical reference OBJ to verify base vertex order/positions.
     bool fitProxyComponent(const QString &proxyPath, const QString &referenceBaseMeshPath,
                            QVector<QVector3D> *fittedPositions, QString *error = nullptr) const;
+    bool createFittedGarmentComponent(const QString &proxyPath, const QString &referenceBaseMeshPath,
+                                      std::unique_ptr<makeskin::GarmentComponent> *component,
+                                      QString *error = nullptr) const;
     bool loadMorphTarget(const QString &path, QString *error = nullptr);
     bool loadMorphTargetPair(const QString &channelId, const QString &lowPath, const QString &highPath, const QString &label, QString *error = nullptr);
     bool loadMorphTargetOneSided(const QString &channelId, const QString &path, const QString &label, QString *error = nullptr);

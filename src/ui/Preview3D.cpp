@@ -1,6 +1,7 @@
 #include "Preview3D.h"
 #include "material/MorphTargetDocument.h"
 #include "material/MhProxyDocument.h"
+#include "material/GarmentComponent.h"
 #include "material/MtlDocument.h"
 
 #include <QFile>
@@ -411,6 +412,33 @@ bool Preview3D::fitProxyComponent(const QString &proxyPath,
     for (const auto &point : fitted)
         result.append(QVector3D(float(point[0]), float(point[1]), float(point[2])));
     *fittedPositions = std::move(result);
+    if (error) error->clear();
+    return true;
+}
+
+bool Preview3D::createFittedGarmentComponent(
+    const QString &proxyPath, const QString &referenceBaseMeshPath,
+    std::unique_ptr<makeskin::GarmentComponent> *component, QString *error) const
+{
+    if (!component) { if (error) *error = "Garment component output is null."; return false; }
+    makeskin::MhProxyDocument proxy;
+    std::string parseError;
+    if (!proxy.loadFromFile(proxyPath.toStdString(), &parseError)) {
+        if (error) *error = QString::fromStdString(parseError);
+        return false;
+    }
+    const std::string objPath = makeskin::MhProxyDocument::resolveReferencePath(
+        proxyPath.toStdString(), proxy.objFile(), ".obj");
+    if (objPath.empty() || !QFileInfo::exists(QString::fromStdString(objPath))) {
+        if (error) *error = "Proxy garment OBJ reference cannot be resolved.";
+        return false;
+    }
+    auto candidate = std::make_unique<makeskin::GarmentComponent>();
+    if (!candidate->loadObj(QString::fromStdString(objPath), error)) return false;
+    QVector<QVector3D> fittedPositions;
+    if (!fitProxyComponent(proxyPath, referenceBaseMeshPath, &fittedPositions, error)) return false;
+    if (!candidate->applyFittedPositions(fittedPositions, error)) return false;
+    *component = std::move(candidate);
     if (error) error->clear();
     return true;
 }
