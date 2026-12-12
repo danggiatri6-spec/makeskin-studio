@@ -82,14 +82,9 @@ bool DeterministicColorGradeBackend::transform(
 
     for (int y = 0; y < output.height(); ++y) {
         auto *line = output.scanLine(y);
-        const auto *maskLine = request.hasRegionMask
-            ? request.regionMask.constScanLine(y) : nullptr;
         for (int x = 0; x < output.width(); ++x) {
             uchar *pixel = line + x * 4;
-            const double region = maskLine
-                ? static_cast<double>(maskLine[x]) / 255.0 : 1.0;
-            const double a = amount * region;
-            if (a <= 0.0) continue;
+            if (amount <= 0.0) continue;
 
             const double red = pixel[0] / 255.0;
             const double green = pixel[1] / 255.0;
@@ -102,9 +97,11 @@ bool DeterministicColorGradeBackend::transform(
             const double targetB = clamp01((luminance + (blue - luminance) * parameters.saturation - 0.5)
                 * parameters.contrast + 0.5 - parameters.warmth * 0.45 + parameters.lift * 0.15);
 
-            pixel[0] = static_cast<uchar>(std::lround(blend(red, targetR, a) * 255.0));
-            pixel[1] = static_cast<uchar>(std::lround(blend(green, targetG, a) * 255.0));
-            pixel[2] = static_cast<uchar>(std::lround(blend(blue, targetB, a) * 255.0));
+            pixel[0] = static_cast<uchar>(std::lround(blend(red, targetR, amount) * 255.0));
+            pixel[1] = static_cast<uchar>(std::lround(blend(green, targetG, amount) * 255.0));
+            pixel[2] = static_cast<uchar>(std::lround(blend(blue, targetB, amount) * 255.0));
+            // Region-mask compositing is enforced by StyleTextureProcessor,
+            // so every backend gets identical protected-pixel guarantees.
             // Preserve source alpha for hair cards and transparent accessories.
         }
     }
