@@ -9,7 +9,7 @@ After staging the official MakeHuman packs, optional curated MakeHuman 2 PBR arc
 .\tools\Build-AssetLibraryCatalog.ps1
 ```
 
-This creates `assets/makehuman/asset-library.json`. It indexes MHCLO, PROXY, MHMAT, TARGET (including TARGET.GZ), OBJ, MHPOSE and BVH files without flattening or modifying source assets. Each record includes a stable relative path, six-tab category, pack/source page, author where available, license, per-asset source URL, thumbnail source URL, SHA-256, byte size, thumbnail status and compatibility status.
+This creates `assets/makehuman/asset-library.json`. It indexes MHCLO, PROXY, MHMAT, TARGET (including TARGET.GZ), OBJ, MHPOSE, BVH and image texture files (PNG/JPEG/WebP/BMP/TIFF) without flattening or modifying source assets. Each record includes a stable relative path, six-tab category, pack/source page, author where available, license, per-asset source URL, thumbnail source URL, SHA-256, byte size, thumbnail status and compatibility status. Image files are indexed as source-image assets; mesh/definition files without an actual source thumbnail remain model-render-pending.
 
 The official pack downloader captures per-asset page metadata into `asset-pack-metadata.json`. The MakeHuman 2 PBR downloader preserves the upstream CC0/CC-BY manifests, original license files, GitHub release URLs and archive hashes under `mh2-community-source/` and `mh2-community-download-manifest.json`. Its CC-BY records keep pack authors where stated in the upstream description; the catalog also reads embedded `author` fields from individual assets when present. Missing attribution is not converted to CC0.
 
