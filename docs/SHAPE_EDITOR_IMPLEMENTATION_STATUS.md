@@ -24,7 +24,7 @@ The Shape Editor dock reads MPFB2's shipped `target.json` and `macrodetails/macr
 
 ## Remaining work
 
-- Add automated regression tests for the exact hm08 reference-mesh validator and test with several real MakeHuman OBJ exports.
+- Added a regression test proving the exact hm08 reference validator accepts matching vertex order and rejects a reordered vertex array; still test with several real MakeHuman OBJ exports.
 - Face-specific camera framing and front/side/three-quarter camera buttons.
 - The remaining categories without source illustrations now display a clearly labeled category placeholder; replace these with dedicated artwork as the library grows.
 - Undo/redo, saved human presets, reset-category/reset-all, and garment refit.
