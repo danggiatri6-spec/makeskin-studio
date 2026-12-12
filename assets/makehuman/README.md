@@ -32,7 +32,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 
 Use `-SkipCCBY` on both downloaders to stage only CC0 assets. Use `-IncludeAGPL` on the MakeHuman 2 PBR downloader to opt into the separate AGPL-licensed archive pool; its original license is retained and it is excluded by default. Use `-Force` only when intentionally replacing an extracted pack directory. Archives are cached in the system temporary directory and are not committed to Git.
 
-The manual GitHub Actions workflow `Build offline MakeHuman asset library` creates a downloadable artifact. It includes an option to omit the additional MakeHuman 2 PBR expansion and an option to omit CC-BY packs. The normal Windows application build does not download the additional 2 GB expansion; this keeps ordinary application CI from repeatedly transferring a very large optional asset bundle.
+The manual GitHub Actions workflow `Build fully bundled MakeSkin Studio offline library` builds, tests and packages the complete portable Windows application with the staged offline asset library. It includes options to omit the additional MakeHuman 2 PBR expansion, omit CC-BY packs or opt into the separate AGPL pool. The normal Windows application build does not download the additional 2 GB expansion; this keeps ordinary application CI from repeatedly transferring a very large optional asset bundle.
 
 ## Source repositories and licenses
 
@@ -57,4 +57,4 @@ The Qt asset browser uses the pack manifests as its primary category source. It 
 - Archive size is compared with the publisher's release metadata.
 - Original archive directory layout and source license files are retained.
 - No asset is marked compatible solely because it appears in the library.
-- The Windows CI syntax check does not itself prove that all archives downloaded or that every asset loads. The asset-only workflow must complete before the bundle can be called ready.
+- The Windows CI syntax check does not itself prove that all archives downloaded or that every asset loads. The manual full-bundle workflow must complete before the portable package can be called ready.
