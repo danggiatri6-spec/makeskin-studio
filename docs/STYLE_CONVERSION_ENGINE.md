@@ -174,6 +174,27 @@ The deterministic processor is the local offline baseline. The optional ComfyUI 
 - Source assets remain immutable; generated variants are separate outputs.
 
 
+## Multi-material batch processor
+
+The core now provides `StyleTextureBatchProcessor` for processing multiple
+material slots belonging to one asset in a single request. A batch must use
+the same Asset ID, UV Layout ID, output root, style, strength, preservation
+policy and asset category; each material slot must be unique. All inputs,
+profiles, backend compatibility and path components are preflighted before
+the first output is published.
+
+Slots are processed sequentially and each slot is published atomically by the
+existing texture processor. If a later slot fails during execution, previously
+completed slots remain published; the result reports the completed count and
+per-slot outcomes. This is intentionally not described as a whole-batch
+transaction. A future UI queue can use this API to show progress and resume or
+retry failed slots without overwriting completed variants.
+
+The batch processor is covered by tests for two-slot success, duplicate slot
+rejection, mismatched UV-layout rejection and empty-batch rejection. The
+desktop dialog does not yet expose a multi-slot queue; its current workflow
+still converts one material slot per invocation.
+
 ## Native application entry point
 
 The desktop application exposes the first conversion workflow under
