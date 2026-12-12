@@ -89,7 +89,8 @@ bool StyleTextureBatchManifest::fromJson(const QByteArray &json,
             {QStringLiteral("asset_id"), parsed.assetId},
             {QStringLiteral("uv_layout_id"), parsed.uvLayoutId},
             {QStringLiteral("material_slot"), slot},
-            {QStringLiteral("maps"), mapsValue.toObject()}
+            {QStringLiteral("maps"), mapsValue.toObject()},
+            {QStringLiteral("region_mask"), entry.value(QStringLiteral("region_mask"))}
         };
         StyleTextureInput input;
         QString inputError;
