@@ -198,6 +198,20 @@ bool SkeletonDocument::buildSkinningMatrices(
         if (error) *error=QStringLiteral("Cannot evaluate an empty skeleton.");
         return false;
     }
+    for (auto it=localPose.cbegin();it!=localPose.cend();++it) {
+        if (!m_indices.contains(it.key())) {
+            if (error) *error=QStringLiteral("Pose contains unknown bone '%1'.").arg(it.key());
+            return false;
+        }
+        const float *values=it.value().constData();
+        for (int i=0;i<16;++i) {
+            if (!std::isfinite(values[i])) {
+                if (error) *error=QStringLiteral("Pose matrix for bone '%1' contains non-finite values.")
+                                      .arg(it.key());
+                return false;
+            }
+        }
+    }
     QHash<QString,QMatrix4x4> globals;
     QHash<QString,QMatrix4x4> result;
     QVector<int> state(m_bones.size(),0);
