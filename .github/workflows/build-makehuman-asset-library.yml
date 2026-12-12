@@ -1,0 +1,68 @@
+name: Build offline MakeHuman asset library
+
+on:
+  workflow_dispatch:
+    inputs:
+      include_ccby:
+        description: Include CC-BY asset packs with attribution metadata
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: makehuman-asset-library-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-asset-library:
+    runs-on: windows-latest
+    timeout-minutes: 240
+    steps:
+      - name: Checkout MakeSkin Studio
+        uses: actions/checkout@v4
+
+      - name: Stage MakeHuman Community asset packs
+        shell: pwsh
+        run: |
+          if ("${{ inputs.include_ccby }}" -eq "true") {
+            ./tools/Download-MakeHumanCommunityPacks.ps1
+          } else {
+            ./tools/Download-MakeHumanCommunityPacks.ps1 -SkipCCBY
+          }
+
+      - name: Import MPFB2 Shape target library
+        shell: pwsh
+        run: ./tools/Import-MPFB2ShapeAssets.ps1
+
+      - name: Build six-category offline catalog
+        shell: pwsh
+        run: ./tools/Build-AssetLibraryCatalog.ps1
+
+      - name: Write asset bundle summary
+        shell: pwsh
+        run: |
+          $catalog = Get-Content assets/makehuman/asset-library.json -Raw | ConvertFrom-Json
+          $packs = Get-Content assets/makehuman/community-download-manifest.json -Raw | ConvertFrom-Json
+          $mpfb = Get-Content assets/makehuman/mpfb2/targets/makeskin-import-manifest.json -Raw | ConvertFrom-Json
+          @(
+            "## MakeHuman asset bundle",
+            "",
+            "- Indexed assets: $($catalog.totalAssets)",
+            "- Downloaded packs: $($packs.includedPackCount)",
+            "- CC-BY included: ${{ inputs.include_ccby }}",
+            "- MPFB2 target files: $($mpfb.targetFiles)",
+            "- MPFB2 example images: $($mpfb.exampleImages)",
+            "",
+            "Original pack folders and native .thumb files are retained."
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Upload offline asset library
+        uses: actions/upload-artifact@v4
+        with:
+          name: makeskin-makehuman-asset-library
+          path: assets/makehuman/
+          if-no-files-found: error
+          retention-days: 30
