@@ -257,18 +257,16 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
     const QVector3D extent = maxP - minP;
     const float largest = qMax(extent.x(), qMax(extent.y(), extent.z()));
     m_modelScale = largest > 0.00001f ? 2.0f / largest : 1.0f;
+    // Joint groups are optional for ordinary preview meshes. The canonical
+    // hm08 base.obj carries them as OBJ group sections; other OBJ assets may not.
     makeskin::ObjJointGroupDocument jointGroups;
-    QString jointGroupError;
-    if (!jointGroups.loadFromFile(path, &jointGroupError) ||
-        jointGroups.vertexCount() != positions.size()) {
-        if (error) *error = jointGroupError.isEmpty()
-            ? QStringLiteral("OBJ joint-group vertex count does not match source positions.")
-            : jointGroupError;
-        return false;
-    }
+    QHash<QString,QVector<int>> parsedJointGroups;
+    if (jointGroups.loadFromFile(path, nullptr) &&
+        jointGroups.vertexCount() == positions.size())
+        parsedJointGroups = jointGroups.jointVertexGroups();
 
     m_sourcePositions = positions;
-    m_jointVertexGroups = jointGroups.jointVertexGroups();
+    m_jointVertexGroups = std::move(parsedJointGroups);
     m_vertices = std::move(vertices);
     m_baseVertices = m_vertices;
     m_indices = std::move(indices);
