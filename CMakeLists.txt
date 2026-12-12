@@ -58,6 +58,8 @@ qt_add_executable(MakeSkinStudio
     src/material/DeterministicColorGradeBackend.cpp
     src/material/DeterministicColorGradeBackend.h
     src/material/IStyleTextureBackend.h
+    src/material/StylePromptPolicy.cpp
+    src/material/StylePromptPolicy.h
 )
 
 target_link_libraries(MakeSkinStudio PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets ZLIB::ZLIB)
@@ -149,6 +151,17 @@ if(BUILD_TESTING)
     target_include_directories(StyleConversionProfileTests PRIVATE src)
     target_link_libraries(StyleConversionProfileTests PRIVATE Qt6::Core)
     add_test(NAME StyleConversionProfileTests COMMAND StyleConversionProfileTests)
+
+    add_executable(StylePromptPolicyTests
+        tests/StylePromptPolicyTests.cpp
+        src/material/StylePromptPolicy.cpp
+        src/material/StylePromptPolicy.h
+        src/material/StyleConversionProfile.cpp
+        src/material/StyleConversionProfile.h
+    )
+    target_include_directories(StylePromptPolicyTests PRIVATE src)
+    target_link_libraries(StylePromptPolicyTests PRIVATE Qt6::Core)
+    add_test(NAME StylePromptPolicyTests COMMAND StylePromptPolicyTests)
 
     add_executable(StyleTextureInputTests
         tests/StyleTextureInputTests.cpp
