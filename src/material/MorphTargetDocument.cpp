@@ -21,10 +21,6 @@ bool inflateGzip(const QByteArray &compressed, QByteArray *plain, std::string *e
 
     z_stream stream{};
     stream.next_in = reinterpret_cast<Bytef *>(const_cast<char *>(compressed.constData()));
-    if (compressed.size() > int(std::numeric_limits<uInt>::max())) {
-        if (error) *error = "Compressed morph target exceeds the supported input size.";
-        return false;
-    }
     stream.avail_in = static_cast<uInt>(compressed.size());
 
     if (inflateInit2(&stream, 16 + MAX_WBITS) != Z_OK) {
@@ -40,8 +36,15 @@ bool inflateGzip(const QByteArray &compressed, QByteArray *plain, std::string *e
         stream.avail_out = static_cast<uInt>(chunk.size());
         status = inflate(&stream, Z_NO_FLUSH);
         const int produced = int(chunk.size() - stream.avail_out);
-        if (produced > 0)
+        if (produced > 0) {
+            constexpr int maximumExpandedBytes = 256 * 1024 * 1024;
+            if (output.size() > maximumExpandedBytes - produced) {
+                inflateEnd(&stream);
+                if (error) *error = "Decompressed morph target exceeds the 256 MiB safety limit.";
+                return false;
+            }
             output.append(chunk.constData(), produced);
+        }
     }
 
     inflateEnd(&stream);
