@@ -13,6 +13,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
+#include <QPixmap>
 #include <QScrollArea>
 #include <QSlider>
 #include <QVBoxLayout>
@@ -186,8 +187,20 @@ bool ShapeEditorDock::buildFromMetadata()
                 auto *row = new QWidget(group);
                 auto *rowLayout = new QHBoxLayout(row);
                 rowLayout->setContentsMargins(2, 1, 2, 1);
+                const QString categoryName = category.value("name").toString();
+                const QString illustrationPath = QDir(m_targetRoot).filePath(
+                    QString("_images/%1.png").arg(categoryName));
+                if (QFileInfo::exists(illustrationPath)) {
+                    auto *illustration = new QLabel(row);
+                    illustration->setFixedSize(52, 52);
+                    illustration->setAlignment(Qt::AlignCenter);
+                    illustration->setPixmap(QPixmap(illustrationPath).scaled(
+                        48, 48, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+                    illustration->setToolTip(control.label);
+                    rowLayout->addWidget(illustration);
+                }
                 auto *nameLabel = new QLabel(control.label, row);
-                nameLabel->setMinimumWidth(145);
+                nameLabel->setMinimumWidth(120);
                 nameLabel->setToolTip(control.id);
                 control.slider = new QSlider(Qt::Horizontal, row);
                 control.slider->setRange(control.oneSided ? 0 : -100, 100);
