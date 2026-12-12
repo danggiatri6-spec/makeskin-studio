@@ -124,6 +124,11 @@ int main(int argc, char **argv)
     const QImage injectedOutput(result.outputBaseColorPath);
     CHECK(injectedOutput.size() == base.size());
     CHECK(injectedOutput.pixelColor(0, 0).alpha() == base.pixelColor(0, 0).alpha());
+    QFile injectedManifestFile(result.outputManifestPath);
+    CHECK(injectedManifestFile.open(QIODevice::ReadOnly));
+    const QJsonDocument injectedManifest = QJsonDocument::fromJson(injectedManifestFile.readAll());
+    CHECK(injectedManifest.object().value(QStringLiteral("algorithm")).toString()
+          == QStringLiteral("test.pass-through.v1"));
 
     request.profile = profile;
     request.input.assetId = QStringLiteral("../escape");
