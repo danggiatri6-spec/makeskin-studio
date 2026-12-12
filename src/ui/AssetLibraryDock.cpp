@@ -129,7 +129,10 @@ QString referencedPreview(const QString &assetPath)
 
     // MakeHuman/MPFB asset packs ship standardized PNG thumbnails with
     // the .thumb extension beside the corresponding asset definition.
-    const QString nativeThumb = info.dir().filePath(info.completeBaseName() + ".thumb");
+    QString assetBaseName = info.completeBaseName();
+    if (info.fileName().endsWith(".target.gz", Qt::CaseInsensitive))
+        assetBaseName = info.fileName().left(info.fileName().size() - 10);
+    const QString nativeThumb = info.dir().filePath(assetBaseName + ".thumb");
     if (QFileInfo::exists(nativeThumb))
         return nativeThumb;
 
@@ -340,7 +343,10 @@ void AssetLibraryDock::scanAssets()
         const QString relative = QDir(m_assetRoot).relativeFilePath(path);
         const int index = categoryIndex(relative, suffix, packCategories);
         auto *item = new QTreeWidgetItem(categories[index]);
-        item->setText(0, info.completeBaseName());
+        const QString displayName = info.fileName().endsWith(".target.gz", Qt::CaseInsensitive)
+            ? info.fileName().left(info.fileName().size() - 10)
+            : info.completeBaseName();
+        item->setText(0, displayName);
         item->setIcon(0, thumbnailFor(path, QString::fromLatin1(kCategories[index].glyph)));
         item->setData(0, PathRole, path);
         item->setData(0, KindRole, kindFor(index, suffix));
@@ -358,7 +364,7 @@ void AssetLibraryDock::scanAssets()
             .arg(tr(kCategories[i].label)).arg(counts[i]));
         categories[i]->sortChildren(0, Qt::AscendingOrder);
     }
-    m_status->setText(tr("%1 assets listed from %2 files. Each item has a thumbnail; model-render thumbnails are marked pending when no source image exists.")
+    m_status->setText(tr("%1 assets listed from %2 files. Real source thumbnails are shown when available; category placeholders are marked as preview pending.")
                           .arg(listed).arg(scanned));
     filterItems(m_search->text());
 }
