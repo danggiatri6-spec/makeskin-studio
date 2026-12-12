@@ -166,9 +166,21 @@ bool StyleTextureProcessor::process(const StyleTextureProcessRequest &request,
         return false;
     }
 
+    const QString regionMaskPath = request.input.regionMaskPath.isEmpty()
+        ? request.regionMaskPath : request.input.regionMaskPath;
     QImage mask;
-    if (!request.regionMaskPath.isEmpty()) {
-        mask.load(request.regionMaskPath);
+    QString regionMaskHash;
+    if (!regionMaskPath.isEmpty()) {
+        if (!hashFile(regionMaskPath, &regionMaskHash, &error)) {
+            result->error = error;
+            return false;
+        }
+        if (!request.input.regionMaskSha256.isEmpty() &&
+            regionMaskHash != request.input.regionMaskSha256) {
+            result->error = QStringLiteral("Region mask changed after input validation; rebuild the material manifest.");
+            return false;
+        }
+        mask.load(regionMaskPath);
         if (mask.isNull() || mask.size() != source.size()) {
             result->error = QStringLiteral("Region mask must be a readable image with the same dimensions as Base Color.");
             return false;
@@ -307,7 +319,9 @@ bool StyleTextureProcessor::process(const StyleTextureProcessRequest &request,
     manifest.insert(QStringLiteral("maps"), outputMaps);
     manifest.insert(QStringLiteral("dimensions"), QJsonArray{
         request.input.dimensions.width(), request.input.dimensions.height()});
-    manifest.insert(QStringLiteral("region_mask_applied"), !request.regionMaskPath.isEmpty());
+    manifest.insert(QStringLiteral("region_mask_applied"), !regionMaskPath.isEmpty());
+    if (!regionMaskPath.isEmpty())
+        manifest.insert(QStringLiteral("region_mask_sha256"), regionMaskHash);
 
     const QString manifestPath = QDir(stagingDirectory).filePath(QStringLiteral("variant.json"));
     const QByteArray manifestBytes = QJsonDocument(manifest).toJson(QJsonDocument::Indented);
