@@ -4,7 +4,7 @@ on:
   push:
     branches: [ main ]
   pull_request:
-    branches: [ main, feature/six-category-asset-library, work/proxy-safety-release-tests, work/proxy-fitting-core-port ]
+    branches: [ main, feature/six-category-asset-library, work/proxy-safety-release-tests, work/proxy-fitting-core-port, work/garment-component-data-layer ]
   workflow_dispatch:
 
 jobs:
