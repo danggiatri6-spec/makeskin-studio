@@ -73,6 +73,13 @@ int main(int argc, char **argv)
     CHECK(resumedResult.items.at(0).skipped);
     CHECK(resumedResult.items.at(1).skipped);
 
+    fabric.fill(QColor(12, 34, 56, 255));
+    CHECK(fabric.save(QDir(temp.path()).filePath(QStringLiteral("fabric.png"))));
+    makeskin::StyleTextureBatchResult changedSourceResult;
+    CHECK(!makeskin::StyleTextureBatchProcessor::process(batch, &changedSourceResult));
+    CHECK(changedSourceResult.skippedCount == 0);
+    CHECK(changedSourceResult.error.contains(QStringLiteral("source map changed")));
+
     makeskin::StyleTextureBatchRequest duplicate = batch;
     duplicate.materials[1].input.materialSlot = QStringLiteral("outer_fabric");
     makeskin::StyleTextureBatchResult duplicateResult;
