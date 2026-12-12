@@ -29,11 +29,12 @@ int main(int argc, char **argv)
     }
     // MPFB2 deliberately leaves the average-height dead band without targets.
     macros.insert("height", QJsonObject{{"label", "height"}, {"parts", QJsonArray{
-        QJsonObject{{"lowest", -0.01}, {"highest", 0.49}, {"low", "short"}, {"high", "average"}},
-        QJsonObject{{"lowest", 0.51}, {"highest", 1.01}, {"low", "average"}, {"high", "tall"}}
+        QJsonObject{{"lowest", -0.01}, {"highest", 0.49}, {"low", "low"}, {"high", "high"}},
+        QJsonObject{{"lowest", 0.51}, {"highest", 1.01}, {"low", "low"}, {"high", "high"}}
     }}});
     const QJsonObject config{{"macrotargets", macros}};
     makeskin::MacroPhenotype phenotype;
+    phenotype.height = 0.25f;
     // Real endpoint values must be included in the first and last intervals.
     makeskin::MacroPhenotype atLow = phenotype;
     atLow.gender = 0.0f;
