@@ -1,5 +1,6 @@
 #include "ui/Preview3D.h"
 #include "material/SkeletonDocument.h"
+#include "material/PoseDocument.h"
 #include <memory>
 
 #include <QApplication>
@@ -134,10 +135,22 @@ int main(int argc, char **argv)
         std::cerr << "Skeleton rig fixture failed: " << error.toStdString() << "\\n";
         return 1;
     }
+    const QByteArray poseData = R"JSON({
+      "skeleton_type":"default",
+      "bone_rotations":{},
+      "bone_translations":{"root":[0.25,0.0,0.0]},
+      "has_ik_bones":false,
+      "original_spine_length":0.5,
+      "original_shoulder_width":0.3
+    })JSON";
+    makeskin::PoseDocument pose;
     QHash<QString,QMatrix4x4> localPose;
-    QMatrix4x4 rootPose;
-    rootPose.translate(0.25f,0.0f,0.0f);
-    localPose.insert("root",rootPose);
+    if (!pose.loadFromJson(poseData,&error) ||
+        !pose.buildLocalPose(skeleton,&localPose,1.0f,1.0f,&error)) {
+        std::cerr << "MPFB pose could not be converted to local bone transforms: "
+                  << error.toStdString() << "\\n";
+        return 1;
+    }
     QHash<QString,QMatrix4x4> boneMatrices;
     if (!preview.buildSkeletonSkinningMatrices(&skeleton,localPose,&boneMatrices,&error) ||
         !boneMatrices.contains("upper_arm.L")) {
