@@ -38,6 +38,7 @@ int main(int argc, char **argv)
     QFile obj(directory.filePath("avatar.obj"));
     if (!obj.open(QIODevice::WriteOnly | QIODevice::Text)) return 1;
     const QByteArray meshData =
+        "# basemesh hm08\n"
         "mtllib avatar.mtl\n"
         "v 0 0 0\n"
         "v 1 0 0\n"
@@ -75,6 +76,76 @@ int main(int argc, char **argv)
     reference.close();
     if (!preview.validateAgainstBaseMesh(referencePath, &error)) {
         std::cerr << "Matching hm08 reference was rejected: " << error.toStdString() << "\n";
+        return 1;
+    }
+
+    const QString macroTargetPath = directory.filePath("macro.target");
+    QFile macroTarget(macroTargetPath);
+    if (!macroTarget.open(QIODevice::WriteOnly | QIODevice::Text)) return 1;
+    const QByteArray macroData = "# basemesh hm08\n1 0.2 0 0\n";
+    if (macroTarget.write(macroData) != macroData.size()) return 1;
+    macroTarget.close();
+
+    const QString ordinaryTargetPath = directory.filePath("ordinary.target");
+    QFile ordinaryTarget(ordinaryTargetPath);
+    if (!ordinaryTarget.open(QIODevice::WriteOnly | QIODevice::Text)) return 1;
+    const QByteArray ordinaryData = "# basemesh hm08\n1 0.3 0 0\n";
+    if (ordinaryTarget.write(ordinaryData) != ordinaryData.size()) return 1;
+    ordinaryTarget.close();
+
+    QVector<QPair<QString, float>> macroStack;
+    macroStack.append(qMakePair(macroTargetPath, 1.0f));
+    if (!preview.setMacroTargetStack(macroStack, &error)) {
+        std::cerr << "Macro target setup failed: " << error.toStdString() << "\n";
+        return 1;
+    }
+    if (!preview.loadMorphTarget(ordinaryTargetPath, &error)) {
+        std::cerr << "Ordinary target setup failed: " << error.toStdString() << "\n";
+        return 1;
+    }
+    preview.setMorphWeight(1.0f);
+    const QVector<QVector3D> deformed = preview.currentDeformedSourcePositions();
+    if (deformed.size() != 4 || qAbs(deformed[1].x() - 1.5f) > 0.0001f) {
+        std::cerr << "Morph snapshot did not combine macro and ordinary target offsets.\n";
+        return 1;
+    }
+
+    const QString garmentObjPath = directory.filePath("garment.obj");
+    QFile garmentObj(garmentObjPath);
+    if (!garmentObj.open(QIODevice::WriteOnly | QIODevice::Text)) return 1;
+    const QByteArray garmentData =
+        "v 0 0 0\n"
+        "v 1 0 0\n"
+        "v 1 1 0\n"
+        "v 0 1 0\n"
+        "f 1 2 3 4\n";
+    if (garmentObj.write(garmentData) != garmentData.size()) return 1;
+    garmentObj.close();
+
+    const QString proxyPath = directory.filePath("garment.proxy");
+    QFile proxyFile(proxyPath);
+    if (!proxyFile.open(QIODevice::WriteOnly | QIODevice::Text)) return 1;
+    const QByteArray proxyData =
+        "name Test Garment\n"
+        "basemesh hm08\n"
+        "obj_file garment\n"
+        "verts\n"
+        "0\n1\n2\n3\n";
+    if (proxyFile.write(proxyData) != proxyData.size()) return 1;
+    proxyFile.close();
+
+    QVector<QVector3D> fitted;
+    if (!preview.fitProxyComponent(proxyPath, referencePath, &fitted, &error)) {
+        std::cerr << "Proxy fit failed: " << error.toStdString() << "\n";
+        return 1;
+    }
+    if (fitted.size() != 4 || qAbs(fitted[1].x() - 1.5f) > 0.0001f) {
+        std::cerr << "Proxy did not use the exact combined macro + ordinary morph snapshot.\n";
+        return 1;
+    }
+    const QVector<QVector3D> avatarAfterFit = preview.currentDeformedSourcePositions();
+    if (avatarAfterFit != deformed) {
+        std::cerr << "Fitting mutated the active avatar source positions.\n";
         return 1;
     }
 
