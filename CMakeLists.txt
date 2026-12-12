@@ -51,6 +51,8 @@ qt_add_executable(MakeSkinStudio
     src/material/AvatarStyleProfile.h
     src/material/StyleConversionProfile.cpp
     src/material/StyleConversionProfile.h
+    src/material/StyleTextureInput.cpp
+    src/material/StyleTextureInput.h
 )
 
 target_link_libraries(MakeSkinStudio PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets ZLIB::ZLIB)
@@ -142,6 +144,15 @@ if(BUILD_TESTING)
     target_include_directories(StyleConversionProfileTests PRIVATE src)
     target_link_libraries(StyleConversionProfileTests PRIVATE Qt6::Core)
     add_test(NAME StyleConversionProfileTests COMMAND StyleConversionProfileTests)
+
+    add_executable(StyleTextureInputTests
+        tests/StyleTextureInputTests.cpp
+        src/material/StyleTextureInput.cpp
+        src/material/StyleTextureInput.h
+    )
+    target_include_directories(StyleTextureInputTests PRIVATE src)
+    target_link_libraries(StyleTextureInputTests PRIVATE Qt6::Core Qt6::Gui)
+    add_test(NAME StyleTextureInputTests COMMAND StyleTextureInputTests)
 
     add_executable(UVGuideLayerTests
         tests/UVGuideLayerTests.cpp
