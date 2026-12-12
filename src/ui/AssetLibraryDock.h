@@ -2,6 +2,7 @@
 
 #include <QDockWidget>
 #include <QString>
+#include <QHash>
 
 class QLabel;
 class QLineEdit;
@@ -19,10 +20,15 @@ signals:
 
 private:
     void scanAssets();
+    void loadCatalogMetadata();
     void filterItems(const QString &query);
 
     QString m_assetRoot;
     QTreeWidget *m_tree = nullptr;
     QLineEdit *m_search = nullptr;
     QLabel *m_status = nullptr;
+    QHash<QString, QString> m_licenseByPath;
+    QHash<QString, QString> m_authorByPath;
+    QHash<QString, QString> m_sourceByPath;
+    QHash<QString, QString> m_compatibilityByPath;
 };
