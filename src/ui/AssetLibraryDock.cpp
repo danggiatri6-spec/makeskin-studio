@@ -5,6 +5,7 @@
 #include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
+#include <QFont>
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QImage>
@@ -65,7 +66,7 @@ int categoryIndex(const QString &path, const QString &suffix)
         return 2;
     if (suffix == "target" || p.contains("/target") || p.contains("/morph") ||
         p.contains("/topolog") || p.contains("/proxy") || p.contains("/proxymesh") ||
-        p.contains("/basemesh") || p.contains("/body") || p.contains("/head") ||
+        p.contains("/basemesh") || p.contains("/3dobjs/") || name == "base" || p.contains("/body") || p.contains("/head") ||
         name.contains("body") || name.contains("head") || name.contains("face"))
         return 0;
     return 5;
@@ -95,13 +96,13 @@ QString referencedPreview(const QString &assetPath)
         return {};
     const QString text = QString::fromUtf8(file.read(128 * 1024));
     static const QRegularExpression refRx(
-        R"((?:diffuseTexture|texture|material|map_Kd)\\s+["']?([^\\r\\n"']+))",
+        R"((?:diffuseTexture|texture|material|map_Kd)\s+["']?([^\r\n"']+))",
         QRegularExpression::CaseInsensitiveOption);
     auto it = refRx.globalMatch(text);
     while (it.hasNext()) {
         QString ref = it.next().captured(1).trimmed();
         if (ref.isEmpty()) continue;
-        ref.replace('\\\\', '/');
+        ref.replace('\\', '/');
         QString candidate = QDir(info.absolutePath()).filePath(ref);
         if (!QFileInfo::exists(candidate) && QFileInfo(candidate).suffix().isEmpty())
             candidate += ".mhmat";
@@ -112,7 +113,7 @@ QString referencedPreview(const QString &assetPath)
                 if (material.open(QIODevice::ReadOnly | QIODevice::Text)) {
                     const QString mt = QString::fromUtf8(material.readAll());
                     QRegularExpression textureRx(
-                        R"((?:diffuseTexture|texture)\\s+["']?([^\\r\\n"']+))",
+                        R"((?:diffuseTexture|texture)\s+["']?([^\r\n"']+))",
                         QRegularExpression::CaseInsensitiveOption);
                     auto match = textureRx.match(mt);
                     if (match.hasMatch()) {
@@ -213,6 +214,10 @@ void AssetLibraryDock::scanAssets()
     m_tree->clear();
     QTreeWidgetItem *categories[6] = {};
     int counts[6] = {};
+    for (int i = 0; i < 6; ++i) {
+        categories[i] = new QTreeWidgetItem(m_tree, QStringList(tr(kCategories[i].label)));
+        categories[i]->setExpanded(true);
+    }
     int scanned = 0;
     int listed = 0;
 
@@ -234,12 +239,6 @@ void AssetLibraryDock::scanAssets()
 
         const QString relative = QDir(m_assetRoot).relativeFilePath(path);
         const int index = categoryIndex(relative, suffix);
-        if (!categories[index]) {
-            categories[index] = new QTreeWidgetItem(
-                m_tree, QStringList(tr(kCategories[index].label)));
-            categories[index]->setExpanded(true);
-        }
-
         auto *item = new QTreeWidgetItem(categories[index]);
         item->setText(0, info.completeBaseName());
         item->setIcon(0, thumbnailFor(path, QString::fromLatin1(kCategories[index].glyph)));
@@ -255,13 +254,10 @@ void AssetLibraryDock::scanAssets()
     }
 
     for (int i = 0; i < 6; ++i) {
-        if (categories[i]) {
-            categories[i]->setText(0, QString("%1 (%2)")
-                .arg(tr(kCategories[i].label)).arg(counts[i]));
-            categories[i]->sortChildren(0, Qt::AscendingOrder);
-        }
+        categories[i]->setText(0, QString("%1 (%2)")
+            .arg(tr(kCategories[i].label)).arg(counts[i]));
+        categories[i]->sortChildren(0, Qt::AscendingOrder);
     }
-    m_tree->sortItems(0, Qt::AscendingOrder);
     m_status->setText(tr("%1 assets listed from %2 files. Each item has a thumbnail; model-render thumbnails are marked pending when no source image exists.")
                           .arg(listed).arg(scanned));
     filterItems(m_search->text());
