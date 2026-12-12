@@ -196,7 +196,7 @@ if(BUILD_TESTING)
         src/material/VertexBoneWeights.h
     )
     target_include_directories(SkinningDeformerTests PRIVATE src)
-    target_link_libraries(SkinningDeformerTests PRIVATE Qt6::Core Gui)
+    target_link_libraries(SkinningDeformerTests PRIVATE Qt6::Core Qt6::Gui)
     add_test(NAME SkinningDeformerTests COMMAND SkinningDeformerTests)
 
 
