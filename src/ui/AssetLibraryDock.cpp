@@ -74,7 +74,9 @@ int categoryIndex(const QString &path, const QString &suffix,
         name.contains("beard") || name.contains("moustache"))
         return 3;
     if (p.contains("/skin") || p.contains("eye_material") || p.contains("/eyes") ||
-        p.contains("/teeth") || p.contains("/tongue") || name.contains("skin") ||
+        p.contains("/teeth") || p.contains("/tongue") ||
+        (p.contains("/mpfb2/textures/") || p.contains("/mpfb2/node_trees/") && p.contains("skin")) ||
+        name.contains("skin") ||
         name.contains("eye_material") || name.contains("teeth") || name.contains("tongue") ||
         (suffix == "mhmat" && p.contains("body")))
         return 1;
@@ -94,6 +96,8 @@ int categoryIndex(const QString &path, const QString &suffix,
         return 2;
     if (suffix == "target" || p.contains("/target") || p.contains("/morph") ||
         p.contains("/topolog") || p.contains("/proxy") || p.contains("/proxymesh") ||
+        p.contains("/poses/") || p.contains("/rigs/") || p.contains("/expressions/") ||
+        p.contains("/visemes/") || p.contains("/faceunits/") ||
         p.contains("/basemesh") || p.contains("/3dobjs/") || name == "base" || p.contains("/body") || p.contains("/head") ||
         name.contains("body") || name.contains("head") || name.contains("face"))
         return 0;
