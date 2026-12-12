@@ -6,7 +6,7 @@ This repository tracks the MakeHuman Community asset-pack index and stages the c
 
 The upstream asset-pack index is https://static.makehumancommunity.org/assets/assetpacks/. It lists the current system, target, pose, material, mesh and functional packs. The index distinguishes CC0 and CC-BY packs. CC-BY is included by default; use `-SkipCCBY` for a CC0-only staging pass. Each installed pack records its source page, resolved mirror URL, license identifier, archive SHA-256 and extracted file count. Individual asset metadata and author fields remain inside the original pack.
 
-The optional modernized third-party expansion is maintained in the MakeHuman 2 repositories https://github.com/Makehuman-2/MH2_Asset_Repository_CCO and https://github.com/Makehuman-2/MH2_Asset_Repository_CC-By. The importer uses GitHub Release metadata as the authoritative archive list and downloads only current `hm08-*.zip` assets, not the duplicate `legacy-*.zip` copies. On 2026-12-12, this resolved to 17 CC0 and 23 CC-BY archives, approximately 2.05 GB compressed. It preserves the repositories' manifests and license files. Mixed packs are categorized per asset using their internal folder layout. AGPL-only archives are excluded from this default expansion.
+The optional modernized third-party expansion is maintained in the MakeHuman 2 repositories https://github.com/Makehuman-2/MH2_Asset_Repository_CCO and https://github.com/Makehuman-2/MH2_Asset_Repository_CC-By. The importer uses GitHub Release metadata as the authoritative archive list and downloads only current `hm08-*.zip` assets, not the duplicate `legacy-*.zip` copies. On 2026-12-12, this resolved to 17 CC0 and 23 CC-BY archives, approximately 2.05 GB compressed. It preserves the repositories' manifests and license files. Mixed packs are categorized per asset using their internal folder layout. AGPL-only archives are excluded by default; pass `-IncludeAGPL` to the MakeHuman 2 PBR downloader to stage this separate license pool and retain its original AGPL license file.
 
 The MPFB2 program code is GPL-3.0, but its graphical asset files are separately CC0-1.0; this project imports assets only and does not copy MPFB2 program logic. See https://github.com/makehumancommunity/mpfb2/blob/master/LICENSE.md and https://github.com/makehumancommunity/mpfb2/blob/master/LICENSE.ASSETS.md.
 
@@ -18,6 +18,8 @@ From the repository root in PowerShell:
 Set-ExecutionPolicy -Scope Process Bypass
 .\tools\Download-MakeHumanCommunityPacks.ps1
 .\tools\Download-MH2CommunityPbrPacks.ps1
+# Optional AGPL archive pool:
+.\tools\Download-MH2CommunityPbrPacks.ps1 -IncludeAGPL
 ```
 
 The second command stages the optional ~2.05 GB modernized PBR expansion. Run it when the expanded third-party archive library is required; the standard Windows code-build workflow does not repeat this large download. By default, the script downloads all packs in `assets/makehuman/asset-packs-manifest.json`, including CC-BY packs. Use `-SkipCCBY` for a CC0-only staging pass. Existing extracted folders are retained unless `-Force` is supplied. Archives are cached in the system temporary directory and are not committed to Git.
