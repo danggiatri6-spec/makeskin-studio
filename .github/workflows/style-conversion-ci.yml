@@ -8,6 +8,7 @@ on:
       - "src/material/StyleTextureInput.*"
       - "src/material/StyleTextureProcessor.*"
       - "src/material/StyleTextureBatchProcessor.*"
+      - "src/material/StyleTextureBatchManifest.*"
       - "src/ui/Preview3D.cpp"
       - "src/material/StyleTextureBatchProcessor.*"
       - "src/ui/Preview3D.cpp"
@@ -23,6 +24,7 @@ on:
       - "tests/StyleTextureInputTests.cpp"
       - "tests/StyleTextureProcessorTests.cpp"
       - "tests/StyleTextureBatchProcessorTests.cpp"
+      - "tests/StyleTextureBatchManifestTests.cpp"
       - "tests/StyleTextureBatchProcessorTests.cpp"
       - "tests/StylePromptPolicyTests.cpp"
       - "tests/AIStyleTextureBackendTests.cpp"
@@ -81,7 +83,7 @@ jobs:
         run: cmake -S . -B build-style -A x64 -DBUILD_TESTING=ON -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows
 
       - name: Build style conversion tests
-        run: cmake --build build-style --config Release --parallel --target StyleConversionProfileTests StyleTextureInputTests StyleTextureProcessorTests StylePromptPolicyTests AIStyleTextureBackendTests ComfyUIImageToImageProviderTests StyleTextureBatchProcessorTests MakeSkinStudio
+        run: cmake --build build-style --config Release --parallel --target StyleConversionProfileTests StyleTextureInputTests StyleTextureProcessorTests StylePromptPolicyTests AIStyleTextureBackendTests ComfyUIImageToImageProviderTests StyleTextureBatchProcessorTests StyleTextureBatchManifestTests MakeSkinStudio
 
       - name: Run style conversion tests
-        run: ctest --test-dir build-style -C Release --output-on-failure -R "^(StyleConversionProfileTests|StyleTextureInputTests|StyleTextureProcessorTests|StylePromptPolicyTests|AIStyleTextureBackendTests|ComfyUIImageToImageProviderTests|StyleTextureBatchProcessorTests)$"
+        run: ctest --test-dir build-style -C Release --output-on-failure -R "^(StyleConversionProfileTests|StyleTextureInputTests|StyleTextureProcessorTests|StylePromptPolicyTests|AIStyleTextureBackendTests|ComfyUIImageToImageProviderTests|StyleTextureBatchProcessorTests|StyleTextureBatchManifestTests)$"
