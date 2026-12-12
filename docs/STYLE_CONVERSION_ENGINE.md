@@ -217,7 +217,7 @@ ID, UV Layout ID and Material Slot provenance fields (with a filename-derived
 Asset ID default), as well as one of the five texture categories (Skin, Cloth,
 Hair, Shoes or Accessories), strength, design-preservation preference, ComfyUI
 server, API workflow, checkpoint filename and output folder. The conversion
-runs on a worker thread.
+runs on a worker thread. Single-slot mode also accepts an optional grayscale region mask (white = full conversion, black = preserve source); the mask must match the Base Color dimensions. The mask selector is currently single-slot only.
 
 In both single-slot and batch UI modes, Base Color is AI-converted while all
 other maps are copied byte-for-byte and fingerprinted in the output provenance
