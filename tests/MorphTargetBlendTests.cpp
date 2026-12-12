@@ -53,6 +53,15 @@ int main(int argc, char **argv)
     if (!check(near(result[2].z(), 2.0f), "direct target contribution")) return 1;
     if (!check(near(base[0].x(), 0.0f), "base positions remain unchanged")) return 1;
 
+    makeskin::MorphTargetChannel oneSided;
+    oneSided.oneSided = true;
+    oneSided.weight = 0.25f;
+    oneSided.increaseDeltas.insert(1, QVector3D(0.0f, 4.0f, 0.0f));
+    QHash<QString, makeskin::MorphTargetChannel> oneSidedChannels;
+    oneSidedChannels.insert("head-oval", oneSided);
+    const auto oneSidedResult = makeskin::MorphTargetBlend::apply(base, {}, 0.0f, oneSidedChannels);
+    if (!check(near(oneSidedResult[1].y(), 2.0f), "one-sided target blends over the full 0-to-1 range")) return 1;
+
     const auto neutralResult = makeskin::MorphTargetBlend::apply(base, {}, 0.0f, {});
     if (!check(near(neutralResult[0].x(), base[0].x()) &&
                near(neutralResult[1].y(), base[1].y()), "empty channels preserve base mesh")) return 1;
