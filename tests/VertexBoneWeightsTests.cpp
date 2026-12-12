@@ -54,7 +54,7 @@ int main(int argc, char **argv)
     mappings[1].weight = {{0.25, 0.75, 0.0}};
 
     makeskin::VertexBoneWeights inherited;
-    if (!check(inherited.remapFromBase(custom.groups(), mappings, &error),
+    if (!check(inherited.remapFromBase(custom.groups(), mappings, &error, 2),
                "base weights remap through proxy mappings")) return 1;
     if (!check(inherited.vertexCount() == 2, "proxy vertex count retained")) return 1;
     if (!check(std::abs(inherited.groups().value("upper_arm.L").value(1) - 0.5f) < 1e-6f,
