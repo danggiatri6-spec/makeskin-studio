@@ -2,6 +2,7 @@
 param(
     [string]$InstallRoot = (Join-Path $PSScriptRoot "..\assets\makehuman"),
     [switch]$SkipCCBY,
+    [switch]$IncludeAGPL,
     [switch]$Force
 )
 $ErrorActionPreference = "Stop"
@@ -28,6 +29,16 @@ $repositories = @(
         licenseFile="License"
     }
 )
+
+if ($IncludeAGPL) {
+    $repositories += [pscustomobject]@{
+        id="mh2-agpl"
+        repo="Makehuman-2/MH2_Asset_repository_AGPL"
+        tag="AGPL"
+        license="AGPL-3.0"
+        licenseFile="LICENSE"
+    }
+}
 
 function Get-NormalizedPackKey([string]$Name) {
     $value=[IO.Path]::GetFileNameWithoutExtension($Name).ToLowerInvariant()
