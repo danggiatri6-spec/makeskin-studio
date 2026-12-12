@@ -27,7 +27,7 @@ public:
 
     bool loadObjMesh(const QString &path, QString *error = nullptr);
     bool loadMorphTarget(const QString &path, QString *error = nullptr);
-    bool loadMorphTargetPair(const QString &channelId, const QString &lowPath, const QString &highPath, const QString &label, QString *error = nullptr);
+    bool loadMorphTargetPair(const QString &channelId, const QString &lowPath, const QString &highPath, const QString &label, QString *error = nullptr);\n    bool loadMorphTargetOneSided(const QString &channelId, const QString &path, const QString &label, QString *error = nullptr);
     bool loadMuscleTargetPair(const QString &lowPath, const QString &highPath, const QString &label, QString *error = nullptr);
     void setMorphWeight(float weight);
     void setMorphChannelWeight(const QString &channelId, float weight);
