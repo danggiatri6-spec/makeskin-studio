@@ -91,6 +91,12 @@ QString referencedPreview(const QString &assetPath)
         suffix == "webp")
         return assetPath;
 
+    // MakeHuman/MPFB asset packs ship standardized PNG thumbnails with
+    // the .thumb extension beside the corresponding asset definition.
+    const QString nativeThumb = info.dir().filePath(info.completeBaseName() + ".thumb");
+    if (QFileInfo::exists(nativeThumb))
+        return nativeThumb;
+
     QFile file(assetPath);
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
         return {};
