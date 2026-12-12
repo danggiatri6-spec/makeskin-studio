@@ -258,9 +258,16 @@ StyleConversionDialog::StyleConversionDialog(QWidget *parent)
         savePath = QFileDialog::getSaveFileName(this, tr("Save Region Mask"), savePath,
                                                 tr("PNG Image (*.png)"));
         if (savePath.isEmpty()) return;
-        if (QFileInfo(savePath).absolutePath() != QFileInfo(sourcePath).absolutePath()) {
+        if (QFileInfo(savePath).suffix().compare(QStringLiteral("png"), Qt::CaseInsensitive) != 0)
+            savePath += QStringLiteral(".png");
+        const QString sourceDirectory = QFileInfo(sourcePath).absolutePath();
+        const QString targetDirectory = QFileInfo(QFileInfo(savePath).absolutePath()).canonicalFilePath();
+        const QString canonicalTarget = QFileInfo(savePath).canonicalFilePath();
+        if (targetDirectory.isEmpty() || targetDirectory != sourceDirectory ||
+            (!canonicalTarget.isEmpty() && canonicalTarget == sourcePath) ||
+            QFileInfo(savePath).fileName().compare(QFileInfo(sourcePath).fileName(), Qt::CaseInsensitive) == 0) {
             QMessageBox::warning(this, tr("Mask Location"),
-                tr("Save the mask beside the Base Color image so the material manifest can validate it safely."));
+                tr("Save a new PNG mask beside the Base Color image. The source texture itself can never be used as a mask destination."));
             return;
         }
         QImage saved = canvas->mask().convertToFormat(QImage::Format_Grayscale8);
