@@ -66,10 +66,14 @@ The deterministic color-grade backend remains the offline baseline. The
 are embedded in this milestone.
 
 The processor centrally rejects dimension changes and restores the original
-alpha channel and color-space metadata after backend execution. Non-Base-Color
-maps remain byte-for-byte copied and fingerprint-checked. Backend output is
-therefore not allowed to silently change hair-card coverage or material-map
-semantics.
+alpha channel and color-space metadata after backend execution. It also applies
+the validated grayscale region mask after backend execution: black pixels are
+restored from the source, white pixels accept the generated result, and gray
+pixels blend source and generated color proportionally. This enforcement is
+backend-independent, so an AI workflow that ignores or miswires its optional
+mask input cannot alter protected regions. Non-Base-Color maps remain
+byte-for-byte copied and fingerprint-checked. Backend output is therefore not
+allowed to silently change hair-card coverage or material-map semantics.
 
 ## AI integration boundary
 
