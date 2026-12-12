@@ -47,6 +47,12 @@ public:
     }
     int fittedGarmentCount() const { return int(m_garments.size()); }
     bool applyGarmentBonePose(const QHash<QString, QMatrix4x4> &boneMatrices, QString *error = nullptr);
+    // Resolve the loaded skeleton against the current shaped hm08 mesh, then
+    // produce skinning matrices from the caller's absolute local-pose transforms.
+    bool buildSkeletonSkinningMatrices(makeskin::SkeletonDocument *skeleton,
+                                       const QHash<QString, QMatrix4x4> &localPose,
+                                       QHash<QString, QMatrix4x4> *boneMatrices,
+                                       QString *error = nullptr) const;
     bool loadMorphTarget(const QString &path, QString *error = nullptr);
     bool loadMorphTargetPair(const QString &channelId, const QString &lowPath, const QString &highPath, const QString &label, QString *error = nullptr);
     bool loadMorphTargetOneSided(const QString &channelId, const QString &path, const QString &label, QString *error = nullptr);
@@ -127,6 +133,7 @@ private:
     bool m_importedMaterialTexturesEnabled = true;
     QHash<QString, GLuint> m_materialTextures;
     std::vector<std::unique_ptr<GarmentGpuResource>> m_garments;
+    QHash<QString, QVector<int>> m_jointVertexGroups;
     makeskin::VertexBoneWeights::Groups m_baseBoneWeights;
     int m_baseMeshVertexCount = -1;
     QString m_meshName;
