@@ -28,7 +28,7 @@ public:
     const QVector<Joint> &joints() const { return m_joints; }
     int frameCount() const { return m_frames.size(); }
     double frameTime() const { return m_frameTime; }
-    double duration() const { return m_frames.size() > 1 ? (m_frames.size() - 1) * m_frameTime : 0.0; }
+    double duration() const { return m_frames.size() > 1 ? m_frames.size() * m_frameTime : 0.0; }
     QString sourceName() const { return m_sourceName; }
 
     // timeSeconds is clamped or wrapped; translation is in BVH source units.
