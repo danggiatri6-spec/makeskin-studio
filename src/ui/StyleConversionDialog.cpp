@@ -553,6 +553,15 @@ void StyleConversionDialog::startBatchConversion()
         return;
     }
 
+    bool batchHasRegionMasks = false;
+    for (const makeskin::StyleTextureInput &input : parsedManifest.materials)
+        batchHasRegionMasks = batchHasRegionMasks || !input.regionMaskPath.isEmpty();
+    if (batchHasRegionMasks && m_maskNode->text().trimmed().isEmpty()) {
+        QMessageBox::warning(this, tr("ComfyUI Mask Node Required"),
+            tr("This batch contains per-material region masks. Configure the mask LoadImage node ID for the ComfyUI workflow before starting."));
+        return;
+    }
+
     const QString workflowPath = QFileInfo(m_workflow->text()).canonicalFilePath();
     const QString outputRoot = QDir::cleanPath(m_output->text());
     if (workflowPath.isEmpty() || outputRoot.isEmpty() ||
@@ -752,6 +761,12 @@ void StyleConversionDialog::startConversion()
             QJsonDocument(manifest).toJson(QJsonDocument::Compact),
             assetRoot, &input, &error)) {
         QMessageBox::warning(this, tr("Invalid Texture"), error);
+        return;
+    }
+
+    if (!input.regionMaskPath.isEmpty() && m_maskNode->text().trimmed().isEmpty()) {
+        QMessageBox::warning(this, tr("ComfyUI Mask Node Required"),
+            tr("A region mask is selected. Configure the mask LoadImage node ID for the ComfyUI workflow before starting."));
         return;
     }
 
