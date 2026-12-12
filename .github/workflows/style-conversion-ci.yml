@@ -11,6 +11,7 @@ on:
       - "src/material/AIStyleTextureBackend.*"
       - "src/material/IImageToImageProvider.h"
       - "src/material/ComfyUIImageToImageProvider.*"
+      - "assets/style-conversion/comfyui/**"
       - "src/material/IStyleTextureBackend.h"
       - "tests/StyleConversionProfileTests.cpp"
       - "tests/StyleTextureInputTests.cpp"
