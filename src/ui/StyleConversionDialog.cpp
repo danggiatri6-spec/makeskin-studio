@@ -331,8 +331,9 @@ void StyleConversionDialog::startBatchConversion()
                     QMessageBox::warning(guard, guard->tr("Batch Conversion Incomplete"), message);
                     return;
                 }
-                const QString message = guard->tr("Converted %1 material slots.\n%2")
-                    .arg(result.completedCount).arg(summary.join(QLatin1Char('\n')));
+                const QString message = guard->tr("Created %1 variants; skipped %2 matching completed variants.\n%3")
+                    .arg(result.completedCount).arg(result.skippedCount)
+                    .arg(summary.join(QLatin1Char('\n')));
                 guard->m_batchInfo->setText(message);
                 guard->m_status->setText(guard->tr("Multi-material batch conversion complete."));
                 QMessageBox::information(guard, guard->tr("Batch Conversion Complete"), message);
