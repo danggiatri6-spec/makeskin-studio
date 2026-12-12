@@ -62,6 +62,8 @@ qt_add_executable(MakeSkinStudio
     src/material/StyleTextureProcessor.h
     src/material/StyleTextureBatchProcessor.cpp
     src/material/StyleTextureBatchProcessor.h
+    src/material/StyleTextureBatchManifest.cpp
+    src/material/StyleTextureBatchManifest.h
     src/material/DeterministicColorGradeBackend.cpp
     src/material/DeterministicColorGradeBackend.h
     src/material/IStyleTextureBackend.h
@@ -247,6 +249,17 @@ if(BUILD_TESTING)
     target_include_directories(StyleTextureBatchProcessorTests PRIVATE src)
     target_link_libraries(StyleTextureBatchProcessorTests PRIVATE Qt6::Core Qt6::Gui)
     add_test(NAME StyleTextureBatchProcessorTests COMMAND StyleTextureBatchProcessorTests)
+
+    add_executable(StyleTextureBatchManifestTests
+        tests/StyleTextureBatchManifestTests.cpp
+        src/material/StyleTextureBatchManifest.cpp
+        src/material/StyleTextureBatchManifest.h
+        src/material/StyleTextureInput.cpp
+        src/material/StyleTextureInput.h
+    )
+    target_include_directories(StyleTextureBatchManifestTests PRIVATE src)
+    target_link_libraries(StyleTextureBatchManifestTests PRIVATE Qt6::Core Qt6::Gui)
+    add_test(NAME StyleTextureBatchManifestTests COMMAND StyleTextureBatchManifestTests)
 
     add_executable(UVGuideLayerTests
         tests/UVGuideLayerTests.cpp
