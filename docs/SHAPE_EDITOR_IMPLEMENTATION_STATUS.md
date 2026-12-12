@@ -1,26 +1,32 @@
 # Shape Editor Implementation Notes
 
-The Shape Editor dock now reads MPFB2's shipped `target.json` metadata and creates controls from its sections and categories.
+The Shape Editor dock reads MPFB2's shipped `target.json` and `macrodetails/macro.json`. It separates macro phenotype controls from local anatomy target controls and applies both through the native sparse morph pipeline.
 
-## Implemented in this pass
+## Implemented
 
 - Dynamic section/category discovery from `assets/makehuman/mpfb2/targets/target.json`.
 - Paired negative/positive targets become signed sliders with 0 as neutral.
-- Left/right categories create independent left and right controls.
-- Categories without an opposites map can use their first listed target as a one-sided 0–100 control.
-- Each target is resolved recursively as either `.target.gz` or `.target`.
-- Morph pairs are validated against the basemesh marker declared by the loaded OBJ and both target files. The old hardcoded hm08/19,158-vertex check was removed; vertex-index bounds are still checked.
-- The Shape dock is integrated beside the Asset Library and activates after a mesh is loaded.
-- One-sided target blending has a unit test.
+- Left/right categories create independent controls.
+- A category without an opposite pair is exposed as a one-sided slider only when metadata lists exactly one target.
+- Target files are indexed by their relative path and basename; `.target` and `.target.gz` are supported.
+- Local anatomy targets are loaded lazily when a slider is first adjusted, avoiding a large up-front decompression pass.
+- MPFB2 macro phenotype controls are generated from `macro.json`: gender, age, muscle, weight, proportions, height, cupsize, firmness, and the three race weights.
+- `MacroTargetStack` reproduces MPFB2's interpolation and hard-coded target-family combinations: race/gender/age, universal/gender/age/muscle/weight, height, female-only breast, and proportions.
+- Weighted macro target deltas are accumulated into one sparse vertex-delta map and applied in the Preview3D morph pipeline.
+- Parsed macro target data is cached for interactive slider changes.
+- Missing macro target files cause the new phenotype to be rejected rather than applying a partial stack.
+- MPFB2 controls require the bundled hm08 target family and a loaded OBJ that declares the hm08 basemesh marker.
+- Morph targets are checked against the loaded basemesh marker and vertex-index bounds.
+- One-sided blend and macro target stack unit tests have been added.
 
-## Not yet implemented
+## Remaining work
 
-- Macro phenotype interpolation from `macro.json` (gender, age, muscle, weight, proportions, height, cupsize, firmness, and race combinations).
-- A multi-target weighted stack for macro segments; do not approximate this by pairing unrelated targets.
-- Topology fingerprinting stronger than the basemesh marker plus vertex-index bounds.
+- Strong topology fingerprinting beyond the basemesh marker and vertex-index bounds; identical vertex counts do not prove identical vertex order.
 - Face-specific camera framing and front/side/three-quarter camera buttons.
 - Target illustration thumbnails inside each Shape control.
 - Undo/redo, saved human presets, reset-category/reset-all, and garment refit.
 - One-sided custom targets from MPFB custom/user roots.
+- Verify every official macro target family exists in the imported asset payload and validate representative body/face results visually on a real hm08 mesh.
+- Windows/Qt build and test execution for the newest commit.
 
-The macro controls require a separate weighted-target-stack implementation because MPFB's macro.json describes piecewise interpolation between different target pairs, not a single ordinary signed slider. This is intentionally left as a distinct next engineering stage.
+The macro algorithm intentionally follows MPFB2's current implementation. Its `combinations` array is descriptive metadata; MPFB2's own TargetService hard-codes the five actual target families and their exceptions, so MakeSkin does the same rather than assuming that the JSON array drives generation.
