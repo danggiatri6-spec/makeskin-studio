@@ -13,6 +13,7 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QRandomGenerator>
+#include <QSet>
 #include <QTimer>
 #include <QUrl>
 #include <QUrlQuery>
@@ -134,6 +135,52 @@ bool uploadImage(QNetworkAccessManager &manager, const QString &baseUrl,
     return true;
 }
 
+bool inputDependsOnNode(const QJsonObject &workflow, const QJsonValue &value,
+                       const QString &targetNodeId, QSet<QString> *visited)
+{
+    if (!value.isArray()) return false;
+    const QJsonArray connection = value.toArray();
+    if (connection.size() < 2 || !connection.at(0).isString()) return false;
+    const QString nodeId = connection.at(0).toString();
+    if (nodeId == targetNodeId) return true;
+    if (!visited || visited->contains(nodeId)) return false;
+    visited->insert(nodeId);
+    const QJsonObject node = workflow.value(nodeId).toObject();
+    const QJsonObject inputs = node.value(QStringLiteral("inputs")).toObject();
+    for (auto it = inputs.begin(); it != inputs.end(); ++it) {
+        if (inputDependsOnNode(workflow, it.value(), targetNodeId, visited))
+            return true;
+    }
+    return false;
+}
+
+bool maskFeedsInpaintSampler(const QJsonObject &workflow,
+                             const QString &maskNodeId,
+                             const QString &samplerNodeId)
+{
+    const QJsonObject sampler = workflow.value(samplerNodeId).toObject();
+    const QJsonValue latentInput = sampler.value(QStringLiteral("inputs"))
+                                       .toObject().value(QStringLiteral("latent_image"));
+    if (latentInput.isUndefined()) return false;
+
+    for (auto nodeIt = workflow.begin(); nodeIt != workflow.end(); ++nodeIt) {
+        if (!nodeIt.value().isObject()) continue;
+        const QJsonObject node = nodeIt.value().toObject();
+        if (node.value(QStringLiteral("class_type")).toString() !=
+            QStringLiteral("VAEEncodeForInpaint"))
+            continue;
+        const QJsonObject inputs = node.value(QStringLiteral("inputs")).toObject();
+        const QJsonValue maskInput = inputs.value(QStringLiteral("mask"));
+        QSet<QString> maskVisited;
+        if (!inputDependsOnNode(workflow, maskInput, maskNodeId, &maskVisited))
+            continue;
+        QSet<QString> samplerVisited;
+        if (inputDependsOnNode(workflow, latentInput, nodeIt.key(), &samplerVisited))
+            return true;
+    }
+    return false;
+}
+
 bool setNodeInput(QJsonObject *workflow, const QString &nodeId,
                   const QString &inputName, const QJsonValue &value,
                   QString *error)
@@ -232,6 +279,14 @@ bool ComfyUIImageToImageProvider::isAvailable(QString *reason) const
         (!m_config.maskImageNodeId.isEmpty() &&
          !hasInput(m_config.maskImageNodeId, QStringLiteral("image")))) {
         if (reason) *reason = QStringLiteral("ComfyUI workflow is missing one or more configured nodes or required inputs.");
+        return false;
+    }
+    if (!m_config.maskImageNodeId.isEmpty() &&
+        !maskFeedsInpaintSampler(workflow, m_config.maskImageNodeId,
+                                 m_config.samplerNodeId)) {
+        if (reason) *reason = QStringLiteral(
+            "The configured mask LoadImage node must feed a VAEEncodeForInpaint mask input, "
+            "and that inpaint latent must feed the configured KSampler latent_image input.");
         return false;
     }
     return true;
