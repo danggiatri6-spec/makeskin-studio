@@ -1,0 +1,98 @@
+name: Style Conversion CI
+
+on:
+  pull_request:
+    paths:
+      - "CMakeLists.txt"
+      - "src/material/StyleConversionProfile.*"
+      - "src/material/StyleTextureInput.*"
+      - "src/material/StyleTextureProcessor.*"
+      - "src/material/StyleTextureBatchProcessor.*"
+      - "src/material/StyleTextureBatchManifest.*"
+      - "src/ui/Preview3D.cpp"
+      - "src/material/StylePromptPolicy.*"
+      - "src/material/AIStyleTextureBackend.*"
+      - "src/material/IImageToImageProvider.h"
+      - "src/material/ComfyUIImageToImageProvider.*"
+      - "assets/style-conversion/comfyui/**"
+      - "src/material/IStyleTextureBackend.h"
+      - "src/ui/StyleConversionDialog.*"
+      - "src/ui/RegionMaskEditorDialog.*"
+      - "src/app/MainWindow.*"
+      - "tests/StyleConversionProfileTests.cpp"
+      - "tests/StyleTextureInputTests.cpp"
+      - "tests/StyleTextureProcessorTests.cpp"
+      - "tests/StyleTextureBatchProcessorTests.cpp"
+      - "tests/StyleTextureBatchManifestTests.cpp"
+      - "tests/StylePromptPolicyTests.cpp"
+      - "tests/AIStyleTextureBackendTests.cpp"
+      - "tests/ComfyUIImageToImageProviderTests.cpp"
+      - ".github/workflows/style-conversion-ci.yml"
+  push:
+    branches:
+      - main
+      - "work/style-conversion-*"
+    paths:
+      - "CMakeLists.txt"
+      - "src/material/StyleConversionProfile.*"
+      - "src/material/StyleTextureInput.*"
+      - "src/material/StyleTextureProcessor.*"
+      - "src/material/StyleTextureBatchProcessor.*"
+      - "src/material/StyleTextureBatchManifest.*"
+      - "src/ui/Preview3D.cpp"
+      - "src/material/StylePromptPolicy.*"
+      - "src/material/AIStyleTextureBackend.*"
+      - "src/material/IImageToImageProvider.h"
+      - "src/material/ComfyUIImageToImageProvider.*"
+      - "assets/style-conversion/comfyui/**"
+      - "src/ui/StyleConversionDialog.*"
+      - "src/ui/RegionMaskEditorDialog.*"
+      - "src/app/MainWindow.*"
+      - "src/material/IStyleTextureBackend.h"
+      - "tests/StyleConversionProfileTests.cpp"
+      - "tests/StyleTextureInputTests.cpp"
+      - "tests/StyleTextureProcessorTests.cpp"
+      - "tests/StyleTextureBatchProcessorTests.cpp"
+      - "tests/StyleTextureBatchManifestTests.cpp"
+      - "tests/StylePromptPolicyTests.cpp"
+      - "tests/AIStyleTextureBackendTests.cpp"
+      - "tests/ComfyUIImageToImageProviderTests.cpp"
+      - ".github/workflows/style-conversion-ci.yml"
+
+concurrency:
+  group: style-conversion-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  style-conversion-tests:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.3"
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+
+      - name: Install zlib
+        shell: pwsh
+        run: |
+          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install zlib:x64-windows
+          if ($LASTEXITCODE -ne 0) { throw "vcpkg failed to install zlib." }
+
+      - name: Configure
+        run: cmake -S . -B build-style -A x64 -DBUILD_TESTING=ON -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows
+
+      # StyleTextureProcessorTests also exercises RegionMaskCanvas paint/erase/undo/redo.
+      - name: Build style conversion tests
+        run: cmake --build build-style --config Release --parallel --target StyleConversionProfileTests StyleTextureInputTests StyleTextureProcessorTests StylePromptPolicyTests AIStyleTextureBackendTests ComfyUIImageToImageProviderTests StyleTextureBatchProcessorTests StyleTextureBatchManifestTests MakeSkinStudio
+
+      - name: Run style conversion tests
+        run: ctest --test-dir build-style -C Release --output-on-failure -R "^(StyleConversionProfileTests|StyleTextureInputTests|StyleTextureProcessorTests|StylePromptPolicyTests|AIStyleTextureBackendTests|ComfyUIImageToImageProviderTests|StyleTextureBatchProcessorTests|StyleTextureBatchManifestTests)$"

@@ -1,0 +1,59 @@
+#include "ui/RegionMaskEditorDialog.h"
+
+#include <QApplication>
+#include <QMouseEvent>
+#include <QDebug>
+
+#define CHECK(condition) do { \
+    if (!(condition)) { \
+        qCritical() << "CHECK failed at" << __FILE__ << __LINE__ << #condition; \
+        return 1; \
+    } \
+} while (false)
+
+static void stroke(RegionMaskCanvas &canvas, const QPoint &point)
+{
+    QMouseEvent press(QEvent::MouseButtonPress, QPointF(point),
+                      Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(&canvas, &press);
+    QMouseEvent release(QEvent::MouseButtonRelease, QPointF(point),
+                        Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(&canvas, &release);
+}
+
+int main(int argc, char **argv)
+{
+    QApplication app(argc, argv);
+    QImage source(16, 16, QImage::Format_RGB32);
+    source.fill(Qt::gray);
+    QImage initialMask(16, 16, QImage::Format_Grayscale8);
+    initialMask.fill(0);
+
+    RegionMaskCanvas canvas(source, initialMask);
+    canvas.resize(160, 160);
+    canvas.setBrushSize(1);
+    canvas.show();
+    QApplication::processEvents();
+
+    const QPoint center(80, 80);
+    stroke(canvas, center);
+    CHECK(qGray(canvas.maskImage().pixel(8, 8)) > 200);
+    CHECK(qGray(canvas.maskImage().pixel(0, 0)) == 0);
+    CHECK(canvas.canUndo());
+    canvas.undo();
+    CHECK(qGray(canvas.maskImage().pixel(8, 8)) == 0);
+    CHECK(canvas.canRedo());
+    canvas.redo();
+    CHECK(qGray(canvas.maskImage().pixel(8, 8)) > 200);
+
+    canvas.setPaintWhite(false);
+    stroke(canvas, center);
+    CHECK(qGray(canvas.maskImage().pixel(8, 8)) == 0);
+    canvas.undo();
+    CHECK(qGray(canvas.maskImage().pixel(8, 8)) > 200);
+
+    RegionMaskCanvas fresh(source, QImage());
+    CHECK(qGray(fresh.maskImage().pixel(0, 0)) == 0);
+    CHECK(fresh.maskImage().size() == source.size());
+    return 0;
+}
