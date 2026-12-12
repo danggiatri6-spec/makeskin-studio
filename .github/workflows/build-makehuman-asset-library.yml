@@ -1,15 +1,8 @@
 name: Build offline MakeHuman asset library
 
 on:
-  push:
-    branches:
-      - feature/six-category-asset-library
-    paths:
-      - ".github/workflows/build-makehuman-asset-library.yml"
-      - "assets/makehuman/asset-packs-manifest.json"
-      - "tools/Download-MakeHumanCommunityPacks.ps1"
-      - "tools/Import-MPFB2ShapeAssets.ps1"
-      - "tools/Build-AssetLibraryCatalog.ps1"
+  # Manual asset-only build. The Windows Build workflow already creates the
+  # complete portable application package, so avoid downloading all packs twice.
   workflow_dispatch:
     inputs:
       include_ccby:
