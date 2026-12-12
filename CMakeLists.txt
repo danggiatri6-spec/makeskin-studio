@@ -166,6 +166,8 @@ if(BUILD_TESTING)
         src/ui/Preview3D.h
         src/material/MorphTargetDocument.cpp
         src/material/MorphTargetDocument.h
+        src/material/MhProxyDocument.cpp
+        src/material/MhProxyDocument.h
         src/material/MorphTargetBlend.cpp
         src/material/MorphTargetBlend.h
         src/material/MtlDocument.cpp
