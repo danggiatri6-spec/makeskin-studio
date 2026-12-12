@@ -53,14 +53,18 @@ int categoryIndex(const QString &path, const QString &suffix)
         p.contains("/sandal") || name.contains("shoe") || name.contains("boot"))
         return 4;
     if (p.contains("/hair") || p.contains("/eyebrow") || p.contains("/eyelash") ||
-        name.contains("hair") || name.contains("eyebrow") || name.contains("eyelash"))
+        p.contains("/beard") || p.contains("/moustache") ||
+        name.contains("hair") || name.contains("eyebrow") || name.contains("eyelash") ||
+        name.contains("beard") || name.contains("moustache"))
         return 3;
-    if (p.contains("/skin") || name.contains("skin") ||
+    if (p.contains("/skin") || p.contains("/eye_material") || p.contains("/eyes") ||
+        p.contains("/teeth") || p.contains("/tongue") || name.contains("skin") ||
+        name.contains("eye_material") || name.contains("teeth") || name.contains("tongue") ||
         (suffix == "mhmat" && p.contains("body")))
         return 1;
     if (p.contains("/cloth") || p.contains("/clothes") || p.contains("/dress") ||
         p.contains("/shirt") || p.contains("/pants") || p.contains("/skirt") ||
-        p.contains("/suit") || p.contains("/underwear") || p.contains("/glove") ||
+        p.contains("/suit") || p.contains("/underwear") ||
         name.contains("dress") || name.contains("shirt") || name.contains("pants") ||
         name.contains("skirt") || name.contains("suit"))
         return 2;
