@@ -40,7 +40,7 @@ The profile builder emits a deterministic plan in the category order shown above
 
 ## Texture processor requirements
 
-A texture backend must be UV-aware and must preserve image dimensions and material-region boundaries; the processor centrally enforces dimensions, source alpha, and color-space metadata. It should support Base Color first, then optional Normal, Roughness, Metallic, AO and Emissive maps.
+A texture backend must be UV-aware and must preserve image dimensions and material-region boundaries; the processor centrally enforces dimensions, source alpha, and color-space metadata. The current processor transforms Base Color and preserves optional Normal, Roughness, Metallic, AO, Emissive and Opacity maps unchanged.
 
 For preserve-design mode:
 - Keep logos, text, embroidery, patterns, seams and garment panel boundaries spatially anchored.
@@ -59,10 +59,10 @@ only receives a decoded Base Color image, an optional same-size grayscale
 region mask, category, style ID, and strength; it returns a transformed image
 and an algorithm identifier.
 
-The first implementation, `DeterministicColorGradeBackend`, preserves the
-existing local baseline. A future local diffusion or hosted image-to-image
-adapter can implement the same interface without changing the processor or
-asset-manifest format. No provider credentials, network calls, or vendor SDKs
+The deterministic color-grade backend remains the offline baseline. The
+`AIStyleTextureBackend` adapter can instead call an injected
+`IImageToImageProvider`; the current desktop integration supplies a local
+`ComfyUIImageToImageProvider`. No hosted-service credentials or vendor SDKs
 are embedded in this milestone.
 
 The processor centrally rejects dimension changes and restores the original
@@ -93,10 +93,10 @@ shoe sole/upper boundaries, and accessory transparency/PBR semantics.
 
 Shape is intentionally rejected by this texture policy: Shape conversion belongs
 to the geometry/morph pipeline and must preserve topology, vertex order, rig and
-weights. The policy only prepares instructions; it does not call an AI service
-or claim to repaint any image. A provider adapter must still enforce dimensions,
-alpha, color-space, source immutability and output provenance in
-`StyleTextureProcessor`.
+weights. The policy prepares instructions consumed by the AI backend. The ComfyUI
+provider can execute the image-to-image request, while
+`StyleTextureProcessor` remains responsible for dimensions, alpha,
+color-space, source immutability and output provenance.
 
 ## AI image-to-image provider adapter
 
@@ -115,9 +115,9 @@ final authority for output dimensions, source alpha, color-space metadata,
 source fingerprints, and atomic publication. AI output must still undergo
 visual review for UV alignment and preservation fidelity.
 
-The adapter is an integration seam, not a claim that an AI service is already
-connected. CI uses a fake provider to verify request construction, category
-prompts, strength, seed/model forwarding, and failure handling.
+The adapter is exercised by unit tests using a fake provider for request
+construction, category prompts, strength, seed/model forwarding, and failure
+handling. Live ComfyUI execution with a real checkpoint remains unverified.
 
 ## Local ComfyUI provider
 
@@ -160,7 +160,7 @@ processor's dimension and alpha invariants and requires UV-fidelity review.
 
 This pass is a deterministic color-grade baseline, not generative repainting. It does not invent new fabric detail, hair strands, pores, stitching or material maps. It also does not infer UV islands: the caller must supply a validated region mask if only selected UV regions should be changed.
 
-No AI provider or image-to-image repaint model is claimed. The deterministic processor is the local baseline that a later provider-backed implementation can complement.
+The deterministic processor is the local offline baseline. The optional ComfyUI provider supplies an AI image-to-image path, but live model quality and UV fidelity still require real-scene validation.
 
 ## V1 acceptance criteria
 
