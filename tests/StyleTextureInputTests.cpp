@@ -66,6 +66,27 @@ int main(int argc, char **argv)
         root, nullptr, &error));
     CHECK(!makeskin::StyleTextureInput::fromJson("{broken", root, &input, &error));
 
+    QImage maskImage(64, 64, QImage::Format_Grayscale8);
+    maskImage.fill(128);
+    CHECK(maskImage.save(QDir(root).filePath(QStringLiteral("textures/mask.png"))));
+    QJsonObject maskMaps;
+    maskMaps.insert(QStringLiteral("base_color"), QStringLiteral("textures/base.png"));
+    QJsonObject maskManifest{
+        {QStringLiteral("asset_id"), QStringLiteral("shirt-001")},
+        {QStringLiteral("uv_layout_id"), QStringLiteral("hm08-clothing-uv-v1")},
+        {QStringLiteral("material_slot"), QStringLiteral("shirt")},
+        {QStringLiteral("maps"), maskMaps},
+        {QStringLiteral("region_mask"), QStringLiteral("textures/mask.png")}
+    };
+    CHECK(makeskin::StyleTextureInput::fromJson(
+        QJsonDocument(maskManifest).toJson(QJsonDocument::Compact), root, &input, &error));
+    CHECK(!input.regionMaskPath.isEmpty());
+    CHECK(input.regionMaskSha256.size() == 64);
+
+    maskManifest.insert(QStringLiteral("region_mask"), QStringLiteral("../outside-mask.png"));
+    CHECK(!makeskin::StyleTextureInput::fromJson(
+        QJsonDocument(maskManifest).toJson(QJsonDocument::Compact), root, &input, &error));
+
     QImage wrongSize(32, 32, QImage::Format_RGB32);
     wrongSize.fill(Qt::gray);
     CHECK(wrongSize.save(QDir(root).filePath(QStringLiteral("textures/wrong.png"))));
