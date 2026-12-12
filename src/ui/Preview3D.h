@@ -74,6 +74,9 @@ private:
     QVector<QVector3D> m_sourcePositions;
     QHash<int, QVector3D> m_morphDeltas;
     QHash<int, QVector3D> m_macroMorphDeltas;
+    QHash<QString, QHash<int, QVector3D>> m_targetDeltaCache;
+    QHash<QString, QString> m_targetBaseMeshCache;
+    QHash<QString, int> m_targetMaxVertexCache;
     QHash<QString, makeskin::MorphTargetChannel> m_morphChannels;
     QString m_morphTargetName;
     float m_morphWeight = 0.0f;
