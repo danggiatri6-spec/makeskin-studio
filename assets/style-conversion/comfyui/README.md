@@ -18,16 +18,19 @@ Configure `ComfyUIImageToImageConfig` with these node IDs:
 | Sampler | `6` | `seed`, `denoise` |
 | Save image | `8` | output node |
 
-The starter workflow uses VAEEncode -> KSampler -> VAEDecode. MakeSkin writes the
-selected checkpoint filename into node `1` / input `ckpt_name` before submission.
-Enter the exact filename as installed under ComfyUI `models/checkpoints` in the
-MakeSkin dialog. The MakeSkin strength value is mapped to KSampler denoise
-(0.65 for the default 65%).
+The starter workflow uses LoadImage -> VAEEncodeForInpaint -> KSampler ->
+VAEDecode. Its mask path is LoadImage node `9` -> ImageToMask node `10` ->
+VAEEncodeForInpaint node `5` / input `mask`. Set
+`maskImageNodeId = "9"` in `ComfyUIImageToImageConfig` to enable per-slot mask
+upload. MakeSkin writes the selected checkpoint filename into node `1` /
+input `ckpt_name` before submission. Enter the exact filename as installed
+under ComfyUI `models/checkpoints` in the MakeSkin dialog. The MakeSkin strength
+value is mapped to KSampler denoise (0.65 for the default 65%).
 
-This starter does not connect a mask node. For masked conversion, create a
-workflow that loads the uploaded mask and connects it to an inpainting or
-latent-mask path; then set `maskImageNodeId` to that mask LoadImage node.
-Merely loading a mask without connecting it to the graph does not apply it.
+When a mask node ID is configured, MakeSkin validates that the configured
+LoadImage node is an ancestor of a `VAEEncodeForInpaint` node's `mask` input,
+and that inpaint node feeds the configured KSampler's `latent_image`. A
+disconnected mask node is rejected before any texture is uploaded.
 
 Use the workflow's API JSON export, not the regular UI workflow export.
 The ComfyUI provider is configured with node IDs so custom checkpoints,
