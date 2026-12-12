@@ -318,12 +318,8 @@ bool Preview3D::loadMorphTargetPair(const QString &channelId, const QString &low
         if (error) *error = "Load the matching MakeHuman base OBJ mesh first.";
         return false;
     }
-    if (m_meshBaseMesh.compare("hm08", Qt::CaseInsensitive) != 0 ||
-        m_sourcePositions.size() != 19158) {
-        if (error) *error = QString(
-            "This MakeHuman muscle channel requires hm08 with exactly 19,158 source position vertices. "
-            "Loaded OBJ declares '%1' and has %2 position vertices.")
-            .arg(m_meshBaseMesh).arg(m_sourcePositions.size());
+    if (m_meshBaseMesh.isEmpty()) {
+        if (error) *error = "The loaded OBJ does not declare a MakeHuman basemesh identity; refusing to apply topology-bound targets.";
         return false;
     }
 
@@ -338,8 +334,8 @@ bool Preview3D::loadMorphTargetPair(const QString &channelId, const QString &low
         return false;
     }
     if (low.baseMesh().empty() || high.baseMesh().empty() || low.baseMesh() != high.baseMesh() ||
-        QString::fromStdString(low.baseMesh()).compare("hm08", Qt::CaseInsensitive) != 0) {
-        if (error) *error = "Both regional targets must declare the same hm08 basemesh.";
+        QString::fromStdString(low.baseMesh()).compare(m_meshBaseMesh, Qt::CaseInsensitive) != 0) {
+        if (error) *error = QString("Both targets must declare the loaded basemesh '%1'.").arg(m_meshBaseMesh);
         return false;
     }
     if (low.maximumVertexIndex() >= m_sourcePositions.size() ||
