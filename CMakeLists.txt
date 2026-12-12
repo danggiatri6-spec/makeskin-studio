@@ -9,6 +9,7 @@ set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
 find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets OpenGL OpenGLWidgets LinguistTools)
+find_package(ZLIB REQUIRED)
 
 qt_add_executable(MakeSkinStudio
     src/main.cpp
@@ -44,7 +45,7 @@ qt_add_executable(MakeSkinStudio
     src/material/MorphTargetBlend.h
 )
 
-target_link_libraries(MakeSkinStudio PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets)
+target_link_libraries(MakeSkinStudio PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets ZLIB::ZLIB)
 target_include_directories(MakeSkinStudio PRIVATE src)
 
 if(WIN32)
@@ -93,7 +94,7 @@ if(BUILD_TESTING)
         src/material/MorphTargetDocument.h
     )
     target_include_directories(MorphTargetDocumentTests PRIVATE src)
-    target_link_libraries(MorphTargetDocumentTests PRIVATE Qt6::Widgets)
+    target_link_libraries(MorphTargetDocumentTests PRIVATE Qt6::Widgets ZLIB::ZLIB)
     add_test(NAME MorphTargetDocumentTests COMMAND MorphTargetDocumentTests)
     set_tests_properties(MorphTargetDocumentTests PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 
@@ -146,7 +147,7 @@ if(BUILD_TESTING)
         src/material/MtlDocument.h
     )
     target_include_directories(Preview3DMaterialSlotTests PRIVATE src)
-    target_link_libraries(Preview3DMaterialSlotTests PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets)
+    target_link_libraries(Preview3DMaterialSlotTests PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets ZLIB::ZLIB)
     add_test(NAME Preview3DMaterialSlotTests COMMAND Preview3DMaterialSlotTests)
     set_tests_properties(Preview3DMaterialSlotTests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endif()
