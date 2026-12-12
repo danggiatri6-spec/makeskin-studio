@@ -45,6 +45,7 @@ private:
         QString label;
         QSlider *slider = nullptr;
         bool loaded = false;
+        bool oneSided = false;
     };
     QList<Control> m_controls;
 };
