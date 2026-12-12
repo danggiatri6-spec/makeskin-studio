@@ -132,8 +132,19 @@ jobs:
             throw "CC-BY attribution metadata is incomplete; refusing to package."
           }
 
+      - name: Install zlib
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:VCPKG_INSTALLATION_ROOT)) {
+            throw "VCPKG_INSTALLATION_ROOT is not available on this runner."
+          }
+          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install zlib:x64-windows
+          if ($LASTEXITCODE -ne 0) {
+            throw "vcpkg failed to install zlib."
+          }
+
       - name: Configure
-        run: cmake -S . -B build -A x64 -DBUILD_TESTING=ON
+        run: cmake -S . -B build -A x64 -DBUILD_TESTING=ON -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows
 
       - name: Build
         run: cmake --build build --config Release --parallel
@@ -169,6 +180,11 @@ jobs:
           }
           New-Item -ItemType Directory -Force -Path "$stage/assets" | Out-Null
           Move-Item -LiteralPath $assetSource -Destination "$stage/assets/makehuman"
+          $styleSource = "build/Release/assets/avatar-styles"
+          if (!(Test-Path (Join-Path $styleSource "semi-realistic.json")) -or !(Test-Path (Join-Path $styleSource "anime.json"))) {
+            throw "Avatar style profile JSON files are missing from the build output."
+          }
+          Copy-Item -LiteralPath $styleSource -Destination "$stage/assets/avatar-styles" -Recurse
           Write-Host "Packaged MakeHuman resources: files=$($assetFiles.Count), OBJ=$objCount, MHMAT=$mhmatCount, images=$imageCount, MPFB2Targets=$($mpfbTargets.Count)"
 
           $windeployqt = Get-Command windeployqt -ErrorAction SilentlyContinue
