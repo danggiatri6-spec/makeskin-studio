@@ -39,7 +39,7 @@ int main(int argc, char **argv)
     QString error;
     if (!check(clip.loadFromData(sample, &error), "parse BVH hierarchy and motion")) return 1;
     if (!check(clip.frameCount() == 2 && clip.joints().size() == 2, "frame and joint counts")) return 1;
-    if (!check(std::abs(clip.frameTime() - 0.5) < 1e-8, "frame time")) return 1;
+    if (!check(std::abs(clip.frameTime() - 0.5) < 1e-8, "frame time")) return 1;\n    if (!check(std::abs(clip.duration() - 1.0) < 1e-8, "duration includes final frame interval")) return 1;
 
     QHash<QString, QMatrix4x4> pose;
     if (!check(clip.sampleLocalTransforms(0.25, false, &pose, &error), "sample interpolated pose")) return 1;
