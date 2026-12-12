@@ -71,6 +71,13 @@ int main(int argc, char **argv)
     if (!check(!rejected.loadFromFile(badPath, 2, &error),
                "out-of-range custom weight vertex rejected")) return 1;
 
+    QVector<makeskin::ProxyVertexMapping> invalidMappings(1);
+    invalidMappings[0].exact = true;
+    invalidMappings[0].baseVertex[0] = 2;
+    makeskin::VertexBoneWeights invalidTransfer;
+    if (!check(!invalidTransfer.remapFromBase(custom.groups(), invalidMappings, &error, 2),
+               "proxy mapping outside source mesh rejected")) return 1;
+
     std::cout << "VertexBoneWeights tests passed\n";
     return 0;
 }
