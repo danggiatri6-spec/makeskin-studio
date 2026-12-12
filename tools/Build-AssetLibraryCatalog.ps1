@@ -100,7 +100,169 @@ foreach ($file in $files) {
                 $sourcePage=$packRecord.page
                 # The official pack manifest is authoritative. Filename-only
                 # heuristics misclassify target packs such as animal01 as Accessories.
-                $category=$packRecord.category
+                if ($packRecord.id -eq "makehuman_system_assets" -and $relative -match '^community-packs/[^/]+/(.+) { $attributionStatus="author-review-required" }
+            }
+        }
+    } elseif ($relative -match '^mh2-community-packs/([^/]+)/') {
+        if ($mh2Manifest) {
+            $mh2Pack=$mh2Manifest.packs | Where-Object id -eq $packId | Select-Object -First 1
+            if ($mh2Pack) {
+                $license=$mh2Pack.license
+                $source="MakeHuman 2 curated PBR community repository"
+                $sourcePage=("https://github.com/" + $mh2Pack.repository)
+                $author=$mh2Pack.author
+                $attributionStatus=$mh2Pack.attributionStatus
+                if ($mh2Pack.category -eq "Mixed" -and $relative -match '^mh2-community-packs/[^/]+/(.+)$') {
+                    $category=Get-Category $Matches[1] $ext
+                } else {
+                    $category=$mh2Pack.category
+                }
+            }
+        }
+    } elseif ($relative -match '^packs/([^/]+)/') {
+        if ($legacyManifest) {
+            $legacyPack=$legacyManifest.packs | Where-Object id -eq $packId | Select-Object -First 1
+            if ($legacyPack) {
+                $license=$legacyPack.license; $source="MakeHuman Community"; $sourcePage=$legacyPack.url
+            }
+        }
+    } elseif ($relative -match '^mpfb2/') {
+        $license="CC0-1.0"; $source="MPFB2"; $sourcePage="https://github.com/makehumancommunity/mpfb2"
+    } elseif ($relative -match '^morphs/') {
+        $license="CC0-1.0"; $source="MakeHuman Community"; $sourcePage="https://github.com/makehumancommunity/makehuman"
+    }
+    $assetLicense=""
+    if ($ext -in @(".mhclo",".proxy",".mhmat",".target")) {
+        $assetAuthor=Get-Field $metadataPath "author"
+        if (-not $assetAuthor) { $assetAuthor=Get-Field $metadataPath "authors" }
+        if ($assetAuthor) {
+            $author=$assetAuthor
+            $attributionStatus="asset-author-embedded"
+        }
+        $assetLicense=Get-Field $metadataPath "license"
+    }
+    $assetBase=$file.Name
+    if ($assetBase.ToLowerInvariant().EndsWith(".target.gz")) {
+        $assetBase=$assetBase.Substring(0,$assetBase.Length - ".target.gz".Length)
+    } else {
+        $assetBase=[IO.Path]::GetFileNameWithoutExtension($assetBase)
+    }
+    $pageAsset=$assetMetadataByKey[("$packId|$assetBase").ToLowerInvariant()]
+    if ($pageAsset) {
+        if (-not $author) { $author=$pageAsset.author }
+        if ($pageAsset.license) { $license=$pageAsset.license }
+        if ($pageAsset.author) { $attributionStatus="asset-author-from-source-page" }
+    }
+    if ($assetLicense) { $license=$assetLicense }
+    if ($license -match '^CC-BY' -and -not $author) { $attributionStatus="author-review-required" }
+    $previewPath=Get-Preview $file
+    $entries += [pscustomobject]@{
+        id=($relative.ToLowerInvariant() -replace '[^a-z0-9/._-]','-')
+        name=$file.BaseName
+        category=$category
+        relativePath=$relative
+        format=$ext.TrimStart('.')
+        packId=$packId
+        source=$source
+        sourcePage=$sourcePage
+        author=$author
+        license=$license
+        attributionStatus=$attributionStatus
+        assetSourceUrl=if ($pageAsset) { $pageAsset.sourceUrl } else { "" }
+        thumbnailSourceUrl=if ($pageAsset) { $pageAsset.thumbnailUrl } else { "" }
+        sha256=(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+        bytes=$file.Length
+        thumbnailPath=$previewPath
+        previewStatus=if ($previewPath) { "source-thumbnail" } else { "model-render-pending" }
+        compatibility="unverified"
+    }
+}
+$document=[ordered]@{
+    schemaVersion=1
+    generatedUtc=[DateTime]::UtcNow.ToString("o")
+    assetRoot="assets/makehuman"
+    categories=@("Shape","Skin","Cloth","Hair","鞋子","配饰")
+    totalAssets=$entries.Count
+    entries=$entries
+}
+$document | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $OutputPath -Encoding UTF8
+Write-Host ("Indexed {0} assets into {1}" -f $entries.Count,$OutputPath)
+Write-Host "Every entry records its source, license, SHA-256, file path, thumbnail status and unverified compatibility state."
+) {
+                    $category=Get-Category $Matches[1] $ext
+                } else {
+                    $category=$mh2Pack.category
+                }
+            }
+        }
+    } elseif ($relative -match '^packs/([^/]+)/') {
+        if ($legacyManifest) {
+            $legacyPack=$legacyManifest.packs | Where-Object id -eq $packId | Select-Object -First 1
+            if ($legacyPack) {
+                $license=$legacyPack.license; $source="MakeHuman Community"; $sourcePage=$legacyPack.url
+            }
+        }
+    } elseif ($relative -match '^mpfb2/') {
+        $license="CC0-1.0"; $source="MPFB2"; $sourcePage="https://github.com/makehumancommunity/mpfb2"
+    } elseif ($relative -match '^morphs/') {
+        $license="CC0-1.0"; $source="MakeHuman Community"; $sourcePage="https://github.com/makehumancommunity/makehuman"
+    }
+    $assetLicense=""
+    if ($ext -in @(".mhclo",".proxy",".mhmat",".target")) {
+        $assetAuthor=Get-Field $metadataPath "author"
+        if (-not $assetAuthor) { $assetAuthor=Get-Field $metadataPath "authors" }
+        if ($assetAuthor) { $author=$assetAuthor }
+        $assetLicense=Get-Field $metadataPath "license"
+    }
+    $assetBase=$file.Name
+    if ($assetBase.ToLowerInvariant().EndsWith(".target.gz")) {
+        $assetBase=$assetBase.Substring(0,$assetBase.Length - ".target.gz".Length)
+    } else {
+        $assetBase=[IO.Path]::GetFileNameWithoutExtension($assetBase)
+    }
+    $pageAsset=$assetMetadataByKey[("$packId|$assetBase").ToLowerInvariant()]
+    if ($pageAsset) {
+        if (-not $author) { $author=$pageAsset.author }
+        if ($pageAsset.license) { $license=$pageAsset.license }
+    }
+    if ($assetLicense) { $license=$assetLicense }
+    $previewPath=Get-Preview $file
+    $entries += [pscustomobject]@{
+        id=($relative.ToLowerInvariant() -replace '[^a-z0-9/._-]','-')
+        name=$file.BaseName
+        category=$category
+        relativePath=$relative
+        format=$ext.TrimStart('.')
+        packId=$packId
+        source=$source
+        sourcePage=$sourcePage
+        author=$author
+        license=$license
+        assetSourceUrl=if ($pageAsset) { $pageAsset.sourceUrl } else { "" }
+        thumbnailSourceUrl=if ($pageAsset) { $pageAsset.thumbnailUrl } else { "" }
+        sha256=(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+        bytes=$file.Length
+        thumbnailPath=$previewPath
+        previewStatus=if ($previewPath) { "source-thumbnail" } else { "model-render-pending" }
+        compatibility="unverified"
+    }
+}
+$document=[ordered]@{
+    schemaVersion=1
+    generatedUtc=[DateTime]::UtcNow.ToString("o")
+    assetRoot="assets/makehuman"
+    categories=@("Shape","Skin","Cloth","Hair","鞋子","配饰")
+    totalAssets=$entries.Count
+    entries=$entries
+}
+$document | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $OutputPath -Encoding UTF8
+Write-Host ("Indexed {0} assets into {1}" -f $entries.Count,$OutputPath)
+Write-Host "Every entry records its source, license, SHA-256, file path, thumbnail status and unverified compatibility state."
+) {
+                    $category=Get-Category $Matches[1] $ext
+                } else {
+                    $category=$packRecord.category
+                }
                 if ($license -match '^CC-BY') { $attributionStatus="author-review-required" }
             }
         }
