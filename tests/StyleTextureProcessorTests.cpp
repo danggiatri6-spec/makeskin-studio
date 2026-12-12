@@ -45,6 +45,11 @@ static QByteArray makeManifest()
     QJsonObject maps;
     maps.insert(QStringLiteral("base_color"), QStringLiteral("base.png"));
     maps.insert(QStringLiteral("normal"), QStringLiteral("normal.png"));
+    maps.insert(QStringLiteral("roughness"), QStringLiteral("roughness.png"));
+    maps.insert(QStringLiteral("metallic"), QStringLiteral("metallic.png"));
+    maps.insert(QStringLiteral("ambient_occlusion"), QStringLiteral("ao.png"));
+    maps.insert(QStringLiteral("emissive"), QStringLiteral("emissive.png"));
+    maps.insert(QStringLiteral("opacity"), QStringLiteral("opacity.png"));
     QJsonObject root;
     root.insert(QStringLiteral("asset_id"), QStringLiteral("shirt-01"));
     root.insert(QStringLiteral("uv_layout_id"), QStringLiteral("shirt-uv-v1"));
@@ -65,6 +70,11 @@ int main(int argc, char **argv)
     QImage normal(32, 32, QImage::Format_RGB32);
     normal.fill(QColor(128, 128, 255));
     CHECK(normal.save(QDir(root).filePath(QStringLiteral("normal.png"))));
+    CHECK(normal.save(QDir(root).filePath(QStringLiteral("roughness.png"))));
+    CHECK(normal.save(QDir(root).filePath(QStringLiteral("metallic.png"))));
+    CHECK(normal.save(QDir(root).filePath(QStringLiteral("ao.png"))));
+    CHECK(normal.save(QDir(root).filePath(QStringLiteral("emissive.png"))));
+    CHECK(normal.save(QDir(root).filePath(QStringLiteral("opacity.png"))));
 
     makeskin::StyleTextureInput input;
     QString error;
@@ -91,6 +101,11 @@ int main(int argc, char **argv)
     CHECK(output.size() == base.size());
     CHECK(qAbs(output.pixelColor(0, 0).alpha() - base.pixelColor(0, 0).alpha()) <= 1);
     CHECK(QFileInfo::exists(QDir(result.outputDirectory).filePath(QStringLiteral("normal.png"))));
+    CHECK(QFileInfo::exists(QDir(result.outputDirectory).filePath(QStringLiteral("roughness.png"))));
+    CHECK(QFileInfo::exists(QDir(result.outputDirectory).filePath(QStringLiteral("metallic.png"))));
+    CHECK(QFileInfo::exists(QDir(result.outputDirectory).filePath(QStringLiteral("ambient_occlusion.png"))));
+    CHECK(QFileInfo::exists(QDir(result.outputDirectory).filePath(QStringLiteral("emissive.png"))));
+    CHECK(QFileInfo::exists(QDir(result.outputDirectory).filePath(QStringLiteral("opacity.png"))));
 
     QFile sourceFile(QDir(root).filePath(QStringLiteral("base.png")));
     CHECK(sourceFile.open(QIODevice::ReadOnly));
