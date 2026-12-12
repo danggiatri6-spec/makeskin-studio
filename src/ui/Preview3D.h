@@ -13,6 +13,7 @@
 #include <QStringList>
 #include <QVector3D>
 #include <QHash>
+#include <QPair>
 #include <memory>
 
 class QMouseEvent;
@@ -27,7 +28,7 @@ public:
 
     bool loadObjMesh(const QString &path, QString *error = nullptr);
     bool loadMorphTarget(const QString &path, QString *error = nullptr);
-    bool loadMorphTargetPair(const QString &channelId, const QString &lowPath, const QString &highPath, const QString &label, QString *error = nullptr);\n    bool loadMorphTargetOneSided(const QString &channelId, const QString &path, const QString &label, QString *error = nullptr);
+    bool loadMorphTargetPair(const QString &channelId, const QString &lowPath, const QString &highPath, const QString &label, QString *error = nullptr);\n    bool loadMorphTargetOneSided(const QString &channelId, const QString &path, const QString &label, QString *error = nullptr);\n    bool setMacroTargetStack(const QVector<QPair<QString, float>> &targets, QString *error = nullptr);
     bool loadMuscleTargetPair(const QString &lowPath, const QString &highPath, const QString &label, QString *error = nullptr);
     void setMorphWeight(float weight);
     void setMorphChannelWeight(const QString &channelId, float weight);
@@ -69,7 +70,7 @@ private:
     QVector<Vertex> m_vertices;
     QVector<Vertex> m_baseVertices;
     QVector<QVector3D> m_sourcePositions;
-    QHash<int, QVector3D> m_morphDeltas;
+    QHash<int, QVector3D> m_morphDeltas;\n    QHash<int, QVector3D> m_macroMorphDeltas;
     QHash<QString, makeskin::MorphTargetChannel> m_morphChannels;
     QString m_morphTargetName;
     float m_morphWeight = 0.0f;
