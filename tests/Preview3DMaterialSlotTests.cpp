@@ -1,4 +1,5 @@
 #include "ui/Preview3D.h"
+#include <memory>
 
 #include <QApplication>
 #include <QFile>
@@ -134,13 +135,17 @@ int main(int argc, char **argv)
     if (proxyFile.write(proxyData) != proxyData.size()) return 1;
     proxyFile.close();
 
-    QVector<QVector3D> fitted;
-    if (!preview.fitProxyComponent(proxyPath, referencePath, &fitted, &error)) {
-        std::cerr << "Proxy fit failed: " << error.toStdString() << "\n";
+    std::unique_ptr<makeskin::GarmentComponent> garment;
+    if (!preview.createFittedGarmentComponent(proxyPath, referencePath, &garment, &error)) {
+        std::cerr << "Proxy garment assembly failed: " << error.toStdString() << "\\n";
         return 1;
     }
-    if (fitted.size() != 4 || qAbs(fitted[1].x() - 1.5f) > 0.0001f) {
-        std::cerr << "Proxy did not use the exact combined macro + ordinary morph snapshot.\n";
+    if (!garment || !garment->isValid() || garment->sourcePositions().size() != 4) {
+        std::cerr << "Proxy assembly did not create a separate valid garment component.\\n";
+        return 1;
+    }
+    if (qAbs(garment->sourcePositions()[1].x() - 1.5f) > 0.0001f) {
+        std::cerr << "Garment did not use the combined macro + ordinary morph snapshot.\\n";
         return 1;
     }
     const QVector<QVector3D> avatarAfterFit = preview.currentDeformedSourcePositions();
