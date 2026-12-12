@@ -4,6 +4,7 @@
 
 #include <QDir>
 #include <QDirIterator>
+#include <QComboBox>
 #include <QFile>
 #include <QFileInfo>
 #include <QGroupBox>
@@ -58,6 +59,25 @@ ShapeEditorDock::ShapeEditorDock(Preview3D *preview, const QString &assetRoot,
     m_status = new QLabel(tr("Import MPFB2 Shape assets, then load a compatible hm08 base mesh."), content);
     m_status->setWordWrap(true);
     m_layout->addWidget(m_status);
+
+    auto *styleGroup = new QGroupBox(tr("Avatar Visual Style"), content);
+    auto *styleLayout = new QVBoxLayout(styleGroup);
+    auto *styleRow = new QHBoxLayout();
+    styleRow->addWidget(new QLabel(tr("Style profile"), styleGroup));
+    m_styleSelector = new QComboBox(styleGroup);
+    styleRow->addWidget(m_styleSelector, 1);
+    styleLayout->addLayout(styleRow);
+    m_styleStatus = new QLabel(styleGroup);
+    m_styleStatus->setWordWrap(true);
+    styleLayout->addWidget(m_styleStatus);
+    m_layout->addWidget(styleGroup);
+    loadStyleProfiles(assetRoot);
+    connect(m_styleSelector, qOverload<int>(&QComboBox::currentIndexChanged),
+            this, [this](int index) {
+        m_activeStyleId = m_styleSelector->itemData(index).toString();
+        updateStyleStatus();
+    });
+
     scroll->setWidget(content);
     setWidget(scroll);
     if (!buildFromMetadata())
@@ -281,6 +301,57 @@ bool ShapeEditorDock::buildFromMetadata()
     return total > 0;
 }
 
+void ShapeEditorDock::loadStyleProfiles(const QString &assetRoot)
+{
+    const QString profileRoot = QDir(assetRoot).filePath("../avatar-styles");
+    const QStringList profileFiles{
+        QDir(profileRoot).filePath("semi-realistic.json"),
+        QDir(profileRoot).filePath("anime.json")
+    };
+    for (const QString &path : profileFiles) {
+        makeskin::AvatarStyleProfile profile;
+        QString error;
+        if (!makeskin::AvatarStyleProfile::loadFromFile(path, &profile, &error)) {
+            m_styleStatus->setText(tr("Cannot load style profile %1: %2").arg(path, error));
+            continue;
+        }
+        m_styleProfiles.insert(profile.id, profile);
+        m_styleSelector->addItem(profile.displayName, profile.id);
+    }
+    if (m_styleSelector->count() > 0) {
+        m_activeStyleId = m_styleSelector->currentData().toString();
+        updateStyleStatus();
+    } else {
+        m_styleSelector->setEnabled(false);
+        m_styleStatus->setText(tr("No avatar style profiles were found in assets/avatar-styles."));
+    }
+}
+
+void ShapeEditorDock::updateStyleStatus()
+{
+    if (!m_styleStatus) return;
+    const auto it = m_styleProfiles.constFind(m_activeStyleId);
+    if (it == m_styleProfiles.cend()) return;
+
+    const makeskin::AvatarStyleProfile &profile = it.value();
+    if (profile.family == QStringLiteral("anime")) {
+        m_styleStatus->setText(
+            tr("Anime profile selected. It requires the MakeSkin Anime Human base mesh; "
+               "the current MPFB2 hm08 mesh cannot use anime morphs. The anime geometry "
+               "and eye assets are not yet implemented."));
+        return;
+    }
+    if (m_meshLoaded && profile.isCompatible(QStringLiteral("mpfb2-hm08-v1"))) {
+        m_styleStatus->setText(
+            tr("Semi-realistic profile: MPFB2 hm08 anatomical and phenotype controls are available. "
+               "Dedicated semi-realistic facial stylization targets and material rendering are still pending."));
+    } else {
+        m_styleStatus->setText(
+            tr("Semi-realistic profile supports the validated MPFB2 hm08 base mesh. "
+               "Load the matching hm08 mesh to enable anatomical controls."));
+    }
+}
+
 void ShapeEditorDock::applyMacroPhenotype()
 {
     if (!m_preview || !m_meshLoaded || m_macroConfig.isEmpty()) return;
@@ -333,6 +404,7 @@ void ShapeEditorDock::setMeshLoaded(bool loaded)
         control.loaded = false;
         if (control.slider) control.slider->setEnabled(m_meshLoaded);
     }
+    updateStyleStatus();
     if (!m_meshLoaded) {
         m_status->setText(topologyError.isEmpty()
             ? tr("MPFB2 bundled targets require the exact MakeHuman hm08 base mesh.")
