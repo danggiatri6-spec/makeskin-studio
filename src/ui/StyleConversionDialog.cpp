@@ -70,6 +70,25 @@ StyleConversionDialog::StyleConversionDialog(QWidget *parent)
     form->addRow(tr("Source Base Color"), sourceRow);
     connect(sourceButton, &QPushButton::clicked, this, &StyleConversionDialog::chooseSource);
 
+    auto *maskRow = new QWidget(this);
+    auto *maskLayout = new QHBoxLayout(maskRow);
+    maskLayout->setContentsMargins(0, 0, 0, 0);
+    m_regionMask = new QLineEdit(maskRow);
+    m_regionMask->setPlaceholderText(tr("Optional grayscale PNG — white converts, black preserves"));
+    auto *maskButton = new QPushButton(tr("Browse..."), maskRow);
+    auto *clearMaskButton = new QPushButton(tr("Clear"), maskRow);
+    maskLayout->addWidget(m_regionMask, 1);
+    maskLayout->addWidget(maskButton);
+    maskLayout->addWidget(clearMaskButton);
+    form->addRow(tr("Region mask"), maskRow);
+    connect(maskButton, &QPushButton::clicked, this, [this] {
+        const QString path = QFileDialog::getOpenFileName(
+            this, tr("Choose Grayscale Region Mask"), QString(),
+            tr("PNG Images (*.png);;Image Files (*.png *.tif *.tiff *.bmp)"));
+        if (!path.isEmpty()) m_regionMask->setText(QFileInfo(path).canonicalFilePath());
+    });
+    connect(clearMaskButton, &QPushButton::clicked, this, [this] { m_regionMask->clear(); });
+
     auto *batchRow = new QWidget(this);
     auto *batchLayout = new QHBoxLayout(batchRow);
     batchLayout->setContentsMargins(0, 0, 0, 0);
@@ -291,6 +310,13 @@ void StyleConversionDialog::startBatchConversion()
         request.profile.preserveOriginalDesign = m_preserve->isChecked();
         request.category = parsedManifest.category;
         request.outputRoot = outputRoot;
+    request.regionMaskPath = m_regionMask->text().trimmed().isEmpty()
+        ? QString() : QFileInfo(m_regionMask->text().trimmed()).canonicalFilePath();
+    if (!m_regionMask->text().trimmed().isEmpty() && request.regionMaskPath.isEmpty()) {
+        QMessageBox::warning(this, tr("Invalid Region Mask"),
+                             tr("The selected region mask file cannot be read."));
+        return;
+    }
         batch.materials.append(request);
     }
 
