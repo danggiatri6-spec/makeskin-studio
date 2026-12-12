@@ -38,6 +38,7 @@ public:
     QStringList materialSlotNames() const { return m_materialSlotNames; }
     QStringList importedMaterialTextureNames() const { return m_importedMaterialImages.keys(); }
     bool hasMesh() const { return !m_vertices.isEmpty(); }
+    QString meshBaseMeshName() const { return m_meshBaseMesh; }
 
 public slots:
     void setPreviewImage(const QImage &image);
