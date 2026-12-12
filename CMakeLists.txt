@@ -223,6 +223,7 @@ if(BUILD_TESTING)
     target_link_libraries(StyleTextureInputTests PRIVATE Qt6::Core Qt6::Gui)
     add_test(NAME StyleTextureInputTests COMMAND StyleTextureInputTests)
 
+    # The processor suite also exercises the Qt region-mask painting canvas.
     add_executable(StyleTextureProcessorTests
         tests/StyleTextureProcessorTests.cpp
         src/ui/RegionMaskEditorDialog.cpp
