@@ -47,6 +47,7 @@ private:
     QLineEdit *m_server = nullptr;
     QLineEdit *m_workflow = nullptr;
     QLineEdit *m_model = nullptr;
+    QLineEdit *m_maskNode = nullptr;
     QLineEdit *m_output = nullptr;
     QPushButton *m_run = nullptr;
     QPushButton *m_cancelBatch = nullptr;
