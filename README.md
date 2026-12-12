@@ -41,7 +41,7 @@ The current starter bundle and locally staged assets include:
 - Official CC0 male/female minimum- and maximum-muscle morph targets (young, average-weight, hm08), with their CC0 license text.
 - Official CC0 chest/pectoral and back/latissimus decrease/increase target pairs for hm08.
 
-The previous three-pack setup was approximately 438 MB. The expanded downloader now discovers the complete official Asset Packs index at runtime and the MakeHuman 2 community CC-BY pack index. It prefers maintained community PBR revisions; legacy community archives are opt-in with -IncludeLegacyCommunity. It does not silently classify unknown licenses as CC0.
+The previous three-pack setup was approximately 438 MB. The expanded downloader now discovers the complete official Asset Packs index at runtime and the MakeHuman 2 community CC0 and CC-BY pack indexes. It prefers maintained community PBR revisions; legacy community archives are opt-in with -IncludeLegacyCommunity. It does not silently classify unknown licenses as CC0.
 
 Run in PowerShell from the repository root:
 
@@ -57,7 +57,7 @@ Useful options:
 
 The script preserves each archive's internal directory structure under assets/makehuman/packs/<pack-id>, records archive SHA-256 hashes, download failures, source URLs and per-pack licenses, and generates asset-catalog.json across all extracted files. Asset compatibility remains not-yet-validated until each format and reference chain is tested by MakeSkin Studio. The CMake install step copies the staged folder into the application distribution.
 
-The legacy MakeHuman user asset repository is currently not browseable. The community states that its asset files remain online and that a master metadata JSON can identify them; automated ingestion is deferred until the canonical metadata URL and redistribution terms can be verified. Third-party assets are only bundled when their source documents a redistribution license. The MakeHuman 2 CC-BY repository currently publishes a machine-readable pack index and a CC-BY 4.0 license requiring attribution, a license link and notice of modifications.
+The legacy MakeHuman user asset repository is currently not browseable. The community states that its asset files remain online and that a master metadata JSON can identify them; automated ingestion is deferred until the canonical metadata URL and redistribution terms can be verified. Third-party assets are only bundled when their source documents a redistribution license. The MakeHuman 2 CC0 repository publishes a machine-readable pack index and CC0 license; its CC-BY repository publishes a separate pack index and CC-BY 4.0 license requiring attribution, a license link and notice of modifications.
 
 The MakeHuman application source code is AGPL-3.0; this asset pipeline does not include or embed that application code. See [Asset Ecosystem Integration](docs/research/ASSET_ECOSYSTEM_INTEGRATION.md) for source and licensing details.
 
