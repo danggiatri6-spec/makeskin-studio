@@ -75,7 +75,8 @@ int categoryIndex(const QString &path, const QString &suffix,
         return 3;
     if (p.contains("/skin") || p.contains("eye_material") || p.contains("/eyes") ||
         p.contains("/teeth") || p.contains("/tongue") ||
-        (p.contains("/mpfb2/textures/") || p.contains("/mpfb2/node_trees/") && p.contains("skin")) ||
+        (p.contains("mpfb2/textures/") || p.contains("mpfb2/uv_layers/") ||
+         (p.contains("mpfb2/node_trees/") && p.contains("skin"))) ||
         name.contains("skin") ||
         name.contains("eye_material") || name.contains("teeth") || name.contains("tongue") ||
         (suffix == "mhmat" && p.contains("body")))
