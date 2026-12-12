@@ -31,6 +31,8 @@ private:
     QLineEdit *m_regionMask = nullptr;
     QLineEdit *m_batchManifest = nullptr;
     QLabel *m_batchInfo = nullptr;
+    QLabel *m_sourcePreview = nullptr;
+    QLabel *m_resultPreview = nullptr;
     QLineEdit *m_assetId = nullptr;
     QLineEdit *m_uvLayoutId = nullptr;
     QLineEdit *m_materialSlot = nullptr;
