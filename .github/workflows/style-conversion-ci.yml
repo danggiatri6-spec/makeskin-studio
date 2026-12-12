@@ -7,9 +7,11 @@ on:
       - "src/material/StyleConversionProfile.*"
       - "src/material/StyleTextureInput.*"
       - "src/material/StyleTextureProcessor.*"
+      - "src/material/StylePromptPolicy.*"
       - "tests/StyleConversionProfileTests.cpp"
       - "tests/StyleTextureInputTests.cpp"
       - "tests/StyleTextureProcessorTests.cpp"
+      - "tests/StylePromptPolicyTests.cpp"
       - ".github/workflows/style-conversion-ci.yml"
   push:
     branches:
@@ -53,7 +55,7 @@ jobs:
         run: cmake -S . -B build-style -A x64 -DBUILD_TESTING=ON -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows
 
       - name: Build style conversion tests
-        run: cmake --build build-style --config Release --parallel --target StyleConversionProfileTests StyleTextureInputTests StyleTextureProcessorTests
+        run: cmake --build build-style --config Release --parallel --target StyleConversionProfileTests StyleTextureInputTests StyleTextureProcessorTests StylePromptPolicyTests
 
       - name: Run style conversion tests
-        run: ctest --test-dir build-style -C Release --output-on-failure -R "^(StyleConversionProfileTests|StyleTextureInputTests|StyleTextureProcessorTests)$"
+        run: ctest --test-dir build-style -C Release --output-on-failure -R "^(StyleConversionProfileTests|StyleTextureInputTests|StyleTextureProcessorTests|StylePromptPolicyTests)$"
