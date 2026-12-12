@@ -64,8 +64,7 @@ ShapeEditorDock::ShapeEditorDock(Preview3D *preview, const QString &assetRoot,
 QString ShapeEditorDock::findTarget(const QString &name) const
 {
     const QString normalized = name.trimmed().replace('\\', '/');
-    if (m_targetFiles.contains(normalized)) return m_targetFiles.value(normalized);
-    return m_targetFiles.value(normalized.section('/', -1));
+    return m_targetFiles.value(normalized);
 }
 
 bool ShapeEditorDock::buildFromMetadata()
@@ -86,7 +85,7 @@ bool ShapeEditorDock::buildFromMetadata()
             const auto macros = m_macroConfig.value("macrotargets").toObject();
             auto *macroGroup = new QGroupBox(tr("MPFB2 Phenotype"), this);
             auto *macroLayout = new QVBoxLayout(macroGroup);
-            const auto addMacroControl = [this, macroGroup, macroLayout, &macros](
+            const auto addMacroControl = [this, macroGroup, macroLayout](
                                              const QString &key, const QString &label, int initial) {
                 auto *row = new QWidget(macroGroup);
                 auto *rowLayout = new QHBoxLayout(row);
@@ -234,7 +233,7 @@ bool ShapeEditorDock::buildFromMetadata()
         else delete group;
     }
     m_layout->addStretch(1);
-    m_status->setText(tr("%1 paired controls discovered from MPFB2 target.json. Load a matching base mesh to activate them.")
+    m_status->setText(tr("%1 Shape controls discovered from MPFB2 target.json. Load a matching base mesh to activate them.")
                           .arg(total));
     return total > 0;
 }
