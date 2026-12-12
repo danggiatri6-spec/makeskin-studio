@@ -3,6 +3,7 @@
 #include <QDockWidget>
 #include <QString>
 #include <QList>
+#include <QHash>
 
 class QSlider;
 
@@ -25,6 +26,7 @@ private:
 
     Preview3D *m_preview = nullptr;
     QString m_targetRoot;
+    QHash<QString, QString> m_targetFiles;
     QLabel *m_status = nullptr;
     QVBoxLayout *m_layout = nullptr;
     struct Control {
