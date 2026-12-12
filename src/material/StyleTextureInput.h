@@ -31,6 +31,8 @@ struct StyleTextureInput {
     QString materialSlot;
     QSize dimensions;
     QVector<StyleTextureMapInput> maps;
+    QString regionMaskPath;
+    QString regionMaskSha256;
 
     bool isValid(QString *error = nullptr) const;
     const StyleTextureMapInput *find(StyleTextureChannel channel) const noexcept;
