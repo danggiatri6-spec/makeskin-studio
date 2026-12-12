@@ -930,7 +930,7 @@ bool Preview3D::addFittedGarmentProxy(const QString &proxyPath,
 bool Preview3D::buildSkeletonSkinningMatrices(
     makeskin::SkeletonDocument *skeleton,
     const QHash<QString,QMatrix4x4> &localPose,
-    QHash<QString,QMatrix4x4> *boneMatrices, QString *error) const
+    QHash<QString,QMatrix4x4> *boneMatrices, QString *error, float rigScaleFactor) const
 {
     if (!skeleton || !boneMatrices) {
         if (error) *error=QStringLiteral("Skeleton or skinning matrix output is null.");
@@ -945,7 +945,7 @@ bool Preview3D::buildSkeletonSkinningMatrices(
         if (error) *error=QStringLiteral("Shaped source vertex count changed unexpectedly.");
         return false;
     }
-    if (!skeleton->resolveAgainstMesh(shapedPositions,m_jointVertexGroups,1.0f,error))
+    if (!skeleton->resolveAgainstMesh(shapedPositions,m_jointVertexGroups,rigScaleFactor,error))
         return false;
     return skeleton->buildSkinningMatrices(localPose,boneMatrices,error);
 }
