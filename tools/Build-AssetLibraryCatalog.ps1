@@ -90,6 +90,7 @@ foreach ($file in $files) {
     $sourcePage=""
     $category=Get-Category $relative $ext
     $author=""
+    $attributionStatus="not-required"
     if ($relative -match '^community-packs/([^/]+)/') {
         if ($packManifest) {
             $packRecord=$packManifest.packs | Where-Object id -eq $packId | Select-Object -First 1
@@ -100,6 +101,7 @@ foreach ($file in $files) {
                 # The official pack manifest is authoritative. Filename-only
                 # heuristics misclassify target packs such as animal01 as Accessories.
                 $category=$packRecord.category
+                if ($license -match '^CC-BY') { $attributionStatus="author-review-required" }
             }
         }
     } elseif ($relative -match '^mh2-community-packs/([^/]+)/') {
@@ -110,6 +112,7 @@ foreach ($file in $files) {
                 $source="MakeHuman 2 curated PBR community repository"
                 $sourcePage=("https://github.com/" + $mh2Pack.repository)
                 $author=$mh2Pack.author
+                $attributionStatus=$mh2Pack.attributionStatus
                 if ($mh2Pack.category -eq "Mixed" -and $relative -match '^mh2-community-packs/[^/]+/(.+)
             }
         }
@@ -129,7 +132,10 @@ foreach ($file in $files) {
     if ($ext -in @(".mhclo",".proxy",".mhmat",".target")) {
         $assetAuthor=Get-Field $metadataPath "author"
         if (-not $assetAuthor) { $assetAuthor=Get-Field $metadataPath "authors" }
-        if ($assetAuthor) { $author=$assetAuthor }
+        if ($assetAuthor) {
+            $author=$assetAuthor
+            $attributionStatus="asset-author-embedded"
+        }
         $assetLicense=Get-Field $metadataPath "license"
     }
     $assetBase=$file.Name
@@ -142,8 +148,10 @@ foreach ($file in $files) {
     if ($pageAsset) {
         if (-not $author) { $author=$pageAsset.author }
         if ($pageAsset.license) { $license=$pageAsset.license }
+        if ($pageAsset.author) { $attributionStatus="asset-author-from-source-page" }
     }
     if ($assetLicense) { $license=$assetLicense }
+    if ($license -match '^CC-BY' -and -not $author) { $attributionStatus="author-review-required" }
     $previewPath=Get-Preview $file
     $entries += [pscustomobject]@{
         id=($relative.ToLowerInvariant() -replace '[^a-z0-9/._-]','-')
@@ -156,6 +164,7 @@ foreach ($file in $files) {
         sourcePage=$sourcePage
         author=$author
         license=$license
+        attributionStatus=$attributionStatus
         assetSourceUrl=if ($pageAsset) { $pageAsset.sourceUrl } else { "" }
         thumbnailSourceUrl=if ($pageAsset) { $pageAsset.thumbnailUrl } else { "" }
         sha256=(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
