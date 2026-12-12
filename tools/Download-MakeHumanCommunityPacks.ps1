@@ -28,7 +28,7 @@ foreach ($pack in $catalog.packs) {
     $zip = [IO.Compression.ZipFile]::OpenRead($archive)
     try {
         foreach ($entry in $zip.Entries) {
-            $normalized = $entry.FullName.Replace([char]92,"/")
+            $normalized = $entry.FullName.Replace([string][char]92, "/")
             if ($normalized.StartsWith("/") -or $normalized -match '(^|/)\.\.(/|$)' -or $normalized -match '^[A-Za-z]:') {
                 throw "Unsafe archive path in $($pack.id): $($entry.FullName)"
             }
