@@ -163,6 +163,16 @@ jobs:
           # Move the CMake post-build copy instead of making another multi-GB copy.
           Move-Item -LiteralPath $builtAssetSource -Destination "$stage/assets/makehuman"
 
+          ./tools/Test-AssetLibraryCatalog.ps1 -AssetRoot "$stage/assets/makehuman"
+
+          $styleSource = "build/Release/assets/avatar-styles"
+          foreach ($profile in @("semi-realistic.json", "anime.json")) {
+            if (!(Test-Path -LiteralPath (Join-Path $styleSource $profile))) {
+              throw "Avatar style profile is missing from build output: $profile"
+            }
+          }
+          Copy-Item -LiteralPath $styleSource -Destination "$stage/assets/avatar-styles" -Recurse
+
           $windeployqt = Get-Command windeployqt -ErrorAction SilentlyContinue
           if (!$windeployqt) {
             throw "windeployqt was not found on PATH after installing Qt."
@@ -178,6 +188,8 @@ jobs:
             "Run MakeSkinStudio.exe. Qt runtime libraries and platform plugins are bundled.",
             "The complete MakeHuman Community, MPFB2 and selected MakeHuman 2 PBR asset libraries are under assets/makehuman.",
             "The asset catalog preserves original paths, source/license metadata, SHA-256 and preview/compatibility status.",
+            "Avatar style presets are bundled under assets/avatar-styles.",
+            "Asset catalog integrity is checked against the staged offline files; validation details are in assets/makehuman/asset-library-validation.json.",
             "Assets without real source thumbnails are marked model-render-pending; topology compatibility is unverified unless explicitly checked.",
             "",
             ("Bundled asset files: {0}" -f $assetFiles.Count),
