@@ -192,7 +192,8 @@ bool ComfyUIImageToImageProvider::isAvailable(QString *reason) const
         if (reason) *reason = QStringLiteral("A ComfyUI API workflow template file is required.");
         return false;
     }
-    if (m_config.loadImageNodeId.isEmpty() || m_config.positivePromptNodeId.isEmpty() ||
+    if (m_config.checkpointLoaderNodeId.isEmpty() || m_config.checkpointInputName.isEmpty() ||
+        m_config.loadImageNodeId.isEmpty() || m_config.positivePromptNodeId.isEmpty() ||
         m_config.negativePromptNodeId.isEmpty() || m_config.samplerNodeId.isEmpty() ||
         m_config.saveImageNodeId.isEmpty()) {
         if (reason) *reason = QStringLiteral("ComfyUI workflow node bindings are incomplete.");
@@ -217,7 +218,8 @@ bool ComfyUIImageToImageProvider::generate(const ImageToImageProviderRequest &re
         result->error = error;
         return false;
     }
-    if (request.referenceImage.isNull() || request.strength < 0 || request.strength > 100) {
+    if (request.referenceImage.isNull() || request.strength < 0 || request.strength > 100 ||
+        request.modelId.trimmed().isEmpty()) {
         result->error = QStringLiteral("ComfyUI request has an invalid reference image or strength.");
         return false;
     }
@@ -256,7 +258,9 @@ bool ComfyUIImageToImageProvider::generate(const ImageToImageProviderRequest &re
         result->error = error;
         return false;
     }
-    if (!setNodeInput(&workflow, m_config.loadImageNodeId, QStringLiteral("image"),
+    if (!setNodeInput(&workflow, m_config.checkpointLoaderNodeId, m_config.checkpointInputName,
+                      request.modelId, &error) ||
+        !setNodeInput(&workflow, m_config.loadImageNodeId, QStringLiteral("image"),
                       sourceName, &error) ||
         !setNodeInput(&workflow, m_config.positivePromptNodeId, QStringLiteral("text"),
                       request.positivePrompt, &error) ||
