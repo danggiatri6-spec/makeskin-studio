@@ -60,6 +60,9 @@ qt_add_executable(MakeSkinStudio
     src/material/IStyleTextureBackend.h
     src/material/StylePromptPolicy.cpp
     src/material/StylePromptPolicy.h
+    src/material/IImageToImageProvider.h
+    src/material/AIStyleTextureBackend.cpp
+    src/material/AIStyleTextureBackend.h
 )
 
 target_link_libraries(MakeSkinStudio PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets ZLIB::ZLIB)
@@ -163,6 +166,21 @@ if(BUILD_TESTING)
     target_link_libraries(StylePromptPolicyTests PRIVATE Qt6::Core)
     add_test(NAME StylePromptPolicyTests COMMAND StylePromptPolicyTests)
 
+    add_executable(AIStyleTextureBackendTests
+        tests/AIStyleTextureBackendTests.cpp
+        src/material/AIStyleTextureBackend.cpp
+        src/material/AIStyleTextureBackend.h
+        src/material/IImageToImageProvider.h
+        src/material/StylePromptPolicy.cpp
+        src/material/StylePromptPolicy.h
+        src/material/StyleConversionProfile.cpp
+        src/material/StyleConversionProfile.h
+        src/material/IStyleTextureBackend.h
+    )
+    target_include_directories(AIStyleTextureBackendTests PRIVATE src)
+    target_link_libraries(AIStyleTextureBackendTests PRIVATE Qt6::Core Qt6::Gui)
+    add_test(NAME AIStyleTextureBackendTests COMMAND AIStyleTextureBackendTests)
+
     add_executable(StyleTextureInputTests
         tests/StyleTextureInputTests.cpp
         src/material/StyleTextureInput.cpp
@@ -183,6 +201,11 @@ if(BUILD_TESTING)
         src/material/DeterministicColorGradeBackend.cpp
         src/material/DeterministicColorGradeBackend.h
         src/material/IStyleTextureBackend.h
+        src/material/IImageToImageProvider.h
+        src/material/AIStyleTextureBackend.cpp
+        src/material/AIStyleTextureBackend.h
+        src/material/StylePromptPolicy.cpp
+        src/material/StylePromptPolicy.h
     )
     target_include_directories(StyleTextureProcessorTests PRIVATE src)
     target_link_libraries(StyleTextureProcessorTests PRIVATE Qt6::Core Qt6::Gui)
