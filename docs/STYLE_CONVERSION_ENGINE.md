@@ -137,7 +137,7 @@ operators must select a model installed in their own ComfyUI instance.
  Configure node IDs for LoadImage, positive and
 negative CLIPTextEncode, KSampler, SaveImage, and optionally a mask LoadImage.
 The provider validates these bindings at runtime and reports missing nodes or
-inputs instead of silently submitting a broken workflow.
+inputs instead of silently submitting a broken workflow. The desktop dialog exposes an optional mask LoadImage node ID; it must be set whenever a single-slot or per-slot batch mask is supplied. That node must be connected in the operator's workflow to an inpainting or latent-mask input. A mask file being uploaded is not sufficient by itself to constrain generation.
 
 The HTTP implementation is synchronous and must be called from a worker thread;
 its timeout is configurable. It targets a locally operated ComfyUI service by
