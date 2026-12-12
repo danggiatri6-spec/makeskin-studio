@@ -120,6 +120,15 @@ if(BUILD_TESTING)
     target_link_libraries(MacroTargetStackTests PRIVATE Qt6::Core)
     add_test(NAME MacroTargetStackTests COMMAND MacroTargetStackTests)
 
+    add_executable(AvatarStyleProfileTests
+        tests/AvatarStyleProfileTests.cpp
+        src/material/AvatarStyleProfile.cpp
+        src/material/AvatarStyleProfile.h
+    )
+    target_include_directories(AvatarStyleProfileTests PRIVATE src)
+    target_link_libraries(AvatarStyleProfileTests PRIVATE Qt6::Core)
+    add_test(NAME AvatarStyleProfileTests COMMAND AvatarStyleProfileTests)
+
     add_executable(UVGuideLayerTests
         tests/UVGuideLayerTests.cpp
         src/ui/UVEditor.cpp
