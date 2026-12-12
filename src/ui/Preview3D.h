@@ -27,6 +27,11 @@ public:
     ~Preview3D() override;
 
     bool loadObjMesh(const QString &path, QString *error = nullptr);
+    // Exact source-position snapshot used by the avatar renderer (macro + ordinary + channel morphs).
+    QVector<QVector3D> currentDeformedSourcePositions() const;
+    // CPU-only fitting; requires a canonical reference OBJ to verify base vertex order/positions.
+    bool fitProxyComponent(const QString &proxyPath, const QString &referenceBaseMeshPath,
+                           QVector<QVector3D> *fittedPositions, QString *error = nullptr) const;
     bool loadMorphTarget(const QString &path, QString *error = nullptr);
     bool loadMorphTargetPair(const QString &channelId, const QString &lowPath, const QString &highPath, const QString &label, QString *error = nullptr);
     bool loadMorphTargetOneSided(const QString &channelId, const QString &path, const QString &label, QString *error = nullptr);
