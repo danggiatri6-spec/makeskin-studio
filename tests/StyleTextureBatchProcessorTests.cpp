@@ -8,6 +8,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTemporaryDir>
+#include <QStringList>
 
 #define CHECK(condition) do { \
     if (!(condition)) { \
@@ -58,7 +59,17 @@ int main(int argc, char **argv)
     batch.materials.append(makeSlot(temp.path(), QStringLiteral("inner_lining"), QStringLiteral("lining.png")));
 
     makeskin::StyleTextureBatchResult result;
-    CHECK(makeskin::StyleTextureBatchProcessor::process(batch, &result));
+    QStringList progressEvents;
+    const auto progress = [&progressEvents](const QString &slot, const QString &state, int, int) {
+        progressEvents.append(slot + QLatin1Char(':') + state);
+    };
+    CHECK(makeskin::StyleTextureBatchProcessor::process(batch, &result, nullptr, progress));
+    CHECK(progressEvents == QStringList({
+        QStringLiteral("outer_fabric:processing"),
+        QStringLiteral("outer_fabric:completed"),
+        QStringLiteral("inner_lining:processing"),
+        QStringLiteral("inner_lining:completed")
+    }));
     CHECK(result.success);
     CHECK(result.completedCount == 2);
     CHECK(result.items.size() == 2);
@@ -66,7 +77,17 @@ int main(int argc, char **argv)
     CHECK(QFileInfo::exists(QDir(result.items.at(1).result.outputDirectory).filePath(QStringLiteral("base_color.png"))));
 
     makeskin::StyleTextureBatchResult resumedResult;
-    CHECK(makeskin::StyleTextureBatchProcessor::process(batch, &resumedResult));
+    QStringList resumedEvents;
+    const auto resumedProgress = [&resumedEvents](const QString &slot, const QString &state, int, int) {
+        resumedEvents.append(slot + QLatin1Char(':') + state);
+    };
+    CHECK(makeskin::StyleTextureBatchProcessor::process(batch, &resumedResult, nullptr, resumedProgress));
+    CHECK(resumedEvents == QStringList({
+        QStringLiteral("outer_fabric:processing"),
+        QStringLiteral("outer_fabric:skipped"),
+        QStringLiteral("inner_lining:processing"),
+        QStringLiteral("inner_lining:skipped")
+    }));
     CHECK(resumedResult.success);
     CHECK(resumedResult.completedCount == 0);
     CHECK(resumedResult.skippedCount == 2);
