@@ -8,6 +8,7 @@
 #include "material/MacroTargetStack.h"
 
 class QSlider;
+class QPushButton;
 
 class QLabel;
 class Preview3D;
@@ -32,6 +33,7 @@ private:
     QHash<QString, QString> m_targetFiles;
     QJsonObject m_macroConfig;
     QHash<QString, QSlider *> m_macroSliders;
+    QList<QPushButton *> m_cameraButtons;
     makeskin::MacroPhenotype m_phenotype;
     bool m_meshLoaded = false;
     QLabel *m_status = nullptr;
