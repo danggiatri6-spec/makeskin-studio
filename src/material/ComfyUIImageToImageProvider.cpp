@@ -175,6 +175,18 @@ bool ComfyUIImageToImageProvider::isAvailable(QString *reason) const
         if (reason) *reason = QStringLiteral("ComfyUI base URL must be a valid HTTP(S) URL.");
         return false;
     }
+    const QString host = url.host().toLower();
+    const bool loopbackHost = host == QStringLiteral("localhost") ||
+                              host == QStringLiteral("127.0.0.1") ||
+                              host == QStringLiteral("::1");
+    if (!loopbackHost && !m_config.allowRemoteServer) {
+        if (reason) *reason = QStringLiteral("Remote ComfyUI access is disabled; explicitly enable it to send textures to another host.");
+        return false;
+    }
+    if (!loopbackHost && url.scheme() != QStringLiteral("https")) {
+        if (reason) *reason = QStringLiteral("Remote ComfyUI servers must use HTTPS.");
+        return false;
+    }
     if (m_config.workflowTemplatePath.trimmed().isEmpty() ||
         !QFile::exists(m_config.workflowTemplatePath)) {
         if (reason) *reason = QStringLiteral("A ComfyUI API workflow template file is required.");
