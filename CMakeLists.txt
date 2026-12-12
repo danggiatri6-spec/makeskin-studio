@@ -12,6 +12,7 @@ find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets OpenGL OpenGLWidgets LinguistTo
 find_package(ZLIB REQUIRED)
 
 # Local AI texture provider integration (ComfyUI) uses Qt Network.
+# Its synchronous HTTP client is exercised by a dedicated configuration test.
 
 qt_add_executable(MakeSkinStudio
     src/main.cpp
