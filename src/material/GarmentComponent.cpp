@@ -67,7 +67,7 @@ bool GarmentComponent::loadObj(const QString &path,QString *error){
    if(!image.isNull())m_textures.insert(QString::fromStdString(mat.name),image);
   }
  }
- if(!m_hasNormals)rebuildNormals();if(error)error->clear();return true;
+ rebuildNormals();if(error)error->clear();return true;
 }
 bool GarmentComponent::applyFittedPositions(const QVector<QVector3D>& p,QString *error){
  if(!isValid()){if(error)*error="Cannot fit invalid garment.";return false;}
