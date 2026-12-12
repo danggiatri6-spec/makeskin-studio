@@ -33,6 +33,7 @@ int main()
               << "material materials/body.mhmat\n"
               << "x_scale 0 1 2.0\n"
               << "verts 0\n"
+              << "vertexboneweights_file shirt.mhw\n"
               << "\n"
               << "0\n"
               << "0 1 2 0.5 0.25 0.25 0.1 0.0 0.0\n"
@@ -51,6 +52,7 @@ int main()
     if (!check(document.baseMesh() == "hm08", "basemesh parsed")) return 1;
     if (!check(document.objFile() == "body", "OBJ reference parsed")) return 1;
     if (!check(document.materialFile() == "materials/body.mhmat", "material parsed inside mapping block")) return 1;
+    if (!check(document.vertexBoneWeightsFile() == "shirt.mhw", "custom bone-weight reference parsed inside mapping block")) return 1;
     if (!check(document.vertexMappings().size() == 4, "exact and weighted mappings parsed")) return 1;
     if (!check(document.deletedBaseVertices().size() == 4, "delete_verts range parsed")) return 1;
     if (!check(document.deletedBaseVertices()[0] == 10 &&
