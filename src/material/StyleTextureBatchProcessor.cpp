@@ -71,13 +71,20 @@ bool matchesExistingVariant(const StyleTextureProcessRequest &request,
     const QJsonObject sourceHashes = manifest.value(QStringLiteral("source_maps_sha256")).toObject();
     const QJsonObject outputHashes = manifest.value(QStringLiteral("output_maps_sha256")).toObject();
     const QJsonObject outputMaps = manifest.value(QStringLiteral("maps")).toObject();
+    if (sourceHashes.size() != request.input.maps.size() ||
+        outputHashes.size() != request.input.maps.size() ||
+        outputMaps.size() != request.input.maps.size()) {
+        if (error) *error = QStringLiteral("An existing variant does not contain the exact set of requested texture maps.");
+        return false;
+    }
     for (const StyleTextureMapInput &map : request.input.maps) {
         const QString channel = QString::fromLatin1(styleTextureChannelName(map.channel));
         if (sourceHashes.value(channel).toString() != map.sha256) {
             if (error) *error = QStringLiteral("An existing variant was created from different source maps: ") + channel;
             return false;
         }
-        const QString relativeOutput = outputMaps.value(channel).toString();
+        const QString relativeOutput = QDir::fromNativeSeparators(
+            outputMaps.value(channel).toString());
         if (relativeOutput.isEmpty() || QDir::isAbsolutePath(relativeOutput) ||
             relativeOutput.startsWith(QStringLiteral("../")) ||
             relativeOutput == QStringLiteral("..")) {
