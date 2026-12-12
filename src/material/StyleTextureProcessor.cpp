@@ -287,7 +287,10 @@ bool StyleTextureProcessor::process(const StyleTextureProcessRequest &request,
     manifest.insert(QStringLiteral("strength"), request.profile.strength);
     manifest.insert(QStringLiteral("category"),
                      QString::fromLatin1(styleAssetCategoryName(request.category)));
-    manifest.insert(QStringLiteral("algorithm"), algorithmId());
+    manifest.insert(QStringLiteral("algorithm"),
+                     transformResult.algorithmId.isEmpty()
+                         ? selectedBackend->backendId()
+                         : transformResult.algorithmId);
     manifest.insert(QStringLiteral("preserve_original_design"),
                      request.profile.preserveOriginalDesign);
     manifest.insert(QStringLiteral("source_maps_sha256"), mapHashes);
