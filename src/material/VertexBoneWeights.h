@@ -19,7 +19,7 @@ public:
                       QString *error = nullptr);
     bool remapFromBase(const Groups &baseWeights,
                        const QVector<ProxyVertexMapping> &mappings,
-                       QString *error = nullptr);
+                       QString *error = nullptr, int baseVertexCount = -1);
 
     const Groups &groups() const { return m_groups; }
     int vertexCount() const { return m_vertexCount; }
