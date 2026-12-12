@@ -55,6 +55,7 @@ class RegionMaskEditorDialog final : public QDialog
 public:
     explicit RegionMaskEditorDialog(const QImage &source,
                                     const QImage &initialMask = QImage(),
+                                    const QString &sourcePath = QString(),
                                     QWidget *parent = nullptr);
     QString savedPath() const;
 
@@ -67,4 +68,5 @@ private:
     QPushButton *m_undo = nullptr;
     QPushButton *m_redo = nullptr;
     QString m_savedPath;
+    QString m_sourcePath;
 };
