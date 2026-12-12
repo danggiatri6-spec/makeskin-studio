@@ -37,6 +37,7 @@ int main(int argc, char **argv)
     for (const auto &item : plan) {
         CHECK(item.strength == 65);
         CHECK(item.preserveDesign);
+        CHECK(item.preserveSourceAssets);
         CHECK(item.preserveUvLayout);
         CHECK(item.preserveTopology);
         CHECK(item.preserveRigAndWeights);
