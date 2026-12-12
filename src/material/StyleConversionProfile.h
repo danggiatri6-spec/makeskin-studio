@@ -27,6 +27,7 @@ struct StyleConversionPlanItem {
     QVector<StyleConversionStage> stages;
     int strength = 65;
     bool preserveDesign = true;
+    bool preserveSourceAssets = true;
     bool preserveUvLayout = true;
     bool preserveTopology = true;
     bool preserveRigAndWeights = true;
