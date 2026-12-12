@@ -228,7 +228,7 @@ other maps are copied byte-for-byte and fingerprinted in the output provenance
 manifest. Batch slots are processed sequentially on a worker thread. Shape
 remains outside this dialog because it needs a separate geometry/morph
 conversion pipeline. The UI has not yet added a multi-asset queue, region-mask
-editor, cancellation/resume controls, or an interactive mask-painting editor / before-after comparison workspace.
+editor, cancellation/resume controls, The dialog provides a side-by-side source/result preview for the selected batch material slot; it does not yet include an interactive mask-painting editor or a full-resolution comparison workspace.
 
 
 ## Asset-level batch manifest format
