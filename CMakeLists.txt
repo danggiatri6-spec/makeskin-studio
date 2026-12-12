@@ -49,6 +49,8 @@ qt_add_executable(MakeSkinStudio
     src/material/MacroTargetStack.h
     src/material/AvatarStyleProfile.cpp
     src/material/AvatarStyleProfile.h
+    src/material/StyleConversionProfile.cpp
+    src/material/StyleConversionProfile.h
 )
 
 target_link_libraries(MakeSkinStudio PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets ZLIB::ZLIB)
@@ -132,6 +134,15 @@ if(BUILD_TESTING)
     add_test(NAME AvatarStyleProfileTests COMMAND AvatarStyleProfileTests)
     set_tests_properties(AvatarStyleProfileTests PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 
+    add_executable(StyleConversionProfileTests
+        tests/StyleConversionProfileTests.cpp
+        src/material/StyleConversionProfile.cpp
+        src/material/StyleConversionProfile.h
+    )
+    target_include_directories(StyleConversionProfileTests PRIVATE src)
+    target_link_libraries(StyleConversionProfileTests PRIVATE Qt6::Core)
+    add_test(NAME StyleConversionProfileTests COMMAND StyleConversionProfileTests)
+
     add_executable(UVGuideLayerTests
         tests/UVGuideLayerTests.cpp
         src/ui/UVEditor.cpp
@@ -192,12 +203,22 @@ add_custom_command(TARGET MakeSkinStudio POST_BUILD
             "$<TARGET_FILE_DIR:MakeSkinStudio>/assets/avatar-styles"
 )
 
+add_custom_command(TARGET MakeSkinStudio POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_SOURCE_DIR}/assets/style-conversion"
+            "$<TARGET_FILE_DIR:MakeSkinStudio>/assets/style-conversion"
+)
+
 install(DIRECTORY "${CMAKE_SOURCE_DIR}/assets/makehuman/"
         DESTINATION bin/assets/makehuman
         OPTIONAL)
 
 install(DIRECTORY "${CMAKE_SOURCE_DIR}/assets/avatar-styles/"
         DESTINATION bin/assets/avatar-styles
+        OPTIONAL)
+
+install(DIRECTORY "${CMAKE_SOURCE_DIR}/assets/style-conversion/"
+        DESTINATION bin/assets/style-conversion
         OPTIONAL)
 
 
