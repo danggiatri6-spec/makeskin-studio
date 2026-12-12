@@ -217,6 +217,13 @@ bool ShapeEditorDock::buildFromMetadata()
                         48, 48, Qt::KeepAspectRatio, Qt::SmoothTransformation));
                     illustration->setToolTip(control.label);
                     rowLayout->addWidget(illustration);
+                } else {
+                    auto *placeholder = new QLabel(categoryName.left(2).toUpper(), row);
+                    placeholder->setFixedSize(52, 52);
+                    placeholder->setAlignment(Qt::AlignCenter);
+                    placeholder->setStyleSheet("QLabel { background: #303943; color: #d7e0e8; border: 1px solid #596775; border-radius: 4px; font-weight: bold; }");
+                    placeholder->setToolTip(tr("No MPFB2 illustration is available for %1").arg(control.label));
+                    rowLayout->addWidget(placeholder);
                 }
                 auto *nameLabel = new QLabel(control.label, row);
                 nameLabel->setMinimumWidth(120);
