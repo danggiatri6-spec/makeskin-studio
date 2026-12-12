@@ -175,6 +175,16 @@ if(BUILD_TESTING)
     target_link_libraries(Preview3DMaterialSlotTests PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets ZLIB::ZLIB)
     add_test(NAME Preview3DMaterialSlotTests COMMAND Preview3DMaterialSlotTests)
     set_tests_properties(Preview3DMaterialSlotTests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+    add_executable(AssetLibraryDockTests
+        tests/AssetLibraryDockTests.cpp
+        src/ui/AssetLibraryDock.cpp
+        src/ui/AssetLibraryDock.h
+    )
+    target_include_directories(AssetLibraryDockTests PRIVATE src)
+    target_link_libraries(AssetLibraryDockTests PRIVATE Qt6::Widgets)
+    add_test(NAME AssetLibraryDockTests COMMAND AssetLibraryDockTests)
+    set_tests_properties(AssetLibraryDockTests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endif()
 
 install(TARGETS MakeSkinStudio RUNTIME DESTINATION bin)
