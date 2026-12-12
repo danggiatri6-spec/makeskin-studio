@@ -294,6 +294,14 @@ bool StyleTextureProcessor::process(const StyleTextureProcessRequest &request,
                          : transformResult.algorithmId);
     manifest.insert(QStringLiteral("preserve_original_design"),
                      request.profile.preserveOriginalDesign);
+    manifest.insert(QStringLiteral("preserve_source_assets"),
+                     request.profile.preserveSourceAssets);
+    manifest.insert(QStringLiteral("preserve_uv_layout"),
+                     request.profile.preserveUvLayout);
+    manifest.insert(QStringLiteral("preserve_topology"),
+                     request.profile.preserveTopology);
+    manifest.insert(QStringLiteral("preserve_rig_and_weights"),
+                     request.profile.preserveRigAndWeights);
     manifest.insert(QStringLiteral("source_maps_sha256"), mapHashes);
     manifest.insert(QStringLiteral("output_maps_sha256"), outputMapHashes);
     manifest.insert(QStringLiteral("maps"), outputMaps);
