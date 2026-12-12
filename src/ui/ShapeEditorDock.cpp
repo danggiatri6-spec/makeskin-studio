@@ -23,6 +23,19 @@ ShapeEditorDock::ShapeEditorDock(Preview3D *preview, const QString &assetRoot,
       m_targetRoot(QDir(assetRoot).filePath("mpfb2/targets"))
 {
     setObjectName(QStringLiteral("ShapeEditorDock"));
+    if (QDir(m_targetRoot).exists()) {
+        QDirIterator scan(m_targetRoot, QStringList{"*.target", "*.target.gz"},
+                          QDir::Files, QDirIterator::Subdirectories);
+        while (scan.hasNext()) {
+            const QString path = scan.next();
+            const QString fileName = QFileInfo(path).fileName();
+            const QString baseName = fileName.endsWith(".target.gz")
+                ? fileName.left(fileName.size() - 10)
+                : QFileInfo(fileName).completeBaseName();
+            if (!m_targetFiles.contains(baseName))
+                m_targetFiles.insert(baseName, path);
+        }
+    }
     setMinimumWidth(370);
     auto *scroll = new QScrollArea(this);
     scroll->setWidgetResizable(true);
@@ -41,14 +54,7 @@ ShapeEditorDock::ShapeEditorDock(Preview3D *preview, const QString &assetRoot,
 
 QString ShapeEditorDock::findTarget(const QString &name) const
 {
-    if (name.isEmpty()) return {};
-    const QStringList suffixes = {".target.gz", ".target"};
-    for (const QString &suffix : suffixes) {
-        QDirIterator it(m_targetRoot, QStringList{name + suffix},
-                        QDir::Files, QDirIterator::Subdirectories);
-        if (it.hasNext()) return it.next();
-    }
-    return {};
+    return m_targetFiles.value(name);
 }
 
 bool ShapeEditorDock::buildFromMetadata()
