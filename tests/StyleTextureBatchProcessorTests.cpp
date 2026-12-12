@@ -1,6 +1,7 @@
 #include "material/StyleTextureBatchProcessor.h"
 
 #include <QCoreApplication>
+#include <QColor>
 #include <QDir>
 #include <QFileInfo>
 #include <QImage>
