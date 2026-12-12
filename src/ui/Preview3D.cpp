@@ -385,7 +385,7 @@ bool Preview3D::fitProxyComponent(const QString &proxyPath,
     std::size_t proxyPositionCount = 0;
     while (!objFile.atEnd()) {
         const QByteArray line = objFile.readLine().trimmed();
-        if (line.startsWith("v ") || line.startsWith("v\\t"))
+        if (line.startsWith("v "))
             ++proxyPositionCount;
     }
     objFile.close();
