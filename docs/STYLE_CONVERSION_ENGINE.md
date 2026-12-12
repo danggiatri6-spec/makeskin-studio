@@ -197,7 +197,9 @@ material slots through this processor. A per-slot progress callback reports
 processing, completed, skipped and failed states; the dialog displays these in
 a live queue while the worker thread runs. Failed slots can be retried by
 rerunning the manifest; already-published slots are safely refused rather than
-overwritten.
+overwritten. The batch can be cancelled between material slots. An in-flight
+ComfyUI request is not forcibly aborted; it is allowed to finish, its output is
+retained if successful, and cancellation is then observed before the next slot.
 
 The batch processor is covered by tests for two-slot success, duplicate slot
 rejection, mismatched UV-layout rejection and empty-batch rejection. The
