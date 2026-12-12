@@ -870,12 +870,13 @@ bool Preview3D::addFittedGarmentProxy(const QString &proxyPath,
     if (m_glReady) {
         makeCurrent();
         const bool uploaded = uploadGarmentResource(candidate.get(), true);
-        doneCurrent();
         if (!uploaded) {
             releaseGarmentResource(candidate.get());
+            doneCurrent();
             if (error) *error = "Garment OpenGL upload failed.";
             return false;
         }
+        doneCurrent();
     }
     m_garments.push_back(std::move(candidate));
     if (error) error->clear();
