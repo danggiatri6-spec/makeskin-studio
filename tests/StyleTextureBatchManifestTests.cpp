@@ -32,14 +32,18 @@ QByteArray manifestJson(const QJsonArray &materials, int version = 1)
     }).toJson(QJsonDocument::Compact);
 }
 
-QJsonObject material(const QString &slot, const QString &texture)
+QJsonObject material(const QString &slot, const QString &texture,
+                     const QString &regionMask = QString())
 {
-    return QJsonObject{
+    QJsonObject entry{
         {QStringLiteral("material_slot"), slot},
         {QStringLiteral("maps"), QJsonObject{
             {QStringLiteral("base_color"), texture}
         }}
     };
+    if (!regionMask.isEmpty())
+        entry.insert(QStringLiteral("region_mask"), regionMask);
+    return entry;
 }
 
 } // namespace
@@ -56,6 +60,10 @@ int main(int argc, char **argv)
             "fixture texture must be written");
     require(image.save(QDir(temporary.path()).filePath(QStringLiteral("trim.png"))),
             "second fixture texture must be written");
+    require(image.save(QDir(temporary.path()).filePath(QStringLiteral("fabric-mask.png"))),
+            "fabric mask fixture must be written");
+    require(image.save(QDir(temporary.path()).filePath(QStringLiteral("trim-mask.png"))),
+            "trim mask fixture must be written");
 
     const QJsonArray validMaterials{
         material(QStringLiteral("fabric"), QStringLiteral("fabric.png")),
@@ -72,6 +80,19 @@ int main(int argc, char **argv)
     require(parsed.category == makeskin::StyleAssetCategory::Cloth, "category must be retained");
     require(parsed.materials.at(1).materialSlot == QStringLiteral("trim"),
             "slot order must be retained");
+
+    const QJsonArray perSlotMasks{
+        material(QStringLiteral("fabric"), QStringLiteral("fabric.png"), QStringLiteral("fabric-mask.png")),
+        material(QStringLiteral("trim"), QStringLiteral("trim.png"), QStringLiteral("trim-mask.png"))
+    };
+    require(makeskin::StyleTextureBatchManifest::fromJson(
+                manifestJson(perSlotMasks), temporary.path(), &parsed, &error),
+            "per-slot region masks must parse");
+    require(!parsed.materials.at(0).regionMaskPath.isEmpty() &&
+            !parsed.materials.at(1).regionMaskPath.isEmpty(),
+            "each material slot must retain its own region mask");
+    require(parsed.materials.at(0).regionMaskPath != parsed.materials.at(1).regionMaskPath,
+            "material slots must not share an implicit global mask");
 
     const QJsonArray duplicateMaterials{
         material(QStringLiteral("fabric"), QStringLiteral("fabric.png")),
