@@ -19,11 +19,12 @@ The Shape Editor dock reads MPFB2's shipped `target.json` and `macrodetails/macr
 - Missing macro target files cause the new phenotype to be rejected rather than applying a partial stack.
 - MPFB2 controls require the bundled hm08 target family and a loaded OBJ that declares the hm08 basemesh marker.
 - Morph targets are checked against the loaded basemesh marker and vertex-index bounds.
+- Before enabling MPFB2 Shape controls, the loaded OBJ's complete position array is compared in order against the bundled MPFB2 hm08 reference mesh, with a 0.00015-unit tolerance. This checks vertex count, order and base coordinates rather than trusting the marker alone.
 - One-sided blend and macro target stack unit tests have been added.
 
 ## Remaining work
 
-- Strong topology fingerprinting beyond the basemesh marker and vertex-index bounds; identical vertex counts do not prove identical vertex order.
+- Add automated regression tests for the exact hm08 reference-mesh validator and test with several real MakeHuman OBJ exports.
 - Face-specific camera framing and front/side/three-quarter camera buttons.
 - The remaining categories without source illustrations now display a clearly labeled category placeholder; replace these with dedicated artwork as the library grows.
 - Undo/redo, saved human presets, reset-category/reset-all, and garment refit.
