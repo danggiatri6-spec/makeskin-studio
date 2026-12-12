@@ -14,7 +14,8 @@
 #include <QScrollArea>
 #include <QSlider>
 #include <QVBoxLayout>
-#include <QSignalBlocker>\n#include <algorithm>
+#include <QSignalBlocker>
+#include <algorithm>
 
 ShapeEditorDock::ShapeEditorDock(Preview3D *preview, const QString &assetRoot,
                                  QWidget *parent)
