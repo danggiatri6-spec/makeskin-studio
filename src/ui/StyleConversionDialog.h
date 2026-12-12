@@ -24,6 +24,7 @@ public:
 private:
     void chooseSource();
     void chooseBatchManifest();
+    void editSelectedBatchMask();
     void startBatchConversion();
     void chooseMap(const QString &channel);
     void chooseWorkflow();
@@ -51,6 +52,7 @@ private:
     QLineEdit *m_output = nullptr;
     QPushButton *m_run = nullptr;
     QPushButton *m_cancelBatch = nullptr;
+    QPushButton *m_editBatchMask = nullptr;
     std::shared_ptr<std::atomic_bool> m_batchCancel;
     QLabel *m_status = nullptr;
     QThread *m_worker = nullptr;
