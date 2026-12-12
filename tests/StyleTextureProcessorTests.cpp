@@ -164,6 +164,33 @@ int main(int argc, char **argv)
     CHECK(manifestMaskBackend.receivedRegionMask);
     request.profile = profile;
 
+    // The processor, not an optional AI workflow, enforces mask coverage.
+    // Black is protected, white is fully transformed, and gray is blended.
+    QImage compositeMask(32, 32, QImage::Format_Grayscale8);
+    compositeMask.fill(0);
+    for (int y = 0; y < compositeMask.height(); ++y) {
+        for (int x = 16; x < 24; ++x)
+            compositeMask.setPixel(x, y, qRgb(128, 128, 128));
+        for (int x = 24; x < compositeMask.width(); ++x)
+            compositeMask.setPixel(x, y, qRgb(255, 255, 255));
+    }
+    const QString compositeMaskPath = QDir(root).filePath(QStringLiteral("composite-mask.png"));
+    CHECK(compositeMask.save(compositeMaskPath));
+    request.input = input;
+    request.profile.styleId = QStringLiteral("anime");
+    request.regionMaskPath = compositeMaskPath;
+    request.outputRoot = QDir(root).filePath(QStringLiteral("variants-mask-composite"));
+    PassThroughTestBackend compositeBackend;
+    CHECK(makeskin::StyleTextureProcessor::process(request, &result, &compositeBackend));
+    const QImage compositeOutput(result.outputBaseColorPath);
+    CHECK(compositeOutput.pixelColor(0, 0).red() == base.pixelColor(0, 0).red());
+    CHECK(compositeOutput.pixelColor(31, 0).red() == 200);
+    CHECK(qAbs(compositeOutput.pixelColor(20, 0).red() - 190) <= 1);
+    CHECK(qAbs(compositeOutput.pixelColor(20, 0).green() - 150) <= 1);
+    CHECK(qAbs(compositeOutput.pixelColor(20, 0).blue() - 125) <= 1);
+
+    request.profile = profile;
+    request.regionMaskPath.clear();
     validatedMask.fill(255);
     CHECK(validatedMask.save(validatedMaskPath));
     request.outputRoot = QDir(root).filePath(QStringLiteral("variants-tampered-mask"));
