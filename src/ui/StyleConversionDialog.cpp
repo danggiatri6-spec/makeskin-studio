@@ -67,6 +67,16 @@ StyleConversionDialog::StyleConversionDialog(QWidget *parent)
     form->addRow(tr("Source Base Color"), sourceRow);
     connect(sourceButton, &QPushButton::clicked, this, &StyleConversionDialog::chooseSource);
 
+    m_assetId = new QLineEdit(this);
+    m_assetId->setPlaceholderText(tr("Stable source asset identifier"));
+    form->addRow(tr("Asset ID"), m_assetId);
+
+    m_uvLayoutId = new QLineEdit(QStringLiteral("user_supplied_uv_layout"), this);
+    form->addRow(tr("UV Layout ID"), m_uvLayoutId);
+
+    m_materialSlot = new QLineEdit(QStringLiteral("default"), this);
+    form->addRow(tr("Material Slot"), m_materialSlot);
+
     const auto addMapField = [this, form](const QString &channel, const QString &label) {
         auto *row = new QWidget(this);
         auto *rowLayout = new QHBoxLayout(row);
@@ -170,6 +180,8 @@ void StyleConversionDialog::chooseSource()
         tr("Images (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp)"));
     if (!path.isEmpty()) {
         m_source->setText(path);
+        if (m_assetId->text().trimmed().isEmpty())
+            m_assetId->setText(safeAssetId(QFileInfo(path).completeBaseName()));
         if (m_output->text().trimmed().isEmpty())
             m_output->setText(QFileInfo(path).absolutePath() + QStringLiteral("/MakeSkinStyleVariants"));
     }
@@ -211,9 +223,11 @@ void StyleConversionDialog::startConversion()
     const QFileInfo sourceInfo(sourcePath);
     const QString workflowPath = QFileInfo(m_workflow->text()).canonicalFilePath();
     const QString outputRoot = QDir::cleanPath(m_output->text());
-    if (workflowPath.isEmpty() || outputRoot.isEmpty() || m_model->text().trimmed().isEmpty()) {
+    if (workflowPath.isEmpty() || outputRoot.isEmpty() || m_model->text().trimmed().isEmpty()
+        || m_assetId->text().trimmed().isEmpty() || m_uvLayoutId->text().trimmed().isEmpty()
+        || m_materialSlot->text().trimmed().isEmpty()) {
         QMessageBox::warning(this, tr("Configuration Required"),
-                             tr("Choose a valid workflow, output folder and model label."));
+                             tr("Choose a valid workflow, output folder, model filename, Asset ID, UV Layout ID and Material Slot."));
         return;
     }
 
@@ -225,7 +239,8 @@ void StyleConversionDialog::startConversion()
         if (selectedPath.isEmpty()) continue;
         const QFileInfo mapInfo(selectedPath);
         const QString canonicalMapPath = mapInfo.canonicalFilePath();
-        if (canonicalMapPath.isEmpty() || mapInfo.absolutePath() != assetRoot) {
+        if (canonicalMapPath.isEmpty()
+            || QFileInfo(canonicalMapPath).absolutePath() != QFileInfo(sourcePath).absolutePath()) {
             QMessageBox::warning(this, tr("Material Map Folder"),
                 tr("All maps must be in the same folder as the Base Color image. "
                    "Copy the material set into one folder first."));
@@ -234,9 +249,9 @@ void StyleConversionDialog::startConversion()
         maps.insert(it.key(), mapInfo.fileName());
     }
     const QJsonObject manifest{
-        {QStringLiteral("asset_id"), safeAssetId(sourceInfo.completeBaseName())},
-        {QStringLiteral("uv_layout_id"), QStringLiteral("user_supplied_uv_layout")},
-        {QStringLiteral("material_slot"), QStringLiteral("default")},
+        {QStringLiteral("asset_id"), safeAssetId(m_assetId->text().trimmed())},
+        {QStringLiteral("uv_layout_id"), safeAssetId(m_uvLayoutId->text().trimmed())},
+        {QStringLiteral("material_slot"), safeAssetId(m_materialSlot->text().trimmed())},
         {QStringLiteral("maps"), maps}
     };
     makeskin::StyleTextureInput input;
