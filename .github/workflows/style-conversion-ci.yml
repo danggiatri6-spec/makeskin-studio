@@ -31,12 +31,14 @@ on:
       - "src/material/StylePromptPolicy.*"
       - "src/material/AIStyleTextureBackend.*"
       - "src/material/IImageToImageProvider.h"
+      - "src/material/ComfyUIImageToImageProvider.*"
       - "src/material/IStyleTextureBackend.h"
       - "tests/StyleConversionProfileTests.cpp"
       - "tests/StyleTextureInputTests.cpp"
       - "tests/StyleTextureProcessorTests.cpp"
       - "tests/StylePromptPolicyTests.cpp"
       - "tests/AIStyleTextureBackendTests.cpp"
+      - "tests/ComfyUIImageToImageProviderTests.cpp"
       - ".github/workflows/style-conversion-ci.yml"
 
 permissions:
