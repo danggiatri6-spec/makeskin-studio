@@ -30,7 +30,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 .\tools\Build-AssetLibraryCatalog.ps1
 ```
 
-Use `-SkipCCBY` on both downloaders to stage only CC0 assets. Use `-Force` only when intentionally replacing an extracted pack directory. Archives are cached in the system temporary directory and are not committed to Git.
+Use `-SkipCCBY` on both downloaders to stage only CC0 assets. Use `-IncludeAGPL` on the MakeHuman 2 PBR downloader to opt into the separate AGPL-licensed archive pool; its original license is retained and it is excluded by default. Use `-Force` only when intentionally replacing an extracted pack directory. Archives are cached in the system temporary directory and are not committed to Git.
 
 The manual GitHub Actions workflow `Build offline MakeHuman asset library` creates a downloadable artifact. It includes an option to omit the additional MakeHuman 2 PBR expansion and an option to omit CC-BY packs. The normal Windows application build does not download the additional 2 GB expansion; this keeps ordinary application CI from repeatedly transferring a very large optional asset bundle.
 
@@ -41,7 +41,7 @@ The manual GitHub Actions workflow `Build offline MakeHuman asset library` creat
 - MakeHuman 2 CC0 curated PBR archive: https://github.com/Makehuman-2/MH2_Asset_Repository_CCO
 - MakeHuman 2 CC-BY curated PBR archive: https://github.com/Makehuman-2/MH2_Asset_Repository_CC-By
 
-The MakeHuman 2 CC0 and CC-BY repository manifests, release asset URLs, original license files, source descriptions and archive SHA-256 hashes are retained with the staged bundle. CC-BY author fields are taken from embedded asset metadata where available; a pack-level description is not treated as proof that every contained asset has an identified author. Any unresolved attribution is marked for review rather than silently relabeled CC0. AGPL-only MakeHuman 2 archives are not included in the default expansion.
+The MakeHuman 2 CC0 and CC-BY repository manifests, release asset URLs, original license files, source descriptions and archive SHA-256 hashes are retained with the staged bundle. CC-BY author fields are taken from embedded asset metadata where available; a pack-level description is not treated as proof that every contained asset has an identified author. Any unresolved attribution is marked for review rather than silently relabeled CC0. AGPL-only MakeHuman 2 archives are excluded by default; the optional downloader switch `-IncludeAGPL` stages them in a separately identified pool with their AGPL license file.
 
 MPFB2 program code is GPL-3.0, while its graphical data assets are separately CC0-1.0. This importer stages the data directory, not the MPFB2 program code.
 
