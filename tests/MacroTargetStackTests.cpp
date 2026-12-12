@@ -29,6 +29,23 @@ int main(int argc, char **argv)
     }
     const QJsonObject config{{"macrotargets", macros}};
     makeskin::MacroPhenotype phenotype;
+    // Real endpoint values must be included in the first and last intervals.
+    makeskin::MacroPhenotype atLow = phenotype;
+    atLow.gender = 0.0f;
+    const auto lowStack = makeskin::MacroTargetStack::calculate(config, atLow, 0.0f);
+    bool hasLowFemale = false;
+    for (const auto &entry : lowStack)
+        hasLowFemale |= entry.name == "macrodetails/universal-female-low-low-low";
+    if (!check(hasLowFemale, "lowest macro endpoint is included")) return 1;
+
+    makeskin::MacroPhenotype atHigh = phenotype;
+    atHigh.gender = 1.0f;
+    const auto highStack = makeskin::MacroTargetStack::calculate(config, atHigh, 0.0f);
+    bool hasHighMale = false;
+    for (const auto &entry : highStack)
+        hasHighMale |= entry.name == "macrodetails/universal-male-low-low-low";
+    if (!check(hasHighMale, "highest macro endpoint is included")) return 1;
+
     const auto stack = makeskin::MacroTargetStack::calculate(config, phenotype, 0.0f);
 
     bool hasUniversal = false;
