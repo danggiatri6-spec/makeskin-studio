@@ -204,6 +204,7 @@ bool StyleTextureProcessor::process(const StyleTextureProcessRequest &request,
     transformRequest.category = request.category;
     transformRequest.styleId = request.profile.styleId;
     transformRequest.strength = request.profile.strength;
+    transformRequest.preserveOriginalDesign = request.profile.preserveOriginalDesign;
     StyleTextureTransformResult transformResult;
     if (!selectedBackend->transform(transformRequest, &transformResult) ||
         !transformResult.success || transformResult.image.isNull()) {
