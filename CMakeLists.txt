@@ -232,6 +232,8 @@ if(BUILD_TESTING)
         src/material/MhProxyDocument.h
         src/material/GarmentComponent.cpp
         src/material/GarmentComponent.h
+        src/material/SkinningDeformer.cpp
+        src/material/SkinningDeformer.h
         src/material/VertexBoneWeights.cpp
         src/material/VertexBoneWeights.h
         src/material/SkeletonDocument.cpp
