@@ -17,8 +17,11 @@ Configure `ComfyUIImageToImageConfig` with these node IDs:
 | Sampler | `6` | `seed`, `denoise` |
 | Save image | `8` | output node |
 
-The starter workflow uses VAEEncode -> KSampler -> VAEDecode. The MakeSkin
-strength value is mapped to KSampler denoise (0.65 for the default 65%).
+The starter workflow uses VAEEncode -> KSampler -> VAEDecode. MakeSkin writes the
+selected checkpoint filename into node `1` / input `ckpt_name` before submission.
+Enter the exact filename as installed under ComfyUI `models/checkpoints` in the
+MakeSkin dialog. The MakeSkin strength value is mapped to KSampler denoise
+(0.65 for the default 65%).
 
 This starter does not connect a mask node. For masked conversion, create a
 workflow that loads the uploaded mask and connects it to an inpainting or
