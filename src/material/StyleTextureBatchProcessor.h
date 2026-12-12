@@ -12,12 +12,14 @@ struct StyleTextureBatchRequest {
 
 struct StyleTextureBatchItemResult {
     QString materialSlot;
+    bool skipped = false;
     StyleTextureProcessResult result;
 };
 
 struct StyleTextureBatchResult {
     bool success = false;
     int completedCount = 0;
+    int skippedCount = 0;
     QVector<StyleTextureBatchItemResult> items;
     QString error;
 };
