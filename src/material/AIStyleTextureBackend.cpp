@@ -2,6 +2,8 @@
 
 #include "StylePromptPolicy.h"
 
+#include <utility>
+
 namespace makeskin {
 
 AIStyleTextureBackend::AIStyleTextureBackend(
