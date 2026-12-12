@@ -56,6 +56,7 @@ jobs:
           $scripts = @(
             "tools/Download-MakeHumanAssets.ps1",
             "tools/Download-MakeHumanCommunityPacks.ps1",
+            "tools/Download-MH2CommunityPbrPacks.ps1",
             "tools/Import-MPFB2ShapeAssets.ps1",
             "tools/Build-AssetLibraryCatalog.ps1"
           )
