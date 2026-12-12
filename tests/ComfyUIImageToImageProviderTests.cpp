@@ -27,16 +27,18 @@ int main(int argc, char **argv)
     QTemporaryFile workflow;
     CHECK(workflow.open());
     const QByteArray templateJson = R"({
+      "0":{"class_type":"CheckpointLoaderSimple","inputs":{"ckpt_name":"checkpoint.safetensors"}},
       "1":{"class_type":"LoadImage","inputs":{"image":"input.png"}},
       "2":{"class_type":"CLIPTextEncode","inputs":{"text":"positive"}},
       "3":{"class_type":"CLIPTextEncode","inputs":{"text":"negative"}},
       "4":{"class_type":"KSampler","inputs":{"seed":1,"denoise":0.65}},
-      "5":{"class_type":"SaveImage","inputs":{"filename_prefix":"makeskin"}}
+      "5":{"class_type":"SaveImage","inputs":{"filename_prefix":"makeskin","images":["4",0]}}
     })";
     CHECK(workflow.write(templateJson) == templateJson.size());
     workflow.flush();
 
     config.workflowTemplatePath = workflow.fileName();
+    config.checkpointLoaderNodeId = QStringLiteral("0");
     config.loadImageNodeId = QStringLiteral("1");
     config.positivePromptNodeId = QStringLiteral("2");
     config.negativePromptNodeId = QStringLiteral("3");
@@ -50,7 +52,6 @@ int main(int argc, char **argv)
     ComfyUIImageToImageProvider invalidUrl(config);
     CHECK(!invalidUrl.isAvailable(&reason));
 
-    config.baseUrl = QStringLiteral("http://127.0.0.1:8188");
     config.baseUrl = QStringLiteral("http://comfy.example:8188");
     config.allowRemoteServer = false;
     ComfyUIImageToImageProvider remoteDenied(config);
