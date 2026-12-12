@@ -14,6 +14,7 @@ $PacksRoot = Join-Path $InstallRoot "community-packs"
 New-Item -ItemType Directory -Force -Path $InstallRoot,$DownloadRoot,$PacksRoot | Out-Null
 $catalog = Get-Content -LiteralPath $ManifestPath -Raw | ConvertFrom-Json
 $results = @()
+$assetPageMetadata = @()
 foreach ($pack in $catalog.packs) {
     if ($SkipCCBY -and $pack.license -eq "CC-BY") { continue }
     $archive = Join-Path $DownloadRoot ($pack.id + ".zip")
@@ -43,11 +44,49 @@ foreach ($pack in $catalog.packs) {
     } finally { $zip.Dispose() }
     $files = @(Get-ChildItem -LiteralPath $destination -File -Recurse)
     $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+
+    # Capture per-asset author/license/source metadata from the official pack page.
+    # This is especially important for CC-BY assets, whose authors must be credited.
+    $pageAssetRows = @()
+    $pageMetadataStatus = "unavailable"
+    try {
+        $pageResponse = Invoke-WebRequest -Uri $pack.page -TimeoutSec 45 -UseBasicParsing
+        $html = [string]$pageResponse.Content
+        foreach ($rowMatch in [regex]::Matches($html, '(?is)<tr\b[^>]*>(.*?)</tr>')) {
+            $cells = [regex]::Matches($rowMatch.Groups[1].Value, '(?is)<td\b[^>]*>(.*?)</td>')
+            if ($cells.Count -lt 6) { continue }
+            $assetType = [Net.WebUtility]::HtmlDecode(($cells[0].Groups[1].Value -replace '<[^>]+>', ' ')).Trim()
+            $assetName = [Net.WebUtility]::HtmlDecode(($cells[2].Groups[1].Value -replace '<[^>]+>', ' ')).Trim()
+            $author = [Net.WebUtility]::HtmlDecode(($cells[3].Groups[1].Value -replace '<[^>]+>', ' ')).Trim()
+            $license = [Net.WebUtility]::HtmlDecode(($cells[5].Groups[1].Value -replace '<[^>]+>', ' ')).Trim()
+            if (-not $assetName) { continue }
+            $thumbnailMatch = [regex]::Match($cells[1].Groups[1].Value, "href\s*=\s*['""]([^'""]+)['""]", [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+            $sourceMatch = [regex]::Match($cells[4].Groups[1].Value, "href\s*=\s*['""]([^'""]+)['""]", [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+            $pageAssetRows += [pscustomobject]@{
+                name=$assetName; assetType=$assetType; author=$author; license=$license
+                thumbnailUrl=if ($thumbnailMatch.Success) { [uri]::new([uri]$pack.page,$thumbnailMatch.Groups[1].Value).AbsoluteUri } else { "" }
+                sourceUrl=if ($sourceMatch.Success) { [uri]::new([uri]$pack.page,$sourceMatch.Groups[1].Value).AbsoluteUri } else { "" }
+            }
+        }
+        if ($pageAssetRows.Count -gt 0) { $pageMetadataStatus = "captured" }
+        elseif ($pack.page) { $pageMetadataStatus = "page-has-no-asset-table" }
+    } catch {
+        Write-Warning ("Could not read per-asset metadata page for {0}: {1}" -f $pack.id,$_.Exception.Message)
+    }
+    foreach ($assetRow in $pageAssetRows) {
+        $assetPageMetadata += [pscustomobject]@{
+            packId=$pack.id; packLicense=$pack.license; packPage=$pack.page
+            name=$assetRow.name; assetType=$assetRow.assetType; author=$assetRow.author
+            license=$assetRow.license; thumbnailUrl=$assetRow.thumbnailUrl; sourceUrl=$assetRow.sourceUrl
+        }
+    }
+
     $results += [pscustomobject]@{
         id=$pack.id; name=$pack.name; category=$pack.category; license=$pack.license
         sourcePage=$pack.page; sourceUrl=$pack.download
         archiveSha256=$hash; archiveBytes=$zipInfo.Length
         installedPath=("community-packs/" + $pack.id); fileCount=$files.Count
+        assetMetadataCount=$pageAssetRows.Count; assetMetadataStatus=$pageMetadataStatus
         status="downloaded-and-extracted"
     }
     Write-Host ("  {0} files; SHA256 {1}" -f $files.Count,$hash)
@@ -60,5 +99,6 @@ $report = [ordered]@{
     packs=$results
 }
 $report | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $InstallRoot "community-download-manifest.json") -Encoding UTF8
+$assetPageMetadata | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $InstallRoot "asset-pack-metadata.json") -Encoding UTF8
 Write-Host "Community asset packs staged in $PacksRoot"
 Write-Host "CC-BY packs retain source-page links and license identifiers for attribution."
