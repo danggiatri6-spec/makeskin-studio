@@ -6,6 +6,7 @@
 #include <QTemporaryDir>
 #include <QStringList>
 #include <cmath>
+#include <zlib.h>
 
 static bool check(bool condition, const char *message)
 {
@@ -36,6 +37,23 @@ int main(int argc, char **argv)
     if (!check(std::abs(first.x() - 0.1f) < 0.0001f, "X coordinate")) return 1;
     if (!check(std::abs(first.y() - 0.3f) < 0.0001f, "inverted Y coordinate")) return 1;
     if (!check(std::abs(first.z() - 0.25f) < 0.0001f, "Z coordinate")) return 1;
+
+    const QString gzipPath = dir.filePath("shape.target.gz");
+    {
+        const QByteArray payload("# basemesh hm08\\n7 0.25 0.5 -0.75\\n");
+        gzFile gzip = gzopen(gzipPath.toLocal8Bit().constData(), "wb");
+        if (!check(gzip != nullptr, "create gzip morph fixture")) return 1;
+        const int written = gzwrite(gzip, payload.constData(), unsigned(payload.size()));
+        const int closeStatus = gzclose(gzip);
+        if (!check(written == payload.size() && closeStatus == Z_OK, "write gzip morph fixture")) return 1;
+    }
+    if (!check(document.loadFromFile(gzipPath.toStdString(), &error), "parse native .target.gz fixture")) {
+        qCritical() << QString::fromStdString(error);
+        return 1;
+    }
+    if (!check(document.baseMesh() == "hm08" && document.deltas().size() == 1,
+               "gzip morph metadata and delta")) return 1;
+    if (!check(document.maximumVertexIndex() == 7, "gzip morph maximum index")) return 1;
 
     const QString duplicatePath = dir.filePath("duplicate.target");
     {
