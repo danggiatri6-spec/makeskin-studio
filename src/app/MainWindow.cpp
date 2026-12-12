@@ -576,6 +576,17 @@ void MainWindow::activateLibraryAsset(const QString &path, const QString &kind)
         return;
     }
 
+    if (kind == "garment_mesh" || kind == "accessory_mesh" || kind == "mesh_asset") {
+        const QString assetType = kind == "garment_mesh" ? tr("garment") :
+                                  kind == "accessory_mesh" ? tr("accessory") : tr("non-avatar");
+        QMessageBox::information(this, tr("3D Asset Indexed"),
+            tr("This OBJ is classified as a %1 asset, not an avatar base mesh. "
+               "It was not loaded over your current avatar. Separate garment fitting, "
+               "attachment and material assembly are not implemented yet.\n\n%2")
+                .arg(assetType, path));
+        return;
+    }
+
     statusBar()->showMessage(
         tr("Resource indexed but not directly applicable as a base skin: %1").arg(QFileInfo(path).fileName()), 5000);
 }
