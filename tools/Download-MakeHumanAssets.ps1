@@ -18,6 +18,9 @@ $officialIndex = "https://static.makehumancommunity.org/assets/assetpacks/"
 $communityRepo = "https://github.com/Makehuman-2/MH2_Asset_Repository_CC-By"
 $communityIndexUrl = "https://raw.githubusercontent.com/Makehuman-2/MH2_Asset_Repository_CC-By/main/community_packs.json"
 $communityLicenseUrl = "https://raw.githubusercontent.com/Makehuman-2/MH2_Asset_Repository_CC-By/main/License"
+$communityCc0Repo = "https://github.com/Makehuman-2/MH2_Asset_Repository_CCO"
+$communityCc0IndexUrl = "https://raw.githubusercontent.com/Makehuman-2/MH2_Asset_Repository_CCO/main/community_packs.json"
+$communityCc0LicenseUrl = "https://raw.githubusercontent.com/Makehuman-2/MH2_Asset_Repository_CCO/main/LICENSE"
 
 function Get-Text([string]$Url) {
     for ($attempt = 1; $attempt -le $RetryCount; $attempt++) {
@@ -91,6 +94,26 @@ function Get-OfficialPacks {
     }
     return $result
 }
+function Get-CommunityCc0Packs {
+    $index = Get-Text $communityCc0IndexUrl | ConvertFrom-Json
+    $result = @()
+    foreach ($property in $index.packs.PSObject.Properties) {
+        $filename = $property.Name; $meta = $property.Value
+        # Prefer updated HM08/PBR archives; legacy originals are opt-in.
+        if (-not $IncludeLegacyCommunity -and $filename -match '^legacy[-_]') { continue }
+        $url = [string]$meta.url
+        if ($url -notmatch '^https?://') { $url = 'https://github.com/' + $url }
+        $result += [pscustomobject]@{
+            id=('community-cc0-' + (Get-SafeId $filename)); name=[string]$meta.descr
+            source='MakeHuman 2 community CC0 asset repository'; sourceUrl=$communityCc0Repo
+            url=$url; license='CC0-1.0'; licenseUrl=($communityCc0Repo + '/blob/main/LICENSE')
+            author='See pack metadata and included credits'; kind='community-cc0'
+            archive=$filename; base=[string]$meta.base; assetType=($meta.type -join ',')
+            thumbnail=[string]$meta.thumb
+        }
+    }
+    return $result
+}
 function Get-CommunityPacks {
     $index = Get-Text $communityIndexUrl | ConvertFrom-Json
     $result = @()
@@ -114,7 +137,7 @@ function Get-CommunityPacks {
 }
 $packDefinitions = @()
 if (-not $SkipOfficial) { $packDefinitions += @(Get-OfficialPacks) }
-if (-not $SkipCommunity) { $packDefinitions += @(Get-CommunityPacks) }
+if (-not $SkipCommunity) { $packDefinitions += @(Get-CommunityCc0Packs); $packDefinitions += @(Get-CommunityPacks) }
 if ($packDefinitions.Count -eq 0) { throw "No asset sources selected." }
 $packResults = @(); $failures = @()
 foreach ($pack in $packDefinitions) {
@@ -174,7 +197,9 @@ foreach ($pack in $packResults) {
     ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $InstallRoot "asset-catalog.json") -Encoding UTF8
 if (-not $SkipCommunity) {
     try { Get-Text $communityLicenseUrl | Set-Content -LiteralPath (Join-Path $InstallRoot "LICENSE-MakeHuman-Community-CC-BY-4.0.txt") -Encoding UTF8 }
-    catch { Write-Warning "Could not save community license: $_" }
+    catch { Write-Warning "Could not save community CC-BY license: $_" }
+    try { Get-Text $communityCc0LicenseUrl | Set-Content -LiteralPath (Join-Path $InstallRoot "LICENSE-MakeHuman-Community-CC0-1.0.txt") -Encoding UTF8 }
+    catch { Write-Warning "Could not save community CC0 license: $_" }
 }
 @"
 MakeSkin Studio asset library
