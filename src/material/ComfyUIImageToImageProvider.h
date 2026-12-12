@@ -9,6 +9,8 @@ namespace makeskin {
 struct ComfyUIImageToImageConfig {
     QString baseUrl = QStringLiteral("http://127.0.0.1:8188");
     QString workflowTemplatePath;
+    QString checkpointLoaderNodeId = QStringLiteral("1");
+    QString checkpointInputName = QStringLiteral("ckpt_name");
     QString loadImageNodeId;
     QString positivePromptNodeId;
     QString negativePromptNodeId;
