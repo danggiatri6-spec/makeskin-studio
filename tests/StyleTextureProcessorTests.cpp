@@ -158,9 +158,11 @@ int main(int argc, char **argv)
           == maskedInput.regionMaskSha256);
 
     PassThroughTestBackend manifestMaskBackend;
+    request.profile.styleId = QStringLiteral("anime");
     request.outputRoot = QDir(root).filePath(QStringLiteral("variants-ai-manifest-mask"));
     CHECK(makeskin::StyleTextureProcessor::process(request, &result, &manifestMaskBackend));
     CHECK(manifestMaskBackend.receivedRegionMask);
+    request.profile = profile;
 
     validatedMask.fill(255);
     CHECK(validatedMask.save(validatedMaskPath));
