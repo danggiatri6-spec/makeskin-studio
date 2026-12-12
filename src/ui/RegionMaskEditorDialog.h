@@ -28,6 +28,9 @@ public:
     bool canUndo() const noexcept;
     bool canRedo() const noexcept;
 
+signals:
+    void historyChanged(bool canUndo, bool canRedo);
+
 protected:
     void paintEvent(QPaintEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
