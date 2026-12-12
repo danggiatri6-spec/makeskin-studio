@@ -2,6 +2,7 @@
 
 #include "material/MorphTargetBlend.h"
 #include "material/GarmentComponent.h"
+#include "material/SkeletonDocument.h"
 
 #include <QImage>
 #include <QMatrix4x4>
