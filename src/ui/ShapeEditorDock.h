@@ -4,6 +4,7 @@
 #include <QString>
 #include <QList>
 #include <QHash>
+#include <QJsonObject>
 #include "material/MacroTargetStack.h"
 
 class QSlider;
