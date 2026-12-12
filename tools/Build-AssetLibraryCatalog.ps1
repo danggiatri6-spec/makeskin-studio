@@ -113,7 +113,11 @@ foreach ($file in $files) {
                 $sourcePage=("https://github.com/" + $mh2Pack.repository)
                 $author=$mh2Pack.author
                 $attributionStatus=$mh2Pack.attributionStatus
-                if ($mh2Pack.category -eq "Mixed" -and $relative -match '^mh2-community-packs/[^/]+/(.+)
+                if ($mh2Pack.category -eq "Mixed" -and $relative -match '^mh2-community-packs/[^/]+/(.+)$') {
+                    $category=Get-Category $Matches[1] $ext
+                } else {
+                    $category=$mh2Pack.category
+                }
             }
         }
     } elseif ($relative -match '^packs/([^/]+)/') {
