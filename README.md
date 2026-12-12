@@ -133,3 +133,18 @@ See `docs/` for architecture, UV requirements, fusion design, material requireme
 - Relative diffuse texture paths resolve from the MTL file's directory and load into matching OBJ `usemtl` material groups.
 - Explicit Head/Body editor composites override imported material diffuse textures.
 - Automatic semantic Head/Body identification, multiple MTL libraries, and rendering of normal/bump/specular/AO maps are not yet implemented.
+
+
+## MPFB2 Shape asset foundation
+
+The Shape editor is intended to provide standalone MakeHuman/MPFB2-style parametric modeling, including macro body controls and detailed facial/body morphs. The current implementation is a staged foundation, not full feature parity yet.
+
+To stage MPFB2's complete target library (compressed `.target.gz` files, target category metadata, macro metadata, and the upstream `_images` control illustrations) into the local asset tree:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/Import-MPFB2ShapeAssets.ps1
+```
+
+This copies assets to `assets/makehuman/mpfb2/targets` and preserves the MPFB2 asset license notice under `assets/makehuman/licenses`. The application build already copies the `assets/makehuman` tree beside the executable. Do not remove the license notice when redistributing the bundle.
+
+The native morph parser now supports gzip-compressed targets through zlib. See [Shape editor feature parity](docs/SHAPE_EDITOR_MPFB2_FEATURE_PARITY.md) for the complete implementation and acceptance requirements. The dynamic full-body/face parameter UI and macro interpolation are still pending.
