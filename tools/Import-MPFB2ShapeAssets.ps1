@@ -23,9 +23,11 @@ New-Item -ItemType Directory -Force -Path $tempRoot | Out-Null
 try {
     git clone --filter=blob:none --no-checkout --depth 1 --branch $SourceRef $sourceUrl $checkout
     if ($LASTEXITCODE -ne 0) { throw 'Could not clone MPFB2 repository.' }
-    git -C $checkout sparse-checkout init --cone
+    # Non-cone mode is required because the asset license is a root-level file,
+    # while the target library is a nested directory.
+    git -C $checkout sparse-checkout init --no-cone
     if ($LASTEXITCODE -ne 0) { throw 'Could not initialize sparse checkout.' }
-    git -C $checkout sparse-checkout set src/mpfb/data/targets LICENSE.ASSETS.md
+    git -C $checkout sparse-checkout set '/src/mpfb/data/targets/' '/LICENSE.ASSETS.md'
     if ($LASTEXITCODE -ne 0) { throw 'Could not select MPFB2 target data and asset license.' }
     git -C $checkout checkout $SourceRef
     if ($LASTEXITCODE -ne 0) { throw 'Could not check out MPFB2 target data.' }
