@@ -3,6 +3,7 @@
 #include "material/MhProxyDocument.h"
 #include "material/GarmentComponent.h"
 #include "material/MtlDocument.h"
+#include "material/VertexBoneWeights.h"
 
 #include <QFile>
 #include <QFileInfo>
@@ -445,6 +446,20 @@ bool Preview3D::createFittedGarmentComponent(
     QVector<QVector3D> fittedPositions;
     if (!fitProxyComponent(proxyPath, referenceBaseMeshPath, &fittedPositions, error)) return false;
     if (!candidate->applyFittedPositions(fittedPositions, error)) return false;
+    if (!proxy.vertexBoneWeightsFile().empty()) {
+        const std::string weightsPath = makeskin::MhProxyDocument::resolveReferencePath(
+            proxyPath.toStdString(), proxy.vertexBoneWeightsFile(), ".mhw");
+        if (weightsPath.empty() || !QFileInfo::exists(QString::fromStdString(weightsPath))) {
+            if (error) *error = QString("Proxy custom bone-weight file cannot be resolved: %1")
+                                    .arg(QString::fromStdString(proxy.vertexBoneWeightsFile()));
+            return false;
+        }
+        makeskin::VertexBoneWeights customWeights;
+        if (!customWeights.loadFromFile(QString::fromStdString(weightsPath),
+                                        candidate->sourcePositions().size(), error))
+            return false;
+        candidate->setBoneWeights(customWeights);
+    }
     *component = std::move(candidate);
     if (error) error->clear();
     return true;
