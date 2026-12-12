@@ -26,6 +26,7 @@
 #include <QMetaObject>
 #include <QPointer>
 #include <QPushButton>
+#include <QPixmap>
 #include <QRegularExpression>
 #include <QSpinBox>
 #include <QThread>
@@ -187,6 +188,40 @@ StyleConversionDialog::StyleConversionDialog(QWidget *parent)
     connect(outputButton, &QPushButton::clicked, this, &StyleConversionDialog::chooseOutput);
 
     layout->addLayout(form);
+
+    auto *previewRow = new QWidget(this);
+    auto *previewLayout = new QHBoxLayout(previewRow);
+    previewLayout->setContentsMargins(0, 0, 0, 0);
+    auto *sourcePreviewColumn = new QVBoxLayout();
+    auto *resultPreviewColumn = new QVBoxLayout();
+    sourcePreviewColumn->addWidget(new QLabel(tr("Source Preview"), previewRow));
+    resultPreviewColumn->addWidget(new QLabel(tr("Converted Preview"), previewRow));
+    m_sourcePreview = new QLabel(tr("Choose a Base Color image"), previewRow);
+    m_resultPreview = new QLabel(tr("Conversion result will appear here"), previewRow);
+    for (QLabel *preview : {m_sourcePreview, m_resultPreview}) {
+        preview->setMinimumSize(260, 150);
+        preview->setMaximumHeight(190);
+        preview->setAlignment(Qt::AlignCenter);
+        preview->setStyleSheet(QStringLiteral("QLabel { border: 1px solid palette(mid); background: palette(base); }"));
+        preview->setScaledContents(false);
+    }
+    sourcePreviewColumn->addWidget(m_sourcePreview, 1);
+    resultPreviewColumn->addWidget(m_resultPreview, 1);
+    previewLayout->addLayout(sourcePreviewColumn, 1);
+    previewLayout->addLayout(resultPreviewColumn, 1);
+    layout->addWidget(previewRow);
+    connect(m_source, &QLineEdit::textChanged, this, [this](const QString &path) {
+        const QImage image(path);
+        if (image.isNull()) {
+            m_sourcePreview->setPixmap(QPixmap());
+            m_sourcePreview->setText(tr("Source image preview unavailable"));
+            return;
+        }
+        m_sourcePreview->setText(QString());
+        m_sourcePreview->setPixmap(QPixmap::fromImage(image).scaled(
+            m_sourcePreview->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    });
+
     auto *note = new QLabel(
         tr("Select all maps belonging to the same material and place them in one folder. "
            "Every supplied map must use the same dimensions and UV layout. Base Color is AI-converted; "
@@ -367,6 +402,16 @@ void StyleConversionDialog::startBatchConversion()
                     .arg(result.completedCount).arg(result.skippedCount)
                     .arg(summary.join(QLatin1Char('\n')));
                 guard->m_batchInfo->setText(message);
+                for (const makeskin::StyleTextureBatchItemResult &item : result.items) {
+                    if (item.result.success && !item.result.outputBaseColorPath.isEmpty()) {
+                        const QImage image(item.result.outputBaseColorPath);
+                        if (!image.isNull()) {
+                            guard->m_resultPreview->setText(QString());
+                            guard->m_resultPreview->setPixmap(QPixmap::fromImage(image).scaled(
+                                guard->m_resultPreview->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+                        }
+                    }
+                }
                 guard->m_status->setText(guard->tr("Multi-material batch conversion complete."));
                 QMessageBox::information(guard, guard->tr("Batch Conversion Complete"), message);
             }, Qt::QueuedConnection);
@@ -473,6 +518,12 @@ void StyleConversionDialog::startConversion()
                     guard->m_status->setText(result.error);
                     QMessageBox::warning(guard, guard->tr("AI Conversion Failed"), result.error);
                     return;
+                }
+                const QImage convertedImage(result.outputBaseColorPath);
+                if (!convertedImage.isNull()) {
+                    guard->m_resultPreview->setText(QString());
+                    guard->m_resultPreview->setPixmap(QPixmap::fromImage(convertedImage).scaled(
+                        guard->m_resultPreview->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
                 }
                 guard->m_status->setText(
                     guard->tr("Conversion complete: %1").arg(result.outputDirectory));
