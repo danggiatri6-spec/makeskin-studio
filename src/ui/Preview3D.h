@@ -39,6 +39,9 @@ public:
                                       QString *error = nullptr) const;
     bool addFittedGarmentProxy(const QString &proxyPath, const QString &referenceBaseMeshPath,
                                QString *error = nullptr);
+    void setBaseMeshBoneWeights(const makeskin::VertexBoneWeights::Groups &weights) {
+        m_baseBoneWeights = weights;
+    }
     int fittedGarmentCount() const { return int(m_garments.size()); }
     bool loadMorphTarget(const QString &path, QString *error = nullptr);
     bool loadMorphTargetPair(const QString &channelId, const QString &lowPath, const QString &highPath, const QString &label, QString *error = nullptr);
@@ -120,6 +123,7 @@ private:
     bool m_importedMaterialTexturesEnabled = true;
     QHash<QString, GLuint> m_materialTextures;
     std::vector<std::unique_ptr<GarmentGpuResource>> m_garments;
+    makeskin::VertexBoneWeights::Groups m_baseBoneWeights;
     QString m_meshName;
     QString m_meshBaseMesh;
     QOpenGLShaderProgram m_program;
