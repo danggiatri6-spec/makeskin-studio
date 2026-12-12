@@ -64,6 +64,11 @@ bool StyleTextureBatchProcessor::process(const StyleTextureBatchRequest &request
             material.profile.styleId != styleId ||
             material.profile.strength != strength ||
             material.profile.preserveOriginalDesign != first.profile.preserveOriginalDesign ||
+            material.profile.preserveSourceAssets != first.profile.preserveSourceAssets ||
+            material.profile.preserveUvLayout != first.profile.preserveUvLayout ||
+            material.profile.preserveTopology != first.profile.preserveTopology ||
+            material.profile.preserveRigAndWeights != first.profile.preserveRigAndWeights ||
+            material.profile.categories != first.profile.categories ||
             material.category != category) {
             result->error = QStringLiteral("All slots in one batch must share Asset ID, UV Layout ID, output root, style, strength, design-preservation setting and asset category.");
             return false;
