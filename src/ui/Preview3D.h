@@ -4,6 +4,7 @@
 #include "material/GarmentComponent.h"
 
 #include <QImage>
+#include <QMatrix4x4>
 #include <QOpenGLFunctions_3_3_Core>
 #include <QOpenGLShaderProgram>
 #include <QOpenGLVertexArrayObject>
@@ -45,6 +46,7 @@ public:
         m_baseMeshVertexCount = sourceVertexCount;
     }
     int fittedGarmentCount() const { return int(m_garments.size()); }
+    bool applyGarmentBonePose(const QHash<QString, QMatrix4x4> &boneMatrices, QString *error = nullptr);
     bool loadMorphTarget(const QString &path, QString *error = nullptr);
     bool loadMorphTargetPair(const QString &channelId, const QString &lowPath, const QString &highPath, const QString &label, QString *error = nullptr);
     bool loadMorphTargetOneSided(const QString &channelId, const QString &path, const QString &label, QString *error = nullptr);
