@@ -55,6 +55,9 @@ qt_add_executable(MakeSkinStudio
     src/material/StyleTextureInput.h
     src/material/StyleTextureProcessor.cpp
     src/material/StyleTextureProcessor.h
+    src/material/DeterministicColorGradeBackend.cpp
+    src/material/DeterministicColorGradeBackend.h
+    src/material/IStyleTextureBackend.h
 )
 
 target_link_libraries(MakeSkinStudio PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets ZLIB::ZLIB)
@@ -164,6 +167,9 @@ if(BUILD_TESTING)
         src/material/StyleTextureInput.h
         src/material/StyleTextureProcessor.cpp
         src/material/StyleTextureProcessor.h
+        src/material/DeterministicColorGradeBackend.cpp
+        src/material/DeterministicColorGradeBackend.h
+        src/material/IStyleTextureBackend.h
     )
     target_include_directories(StyleTextureProcessorTests PRIVATE src)
     target_link_libraries(StyleTextureProcessorTests PRIVATE Qt6::Core Qt6::Gui)
