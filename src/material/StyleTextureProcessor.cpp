@@ -1,6 +1,7 @@
 #include "StyleTextureProcessor.h"
 
 #include <QCryptographicHash>
+#include <QColorSpace>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
