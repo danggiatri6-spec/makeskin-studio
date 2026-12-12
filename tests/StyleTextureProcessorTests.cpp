@@ -128,6 +128,38 @@ int main(int argc, char **argv)
     request.outputRoot = QDir(root).filePath(QStringLiteral("variants"));
     CHECK(!makeskin::StyleTextureProcessor::process(request, &result));
 
+    // A manifest-bound region mask is fingerprinted and checked again before
+    // processing, so replacing it after validation cannot silently alter output.
+    QImage validatedMask(32, 32, QImage::Format_Grayscale8);
+    validatedMask.fill(0);
+    const QString validatedMaskPath = QDir(root).filePath(QStringLiteral("validated-mask.png"));
+    CHECK(validatedMask.save(validatedMaskPath));
+    QJsonObject maskedManifest = QJsonDocument(makeManifest()).object();
+    maskedManifest.insert(QStringLiteral("region_mask"), QStringLiteral("validated-mask.png"));
+    makeskin::StyleTextureInput maskedInput;
+    CHECK(makeskin::StyleTextureInput::fromJson(
+        QJsonDocument(maskedManifest).toJson(QJsonDocument::Compact), root,
+        &maskedInput, &error));
+    CHECK(maskedInput.regionMaskSha256.size() == 64);
+    request.input = maskedInput;
+    request.regionMaskPath.clear();
+    request.outputRoot = QDir(root).filePath(QStringLiteral("variants-validated-mask"));
+    CHECK(makeskin::StyleTextureProcessor::process(request, &result));
+    QFile variantManifestFile(result.outputManifestPath);
+    CHECK(variantManifestFile.open(QIODevice::ReadOnly));
+    const QJsonObject variantManifest = QJsonDocument::fromJson(
+        variantManifestFile.readAll()).object();
+    CHECK(variantManifest.value(QStringLiteral("region_mask_applied")).toBool());
+    CHECK(variantManifest.value(QStringLiteral("region_mask_sha256")).toString()
+          == maskedInput.regionMaskSha256);
+    validatedMask.fill(255);
+    CHECK(validatedMask.save(validatedMaskPath));
+    request.outputRoot = QDir(root).filePath(QStringLiteral("variants-tampered-mask"));
+    CHECK(!makeskin::StyleTextureProcessor::process(request, &result));
+    CHECK(result.error.contains(QStringLiteral("Region mask changed")));
+
+    request.input = input;
+
     request.profile.styleId = QStringLiteral("anime");
     CHECK(!makeskin::StyleTextureProcessor::process(request, &result));
 
