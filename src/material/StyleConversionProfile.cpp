@@ -8,11 +8,6 @@
 namespace makeskin {
 namespace {
 
-bool containsExactlyOnce(const QStringList &values, const QString &value)
-{
-    return values.count(value) == 1;
-}
-
 bool parseBool(const QJsonObject &object, const QString &key,
                bool fallback, bool *value)
 {
