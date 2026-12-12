@@ -82,11 +82,17 @@ foreach ($file in $files) {
     $license="unknown"
     $source="Unverified local asset"
     $sourcePage=""
+    $category=Get-Category $relative $ext
     if ($relative -match '^community-packs/([^/]+)/') {
         if ($packManifest) {
-            $pack=$packManifest.packs | Where-Object id -eq $packId | Select-Object -First 1
-            if ($pack) {
-                $license=$pack.license; $source="MakeHuman Community"; $sourcePage=$pack.page
+            $packRecord=$packManifest.packs | Where-Object id -eq $packId | Select-Object -First 1
+            if ($packRecord) {
+                $license=$packRecord.license
+                $source="MakeHuman Community"
+                $sourcePage=$packRecord.page
+                # The official pack manifest is authoritative. Filename-only
+                # heuristics misclassify target packs such as animal01 as Accessories.
+                $category=$packRecord.category
             }
         }
     } elseif ($relative -match '^packs/([^/]+)/') {
@@ -120,10 +126,11 @@ foreach ($file in $files) {
         if ($pageAsset.license) { $license=$pageAsset.license }
     }
     if ($assetLicense) { $license=$assetLicense }
+    $previewPath=Get-Preview $file
     $entries += [pscustomobject]@{
         id=($relative.ToLowerInvariant() -replace '[^a-z0-9/._-]','-')
         name=$file.BaseName
-        category=(Get-Category $relative $ext)
+        category=$category
         relativePath=$relative
         format=$ext.TrimStart('.')
         packId=$packId
@@ -135,8 +142,8 @@ foreach ($file in $files) {
         thumbnailSourceUrl=if ($pageAsset) { $pageAsset.thumbnailUrl } else { "" }
         sha256=(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
         bytes=$file.Length
-        thumbnailPath=(Get-Preview $file)
-        previewStatus=if (Get-Preview $file) { "source-thumbnail" } else { "model-render-pending" }
+        thumbnailPath=$previewPath
+        previewStatus=if ($previewPath) { "source-thumbnail" } else { "model-render-pending" }
         compatibility="unverified"
     }
 }
