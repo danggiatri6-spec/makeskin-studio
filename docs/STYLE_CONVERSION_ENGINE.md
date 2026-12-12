@@ -187,19 +187,25 @@ Slots are processed sequentially and each slot is published atomically by the
 existing texture processor. If a later slot fails during execution, previously
 completed slots remain published; the result reports the completed count and
 per-slot outcomes. This is intentionally not described as a whole-batch
-transaction. A future UI queue can use this API to show progress and resume or
-retry failed slots without overwriting completed variants.
+transaction. The desktop dialog now accepts an asset-level JSON manifest and submits its
+material slots through this processor. It reports the completed count and
+per-slot result summary. Failed slots can be retried by rerunning the manifest;
+already-published slots are safely refused rather than overwritten.
 
 The batch processor is covered by tests for two-slot success, duplicate slot
 rejection, mismatched UV-layout rejection and empty-batch rejection. The
-desktop dialog does not yet expose a multi-slot queue; its current workflow
-still converts one material slot per invocation.
+asset-level manifest parser has separate tests for multi-slot parsing,
+duplicate slots, unsupported schema versions, Shape rejection and missing
+Base Color maps.
 
 ## Native application entry point
 
-The desktop application exposes the first conversion workflow under
-**Style Conversion → AI Texture Style Conversion**. The dialog selects a Base Color image and optional Normal, Roughness, Metallic,
-Ambient Occlusion, Emissive and Opacity maps from the same source folder. The
+The desktop application exposes the conversion workflow under
+**Style Conversion → AI Texture Style Conversion**. It retains the single-slot
+manual picker and also accepts a multi-material asset manifest. The batch
+manifest is selected as one JSON file; each material slot declares its own
+Base Color and optional Normal, Roughness, Metallic, Ambient Occlusion,
+Emissive and Opacity maps relative to the manifest directory. The
 manifest validator requires all supplied maps to have matching dimensions and
 keeps every resolved file inside that folder. The dialog exposes editable Asset
 ID, UV Layout ID and Material Slot provenance fields (with a filename-derived
@@ -208,8 +214,52 @@ Hair, Shoes or Accessories), strength, design-preservation preference, ComfyUI
 server, API workflow, checkpoint filename and output folder. The conversion
 runs on a worker thread.
 
-In this first material-set UI pass, Base Color is AI-converted while all other
-maps are copied byte-for-byte and fingerprinted in the output provenance
-manifest. Shape remains outside this dialog because it needs a separate
-geometry/morph conversion pipeline. The UI has not yet added a multi-asset
-queue, region-mask editor, or interactive before/after preview.
+In both single-slot and batch UI modes, Base Color is AI-converted while all
+other maps are copied byte-for-byte and fingerprinted in the output provenance
+manifest. Batch slots are processed sequentially on a worker thread. Shape
+remains outside this dialog because it needs a separate geometry/morph
+conversion pipeline. The UI has not yet added a multi-asset queue, region-mask
+editor, cancellation/resume controls, or interactive before/after preview.
+
+
+## Asset-level batch manifest format
+
+A batch manifest is UTF-8 JSON stored alongside the texture files. Every map
+path is relative to the manifest's directory and is validated by the same
+asset-root path, image-size, readability and SHA-256 checks used by a
+single-material manifest. Schema version 1 supports 1–64 unique material slots.
+All slots share one asset ID, UV layout ID and texture category. Shape is
+rejected here because it belongs to the geometry pipeline.
+
+```json
+{
+  "schema_version": 1,
+  "asset_id": "jacket_001",
+  "uv_layout_id": "jacket_uv_v1",
+  "category": "cloth",
+  "materials": [
+    {
+      "material_slot": "fabric",
+      "maps": {
+        "base_color": "fabric/base_color.png",
+        "normal": "fabric/normal.png",
+        "roughness": "fabric/roughness.png"
+      }
+    },
+    {
+      "material_slot": "metal_trim",
+      "maps": {
+        "base_color": "trim/base_color.png",
+        "metallic": "trim/metallic.png",
+        "roughness": "trim/roughness.png"
+      }
+    }
+  ]
+}
+```
+
+The UI validates the complete manifest before starting the batch, then reports
+per-slot completion. The current batch runner is sequential and is not a
+whole-batch transaction: if a later slot fails, earlier published slots remain.
+Rerunning the manifest is safe because completed variant directories are never
+overwritten; the user can inspect the reported slot and address its failure.
