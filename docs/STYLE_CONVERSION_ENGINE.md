@@ -253,7 +253,8 @@ rejected here because it belongs to the geometry pipeline.
         "base_color": "fabric/base_color.png",
         "normal": "fabric/normal.png",
         "roughness": "fabric/roughness.png"
-      }
+      },
+      "region_mask": "fabric/region-mask.png"
     },
     {
       "material_slot": "metal_trim",
@@ -261,7 +262,8 @@ rejected here because it belongs to the geometry pipeline.
         "base_color": "trim/base_color.png",
         "metallic": "trim/metallic.png",
         "roughness": "trim/roughness.png"
-      }
+      },
+      "region_mask": "trim/region-mask.png"
     }
   ]
 }
