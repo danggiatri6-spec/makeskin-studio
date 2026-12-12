@@ -45,6 +45,8 @@ qt_add_executable(MakeSkinStudio
     src/material/VertexBoneWeights.h
     src/material/SkinningDeformer.cpp
     src/material/SkinningDeformer.h
+    src/material/SkeletonDocument.cpp
+    src/material/SkeletonDocument.h
     src/material/AvatarMaterialProfile.cpp
     src/material/AvatarMaterialProfile.h
     src/material/MorphTargetDocument.cpp
@@ -199,6 +201,15 @@ if(BUILD_TESTING)
     target_link_libraries(SkinningDeformerTests PRIVATE Qt6::Core Qt6::Gui)
     add_test(NAME SkinningDeformerTests COMMAND SkinningDeformerTests)
 
+
+    add_executable(SkeletonDocumentTests
+        tests/SkeletonDocumentTests.cpp
+        src/material/SkeletonDocument.cpp
+        src/material/SkeletonDocument.h
+    )
+    target_include_directories(SkeletonDocumentTests PRIVATE src)
+    target_link_libraries(SkeletonDocumentTests PRIVATE Qt6::Core Qt6::Gui)
+    add_test(NAME SkeletonDocumentTests COMMAND SkeletonDocumentTests)
 
     add_executable(Preview3DMaterialSlotTests
         tests/Preview3DMaterialSlotTests.cpp
