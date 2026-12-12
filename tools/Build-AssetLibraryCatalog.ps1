@@ -11,11 +11,11 @@ if (-not (Test-Path -LiteralPath $AssetRoot)) { throw "Asset root not found: $As
 function Get-Field([string]$Path, [string]$Key) {
     if (-not (Test-Path -LiteralPath $Path)) { return "" }
     $pattern = "^\s*" + [regex]::Escape($Key) + "\s+(.+?)\s*$"
-    $matchInfo = Select-String -LiteralPath $Path -Pattern $pattern | Select-Object -Last 1
-    if ($matchInfo -and $matchInfo.Matches.Count -gt 0) {
-        return $matchInfo.Matches[0].Groups[1].Value.Trim().Trim('"')
+    $found = ""
+    foreach ($line in (Get-Content -LiteralPath $Path -TotalCount 80)) {
+        if ($line -match $pattern) { $found = $Matches[1].Trim().Trim('"') }
     }
-    return ""
+    return $found
 }
 
 function Get-Category([string]$Relative, [string]$Extension) {
@@ -44,6 +44,7 @@ function Get-Preview([IO.FileInfo]$File) {
         $candidate = $base + $extension
         if (Test-Path -LiteralPath $candidate) { return (Get-Relative $candidate) }
     }
+    if ($File.Extension.ToLowerInvariant() -notin @(".mhclo", ".proxy", ".mhmat")) { return "" }
     $reference = Get-Field $File.FullName "thumbnail"
     if (-not $reference) { $reference = Get-Field $File.FullName "thumbnail_file" }
     if ($reference) {
