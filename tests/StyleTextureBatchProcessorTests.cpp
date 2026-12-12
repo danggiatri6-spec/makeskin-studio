@@ -94,6 +94,21 @@ int main(int argc, char **argv)
     CHECK(resumedResult.items.at(0).skipped);
     CHECK(resumedResult.items.at(1).skipped);
 
+    makeskin::StyleTextureBatchRequest cancellable = batch;
+    for (auto &slot : cancellable.materials)
+        slot.outputRoot = QDir(temp.path()).filePath(QStringLiteral("cancelled-variants"));
+    int cancelChecks = 0;
+    makeskin::StyleTextureBatchResult cancelledResult;
+    const bool cancelledOk = makeskin::StyleTextureBatchProcessor::process(
+        cancellable, &cancelledResult, nullptr, {},
+        [&cancelChecks] { return ++cancelChecks > 1; });
+    CHECK(!cancelledOk);
+    CHECK(cancelledResult.cancelled);
+    CHECK(cancelledResult.completedCount == 1);
+    CHECK(cancelledResult.items.size() == 1);
+    CHECK(QFileInfo::exists(QDir(cancelledResult.items.first().result.outputDirectory)
+                            .filePath(QStringLiteral("variant.json"))));
+
     fabric.fill(QColor(12, 34, 56, 255));
     CHECK(fabric.save(QDir(temp.path()).filePath(QStringLiteral("fabric.png"))));
     makeskin::StyleTextureBatchResult changedSourceResult;
