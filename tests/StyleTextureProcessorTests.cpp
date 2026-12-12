@@ -4,6 +4,7 @@
 #include "material/IStyleTextureBackend.h"
 
 #include <QCoreApplication>
+#include <QColor>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
