@@ -50,17 +50,35 @@ jobs:
         shell: pwsh
         run: ./tools/Build-AssetLibraryCatalog.ps1
 
+      - name: Validate CC-BY attribution metadata
+        if: inputs.include_ccby
+        shell: pwsh
+        run: |
+          $packs = Get-Content assets/makehuman/community-download-manifest.json -Raw | ConvertFrom-Json
+          $metadata = @(Get-Content assets/makehuman/asset-pack-metadata.json -Raw | ConvertFrom-Json)
+          $missingPages = @($packs.packs | Where-Object { $_.license -eq "CC-BY" -and $_.assetMetadataStatus -ne "captured" })
+          $missingAuthors = @($metadata | Where-Object { $_.packLicense -eq "CC-BY" -and [string]::IsNullOrWhiteSpace($_.author) })
+          if ($missingPages.Count -gt 0 -or $missingAuthors.Count -gt 0) {
+            Write-Host "CC-BY pack pages without metadata: $($missingPages.id -join ', ')"
+            Write-Host "CC-BY asset rows without author: $($missingAuthors.name -join ', ')"
+            throw "CC-BY attribution metadata is incomplete; refusing to publish this bundle."
+          }
+
       - name: Write asset bundle summary
         shell: pwsh
         run: |
           $catalog = Get-Content assets/makehuman/asset-library.json -Raw | ConvertFrom-Json
           $packs = Get-Content assets/makehuman/community-download-manifest.json -Raw | ConvertFrom-Json
+          $metadata = @(Get-Content assets/makehuman/asset-pack-metadata.json -Raw | ConvertFrom-Json)
           $mpfb = Get-Content assets/makehuman/mpfb2/targets/makeskin-import-manifest.json -Raw | ConvertFrom-Json
+          $ccbyAssets = @($metadata | Where-Object { $_.packLicense -eq "CC-BY" })
           @(
             "## MakeHuman asset bundle",
             "",
             "- Indexed assets: $($catalog.totalAssets)",
             "- Downloaded packs: $($packs.includedPackCount)",
+            "- Per-asset attribution records: $($metadata.Count)",
+            "- CC-BY asset rows: $($ccbyAssets.Count)",
             "- CC-BY included: ${{ inputs.include_ccby }}",
             "- MPFB2 target files: $($mpfb.targetFiles)",
             "- MPFB2 example images: $($mpfb.exampleImages)",
