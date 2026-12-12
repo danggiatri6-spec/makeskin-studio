@@ -16,6 +16,7 @@ struct ComfyUIImageToImageConfig {
     QString saveImageNodeId;
     QString maskImageNodeId;
     int timeoutMs = 600000;
+    bool allowRemoteServer = false;
 };
 
 // Local ComfyUI HTTP API provider. Supply an API-format workflow JSON and
