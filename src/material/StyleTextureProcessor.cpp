@@ -242,6 +242,37 @@ bool StyleTextureProcessor::process(const StyleTextureProcessRequest &request,
     }
     converted.setColorSpace(source.colorSpace());
 
+    // Region masks are enforced centrally, not delegated to a particular
+    // backend/workflow. This guarantees black pixels remain byte-identical
+    // in color even when an AI provider ignores or miswires its mask input.
+    if (!mask.isNull()) {
+        const QImage sourceForBlend = source.convertToFormat(QImage::Format_RGBA8888);
+        const QImage maskForBlend = mask.convertToFormat(QImage::Format_Grayscale8);
+        for (int y = 0; y < converted.height(); ++y) {
+            uchar *destinationLine = converted.scanLine(y);
+            const uchar *sourceLine = sourceForBlend.constScanLine(y);
+            const uchar *maskLine = maskForBlend.constScanLine(y);
+            for (int x = 0; x < converted.width(); ++x) {
+                const int coverage = maskLine[x];
+                if (coverage >= 255) continue;
+                uchar *destinationPixel = destinationLine + x * 4;
+                const uchar *sourcePixel = sourceLine + x * 4;
+                if (coverage <= 0) {
+                    destinationPixel[0] = sourcePixel[0];
+                    destinationPixel[1] = sourcePixel[1];
+                    destinationPixel[2] = sourcePixel[2];
+                    continue;
+                }
+                const int inverse = 255 - coverage;
+                for (int channel = 0; channel < 3; ++channel) {
+                    destinationPixel[channel] = static_cast<uchar>(
+                        (int(sourcePixel[channel]) * inverse +
+                         int(destinationPixel[channel]) * coverage + 127) / 255);
+                }
+            }
+        }
+    }
+
     QSaveFile imageFile(baseOutput);
     if (!imageFile.open(QIODevice::WriteOnly) ||
         !converted.save(&imageFile, "PNG") || !imageFile.commit()) {
