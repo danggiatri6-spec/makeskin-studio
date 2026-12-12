@@ -77,6 +77,10 @@ bool StyleTextureInput::isValid(QString *error) const
         return fail(QStringLiteral("A base_color map is required."));
     if (maps.isEmpty())
         return fail(QStringLiteral("At least one texture map is required."));
+    if (!regionMaskPath.isEmpty() && regionMaskSha256.size() != 64)
+        return fail(QStringLiteral("Region mask is missing its SHA-256 fingerprint."));
+    if (regionMaskPath.isEmpty() && !regionMaskSha256.isEmpty())
+        return fail(QStringLiteral("Region mask fingerprint was supplied without a mask path."));
 
     QSet<int> seen;
     for (const auto &map : maps) {
@@ -190,6 +194,36 @@ bool StyleTextureInput::fromJson(const QByteArray &json,
             if (error) *error = QStringLiteral("Texture maps have mismatched dimensions.");
             return false;
         }
+    }
+
+    const QJsonValue maskValue = root.value(QStringLiteral("region_mask"));
+    if (!maskValue.isUndefined() && !maskValue.isNull()) {
+        if (!maskValue.isString() || maskValue.toString().trimmed().isEmpty()) {
+            if (error) *error = QStringLiteral("Region mask path must be a non-empty string when supplied.");
+            return false;
+        }
+        const QString maskRelative = QDir::fromNativeSeparators(maskValue.toString());
+        if (QDir::isAbsolutePath(maskRelative) || maskRelative == QStringLiteral("..") ||
+            maskRelative.startsWith(QStringLiteral("../"))) {
+            if (error) *error = QStringLiteral("Region mask path must stay inside the material asset root.");
+            return false;
+        }
+        const QFileInfo maskInfo(QDir(rootPath).filePath(maskRelative));
+        const QString maskCanonical = maskInfo.canonicalFilePath();
+        if (!maskInfo.isFile() || maskCanonical.isEmpty() ||
+            !isInsideRoot(rootPath, maskCanonical) || maskInfo.size() < 1 ||
+            maskInfo.size() > 256LL * 1024LL * 1024LL) {
+            if (error) *error = QStringLiteral("Region mask is missing, oversized or escapes the asset root.");
+            return false;
+        }
+        QImageReader maskReader(maskCanonical);
+        const QSize maskSize = maskReader.size();
+        if (!maskReader.canRead() || maskSize != parsed.dimensions) {
+            if (error) *error = QStringLiteral("Region mask must be readable and match the Base Color dimensions.");
+            return false;
+        }
+        parsed.regionMaskPath = maskCanonical;
+        if (!hashFile(maskCanonical, &parsed.regionMaskSha256, error)) return false;
     }
 
     if (!parsed.isValid(error)) return false;
