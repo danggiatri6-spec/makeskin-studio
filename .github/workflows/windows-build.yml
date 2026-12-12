@@ -168,7 +168,7 @@ jobs:
             throw "Packaged MakeHuman resources are incomplete: OBJ=$objCount MHMAT=$mhmatCount images=$imageCount MPFB2Targets=$($mpfbTargets.Count)"
           }
           New-Item -ItemType Directory -Force -Path "$stage/assets" | Out-Null
-          Copy-Item $assetSource "$stage/assets/makehuman" -Recurse -Force
+          Move-Item -LiteralPath $assetSource -Destination "$stage/assets/makehuman"
           Write-Host "Packaged MakeHuman resources: files=$($assetFiles.Count), OBJ=$objCount, MHMAT=$mhmatCount, images=$imageCount, MPFB2Targets=$($mpfbTargets.Count)"
 
           $windeployqt = Get-Command windeployqt -ErrorAction SilentlyContinue
