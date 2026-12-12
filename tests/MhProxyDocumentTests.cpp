@@ -10,7 +10,7 @@
 namespace {
 bool check(bool condition, const char *message)
 {
-    if (!condition) std::cerr << "FAILED: " << message << "\\n";
+    if (!condition) std::cerr << "FAILED: " << message << "\n";
     return condition;
 }
 }
@@ -20,27 +20,27 @@ int main()
     const auto root = std::filesystem::temp_directory_path() / "makeskin_proxy_document_test";
     std::filesystem::remove_all(root);
     std::filesystem::create_directories(root / "materials");
-    std::ofstream(root / "body.obj") << "# test mesh\\n";
-    std::ofstream(root / "materials" / "body.mhmat") << "name test\\n";
+    std::ofstream(root / "body.obj") << "# test mesh\n";
+    std::ofstream(root / "materials" / "body.mhmat") << "name test\n";
     const auto proxyPath = root / "female.proxy";
     {
         std::ofstream proxy(proxyPath);
-        proxy << "# CC0 test proxy\\n"
-              << "# author MakeHuman Community\\n"
-              << "name Female Base Proxy\\n"
-              << "basemesh hm08\\n"
-              << "obj_file body\\n"
-              << "material materials/body.mhmat\\n"
-              << "x_scale 0 1 2.0\\n"
-              << "verts 0\\n"
-              << "\\n"
-              << "0\\n"
-              << "0 1 2 0.5 0.25 0.25 0.1 0.0 0.0\\n"
-              << "2\\n"
-              << "0 1 2 0.5 0.25 0.25\\n"
-              << "\\n"
-              << "delete_verts\\n"
-              << "10 - 12 20\\n";
+        proxy << "# CC0 test proxy\n"
+              << "# author MakeHuman Community\n"
+              << "name Female Base Proxy\n"
+              << "basemesh hm08\n"
+              << "obj_file body\n"
+              << "material materials/body.mhmat\n"
+              << "x_scale 0 1 2.0\n"
+              << "verts 0\n"
+              << "\n"
+              << "0\n"
+              << "0 1 2 0.5 0.25 0.25 0.1 0.0 0.0\n"
+              << "2\n"
+              << "0 1 2 0.5 0.25 0.25\n"
+              << "\n"
+              << "delete_verts\n"
+              << "10 - 12 20\n";
     }
 
     makeskin::MhProxyDocument document;
@@ -81,25 +81,25 @@ int main()
 
     {
         std::ofstream invalid(root / "invalid.proxy");
-        invalid << "name missing mesh\\n";
+        invalid << "name missing mesh\n";
     }
     if (!check(!document.loadFromFile((root / "invalid.proxy").string(), &error), "missing OBJ rejected")) return 1;
     if (!check(!error.empty(), "parse failure reports error")) return 1;
 
     {
         std::ofstream malformed(root / "malformed.proxy");
-        malformed << "obj_file body.obj\\nverts 0\\n0 1 2\\n";
+        malformed << "obj_file body.obj\nverts 0\n0 1 2\n";
     }
     if (!check(!document.loadFromFile((root / "malformed.proxy").string(), &error), "malformed mapping rejected")) return 1;
 
     {
         std::ofstream shear(root / "shear.proxy");
-        shear << "obj_file body.obj\\nshear_x 0.1\\nverts 0\\n0\\n";
+        shear << "obj_file body.obj\nshear_x 0.1\nverts 0\n0\n";
     }
     if (!check(document.loadFromFile((root / "shear.proxy").string(), &error), "shear proxy metadata parses")) return 1;
     if (!check(!document.fitVertices(base, 1, &fitted, &error), "unsupported shear fitting fails closed")) return 1;
 
     std::filesystem::remove_all(root);
-    std::cout << "MhProxyDocument tests passed\\n";
+    std::cout << "MhProxyDocument tests passed\n";
     return 0;
 }
