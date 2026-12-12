@@ -81,16 +81,6 @@ foreach ($file in $files) {
     if ($file.Name.ToLowerInvariant().EndsWith(".target.gz")) { $ext=".target.gz" }
     $metadataPath=$file.FullName
     $packId=""
-    if ($relative -match '^community-packs/([^/]+)/') { $packId=$Matches[1] }
-    elseif ($relative -match '^packs/([^/]+)/') { $packId=$Matches[1] }
-    elseif ($relative -match '^mh2-community-packs/([^/]+)/') { $packId=$Matches[1] }
-    elseif ($relative -match '^mpfb2/') { $packId="mpfb2-shape-targets" }
-    $license="unknown"
-    $source="Unverified local asset"
-    $sourcePage=""
-    $category=Get-Category $relative $ext
-    $author=""
-    $attributionStatus="not-required"
     if ($relative -match '^community-packs/([^/]+)/') {
         if ($packManifest) {
             $packRecord=$packManifest.packs | Where-Object id -eq $packId | Select-Object -First 1
@@ -98,9 +88,16 @@ foreach ($file in $files) {
                 $license=$packRecord.license
                 $source="MakeHuman Community"
                 $sourcePage=$packRecord.page
-                # The official pack manifest is authoritative. Filename-only
-                # heuristics misclassify target packs such as animal01 as Accessories.
-                if ($packRecord.id -eq "makehuman_system_assets" -and $relative -match '^community-packs/[^/]+/(.+) { $attributionStatus="author-review-required" }
+                # The official system pack contains multiple asset types. For it,
+                # classify by the asset's own folder rather than its pack label.
+                if ($packRecord.id -eq "makehuman_system_assets" -and $relative -match '^community-packs/[^/]+/(.+)$') {
+                    $category=Get-Category $Matches[1] $ext
+                } else {
+                    $category=$packRecord.category
+                }
+                if ($license -match '^CC-BY') {
+                    $attributionStatus="author-review-required"
+                }
             }
         }
     } elseif ($relative -match '^mh2-community-packs/([^/]+)/') {
