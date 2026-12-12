@@ -158,6 +158,33 @@ int main(int argc, char **argv)
         std::cerr << "Custom MakeHuman .mhw weights were not attached to the garment.\\n";
         return 1;
     }
+    const QString inheritedProxyPath = directory.filePath("garment-inherited.proxy");
+    QFile inheritedProxy(inheritedProxyPath);
+    if (!inheritedProxy.open(QIODevice::WriteOnly | QIODevice::Text)) return 1;
+    const QByteArray inheritedProxyData =
+        "name Inherited Weight Garment\\n"
+        "basemesh hm08\\n"
+        "obj_file garment\\n"
+        "verts\\n"
+        "0\\n1\\n2\\n3\\n";
+    if (inheritedProxy.write(inheritedProxyData) != inheritedProxyData.size()) return 1;
+    inheritedProxy.close();
+
+    makeskin::VertexBoneWeights::Groups baseWeights;
+    baseWeights["upper_arm.L"].insert(0, 0.8f);
+    baseWeights["upper_arm.L"].insert(1, 0.4f);
+    baseWeights["spine01"].insert(0, 0.2f);
+    baseWeights["spine01"].insert(1, 0.6f);
+    preview.setBaseMeshBoneWeights(baseWeights);
+    std::unique_ptr<makeskin::GarmentComponent> inheritedGarment;
+    if (!preview.createFittedGarmentComponent(inheritedProxyPath, referencePath,
+                                               &inheritedGarment, &error) ||
+        !inheritedGarment || !inheritedGarment->hasBoneWeights() ||
+        qAbs(inheritedGarment->boneWeights().groups().value("upper_arm.L").value(1) - 0.4f) > 0.0001f) {
+        std::cerr << "Base mesh bone weights were not inherited through proxy mappings: "
+                  << error.toStdString() << "\\n";
+        return 1;
+    }
     if (qAbs(garment->sourcePositions()[1].x() - 1.5f) > 0.0001f) {
         std::cerr << "Garment did not use the combined macro + ordinary morph snapshot.\\n";
         return 1;
