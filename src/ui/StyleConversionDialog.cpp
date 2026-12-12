@@ -52,7 +52,7 @@ StyleConversionDialog::StyleConversionDialog(QWidget *parent)
     : QDialog(parent)
 {
     setWindowTitle(tr("AI Style Conversion — Semi-realistic"));
-    resize(720, 650);
+    resize(760, 820);
 
     auto *layout = new QVBoxLayout(this);
     auto *form = new QFormLayout();
