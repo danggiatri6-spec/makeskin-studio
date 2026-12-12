@@ -4,6 +4,7 @@
 #include "StyleTextureInput.h"
 
 #include <QString>
+#include <QStringList>
 
 namespace makeskin {
 
