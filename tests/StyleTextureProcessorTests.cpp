@@ -134,7 +134,7 @@ int main(int argc, char **argv)
     validatedMask.fill(0);
     const QString validatedMaskPath = QDir(root).filePath(QStringLiteral("validated-mask.png"));
     CHECK(validatedMask.save(validatedMaskPath));
-    QJsonObject maskedManifest = QJsonDocument(makeManifest()).object();
+    QJsonObject maskedManifest = QJsonDocument::fromJson(makeManifest()).object();
     maskedManifest.insert(QStringLiteral("region_mask"), QStringLiteral("validated-mask.png"));
     makeskin::StyleTextureInput maskedInput;
     CHECK(makeskin::StyleTextureInput::fromJson(
