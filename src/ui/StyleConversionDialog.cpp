@@ -21,6 +21,8 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
+#include <QListWidget>
+#include <QListWidgetItem>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QMap>
@@ -106,11 +108,17 @@ StyleConversionDialog::StyleConversionDialog(QWidget *parent)
     connect(batchButton, &QPushButton::clicked, this, &StyleConversionDialog::chooseBatchManifest);
     connect(clearBatchButton, &QPushButton::clicked, this, [this] {
         m_batchManifest->clear();
+        m_batchQueue->clear();
         m_batchInfo->setText(tr("Single-slot mode is used when no batch manifest is loaded."));
     });
     m_batchInfo = new QLabel(tr("Single-slot mode is used when no batch manifest is loaded."), this);
     m_batchInfo->setWordWrap(true);
     form->addRow(tr("Batch queue"), m_batchInfo);
+    m_batchQueue = new QListWidget(this);
+    m_batchQueue->setMaximumHeight(120);
+    m_batchQueue->setAlternatingRowColors(true);
+    m_batchQueue->setToolTip(tr("Per-material-slot progress for the current batch."));
+    layout->addWidget(m_batchQueue);
 
     m_assetId = new QLineEdit(this);
     m_assetId->setPlaceholderText(tr("Stable source asset identifier"));
@@ -367,6 +375,11 @@ void StyleConversionDialog::startBatchConversion()
     const QString modelId = m_model->text().trimmed();
     const int slotCount = batch.materials.size();
 
+    m_batchQueue->clear();
+    for (const makeskin::StyleTextureProcessRequest &item : batch.materials) {
+        auto *row = new QListWidgetItem(tr("%1 — Waiting").arg(item.input.materialSlot), m_batchQueue);
+        row->setData(Qt::UserRole, item.input.materialSlot);
+    }
     m_run->setEnabled(false);
     m_batchInfo->setText(tr("Validated %1 material slots. Processing sequentially; completed slots are kept if a later slot fails.")
                              .arg(slotCount));
@@ -378,7 +391,28 @@ void StyleConversionDialog::startBatchConversion()
         makeskin::AIStyleTextureBackend backend(
             &provider, makeskin::AIStyleTextureBackendConfig{modelId, 0, false});
         makeskin::StyleTextureBatchResult result;
-        makeskin::StyleTextureBatchProcessor::process(batch, &result, &backend);
+        const auto progress = [guard](const QString &slot, const QString &state,
+                                      int current, int total) {
+            if (!guard) return;
+            QMetaObject::invokeMethod(guard, [guard, slot, state, current, total] {
+                if (!guard || !guard->m_batchQueue) return;
+                for (int row = 0; row < guard->m_batchQueue->count(); ++row) {
+                    QListWidgetItem *entry = guard->m_batchQueue->item(row);
+                    if (entry->data(Qt::UserRole).toString() != slot) continue;
+                    QString label;
+                    if (state == QStringLiteral("processing")) label = guard->tr("Processing");
+                    else if (state == QStringLiteral("completed")) label = guard->tr("Completed");
+                    else if (state == QStringLiteral("skipped")) label = guard->tr("Already complete — skipped");
+                    else if (state == QStringLiteral("failed")) label = guard->tr("Failed");
+                    else label = state;
+                    entry->setText(QStringLiteral("%1 — %2").arg(slot, label));
+                    break;
+                }
+                guard->m_status->setText(guard->tr("Material slot %1 of %2: %3")
+                    .arg(current).arg(total).arg(slot));
+            }, Qt::QueuedConnection);
+        };
+        makeskin::StyleTextureBatchProcessor::process(batch, &result, &backend, progress);
         if (guard) {
             QMetaObject::invokeMethod(guard, [guard, result, slotCount] {
                 if (!guard) return;
