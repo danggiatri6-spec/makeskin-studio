@@ -410,11 +410,10 @@ bool Preview3D::setMacroTargetStack(const QVector<QPair<QString, float>> &target
                                         .arg(entry.first, QString::fromStdString(parseError));
                 return false;
             }
-            m_targetDeltaCache.insert(cacheKey, {});
             QHash<int, QVector3D> deltas;
             for (const auto &delta : target.deltas())
                 deltas.insert(delta.vertexIndex, delta.offset);
-            m_targetDeltaCache[cacheKey] = deltas;
+            m_targetDeltaCache.insert(cacheKey, deltas);
             m_targetBaseMeshCache.insert(cacheKey, QString::fromStdString(target.baseMesh()));
             m_targetMaxVertexCache.insert(cacheKey, target.maximumVertexIndex());
         }
