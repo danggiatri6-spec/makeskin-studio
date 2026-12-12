@@ -27,7 +27,11 @@ function Get-Relative([string]$Path) {
     return $Path.Substring($AssetRoot.TrimEnd([IO.Path]::DirectorySeparatorChar).Length).TrimStart([IO.Path]::DirectorySeparatorChar).Replace("\\","/")
 }
 function Get-Preview([IO.FileInfo]$File) {
-    $base=[IO.Path]::Combine($File.DirectoryName,$File.BaseName)
+    $baseName=$File.BaseName
+    if ($File.Name.ToLowerInvariant().EndsWith(".target.gz")) {
+        $baseName=$File.Name.Substring(0,$File.Name.Length - ".target.gz".Length)
+    }
+    $base=[IO.Path]::Combine($File.DirectoryName,$baseName)
     foreach ($ext in @(".thumb",".png",".jpg",".jpeg",".webp")) {
         $candidate=$base+$ext
         if (Test-Path -LiteralPath $candidate) { return (Get-Relative $candidate) }
@@ -45,6 +49,12 @@ $files=Get-ChildItem -LiteralPath $AssetRoot -File -Recurse | Where-Object {
     $ext=$_.Extension.ToLowerInvariant()
     $allowed -contains $ext -or $_.Name.ToLowerInvariant().EndsWith(".target.gz")
 }
+# Load the pack manifest once; parsing it for every asset is needlessly expensive.
+$packManifestPath=Join-Path $AssetRoot "asset-packs-manifest.json"
+$packManifest=$null
+if (Test-Path -LiteralPath $packManifestPath) {
+    $packManifest=Get-Content -LiteralPath $packManifestPath -Raw | ConvertFrom-Json
+}
 $entries=@()
 foreach ($file in $files) {
     $relative=Get-Relative $file.FullName
@@ -59,19 +69,21 @@ foreach ($file in $files) {
     $source="MakeHuman Community"
     $sourcePage="https://www.makehumancommunity.org/"
     if ($packId) {
-        $manifestPath=Join-Path $AssetRoot "asset-packs-manifest.json"
-        if (Test-Path -LiteralPath $manifestPath) {
-            $manifest=Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-            $pack=$manifest.packs | Where-Object id -eq $packId | Select-Object -First 1
+        if ($packManifest) {
+            $pack=$packManifest.packs | Where-Object id -eq $packId | Select-Object -First 1
             if ($pack) { $license=$pack.license; $sourcePage=$pack.page }
         }
         if ($packId -match '^makehuman-') {
             $sourcePage="https://github.com/makehumancommunity/makehuman"
         }
     }
-    $author=Get-Field $metadataPath "author"
-    if (-not $author) { $author=Get-Field $metadataPath "authors" }
-    $assetLicense=Get-Field $metadataPath "license"
+    $author=""
+    $assetLicense=""
+    if ($ext -in @(".mhclo",".proxy",".mhmat",".target")) {
+        $author=Get-Field $metadataPath "author"
+        if (-not $author) { $author=Get-Field $metadataPath "authors" }
+        $assetLicense=Get-Field $metadataPath "license"
+    }
     if ($assetLicense) { $license=$assetLicense }
     $entries += [pscustomobject]@{
         id=($relative.ToLowerInvariant() -replace '[^a-z0-9/._-]','-')
