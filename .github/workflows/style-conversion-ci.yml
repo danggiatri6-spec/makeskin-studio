@@ -90,4 +90,4 @@ jobs:
         run: cmake --build build-style --config Release --parallel --target StyleConversionProfileTests StyleTextureInputTests StyleTextureProcessorTests StylePromptPolicyTests AIStyleTextureBackendTests ComfyUIImageToImageProviderTests StyleTextureBatchProcessorTests StyleTextureBatchManifestTests MakeSkinStudio
 
       - name: Run style conversion tests
-        run: ctest --test-dir build-style -C Release --output-on-failure -R "^(StyleConversionProfileTests|StyleTextureInputTests|StyleTextureProcessorTests|StylePromptPolicyTests|AIStyleTextureBackendTests|ComfyUIImageToImageProviderTests|StyleTextureBatchProcessorTests|StyleTextureBatchManifestTests )$"
+        run: ctest --test-dir build-style -C Release --output-on-failure -R "^(StyleConversionProfileTests|StyleTextureInputTests|StyleTextureProcessorTests|StylePromptPolicyTests|AIStyleTextureBackendTests|ComfyUIImageToImageProviderTests|StyleTextureBatchProcessorTests|StyleTextureBatchManifestTests)$"
