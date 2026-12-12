@@ -99,8 +99,8 @@ StyleConversionDialog::StyleConversionDialog(QWidget *parent)
     form->addRow(tr("API workflow JSON"), workflowRow);
     connect(workflowButton, &QPushButton::clicked, this, &StyleConversionDialog::chooseWorkflow);
 
-    m_model = new QLineEdit(QStringLiteral("local-checkpoint"), this);
-    form->addRow(tr("Model label"), m_model);
+    m_model = new QLineEdit(QStringLiteral("REPLACE_WITH_INSTALLED_CHECKPOINT.safetensors"), this);
+    form->addRow(tr("ComfyUI checkpoint filename"), m_model);
 
     auto *outputRow = new QWidget(this);
     auto *outputLayout = new QHBoxLayout(outputRow);
