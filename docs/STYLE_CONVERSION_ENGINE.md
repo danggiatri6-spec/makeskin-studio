@@ -221,14 +221,14 @@ ID, UV Layout ID and Material Slot provenance fields (with a filename-derived
 Asset ID default), as well as one of the five texture categories (Skin, Cloth,
 Hair, Shoes or Accessories), strength, design-preservation preference, ComfyUI
 server, API workflow, checkpoint filename and output folder. The conversion
-runs on a worker thread. Single-slot mode also accepts an optional grayscale region mask (white = full conversion, black = preserve source); the mask must match the Base Color dimensions. The mask selector is currently single-slot only.
+runs on a worker thread. Single-slot mode also accepts an optional grayscale region mask (white = full conversion, black = preserve source); it is fingerprinted and must match the Base Color dimensions. Batch mode takes masks from each material entry's own region_mask field; the single-slot mask picker is not applied to batch slots.
 
 In both single-slot and batch UI modes, Base Color is AI-converted while all
 other maps are copied byte-for-byte and fingerprinted in the output provenance
 manifest. Batch slots are processed sequentially on a worker thread. Shape
 remains outside this dialog because it needs a separate geometry/morph
 conversion pipeline. The UI has not yet added a multi-asset queue, region-mask
-editor, cancellation/resume controls, or interactive before/after preview.
+editor, cancellation/resume controls, or an interactive mask-painting editor / before-after comparison workspace.
 
 
 ## Asset-level batch manifest format
