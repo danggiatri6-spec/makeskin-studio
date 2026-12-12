@@ -1,6 +1,7 @@
 #include "BvhDocument.h"
 
 #include <QFile>
+#include <QFileInfo>
 #include <QQuaternion>
 #include <QRegularExpression>
 #include <QStringList>
