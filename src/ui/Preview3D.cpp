@@ -916,6 +916,32 @@ bool Preview3D::addFittedGarmentProxy(const QString &proxyPath,
     return true;
 }
 
+bool Preview3D::applyGarmentBonePose(const QHash<QString, QMatrix4x4> &boneMatrices,
+                                        QString *error)
+{
+    if (m_garments.empty()) {
+        if (error) *error = "No fitted garment components are attached.";
+        return false;
+    }
+    if (m_glReady) makeCurrent();
+    for (auto &garment : m_garments) {
+        if (!garment || !garment->component) continue;
+        if (!garment->component->applyBonePose(boneMatrices, error)) {
+            if (m_glReady) doneCurrent();
+            return false;
+        }
+        if (m_glReady && !uploadGarmentResource(garment.get(), false)) {
+            if (m_glReady) doneCurrent();
+            if (error) *error = "Failed to upload skinned garment vertex positions.";
+            return false;
+        }
+    }
+    if (m_glReady) doneCurrent();
+    update();
+    if (error) error->clear();
+    return true;
+}
+
 bool Preview3D::uploadGarmentResource(GarmentGpuResource *resource, bool uploadIndices)
 {
     if (!m_glReady || !resource || !resource->component || !resource->component->isValid())
