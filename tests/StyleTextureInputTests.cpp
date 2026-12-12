@@ -87,6 +87,13 @@ int main(int argc, char **argv)
     CHECK(!makeskin::StyleTextureInput::fromJson(
         QJsonDocument(maskManifest).toJson(QJsonDocument::Compact), root, &input, &error));
 
+    QImage wrongMaskSize(32, 32, QImage::Format_Grayscale8);
+    wrongMaskSize.fill(255);
+    CHECK(wrongMaskSize.save(QDir(root).filePath(QStringLiteral("textures/wrong-mask.png"))));
+    maskManifest.insert(QStringLiteral("region_mask"), QStringLiteral("textures/wrong-mask.png"));
+    CHECK(!makeskin::StyleTextureInput::fromJson(
+        QJsonDocument(maskManifest).toJson(QJsonDocument::Compact), root, &input, &error));
+
     QImage wrongSize(32, 32, QImage::Format_RGB32);
     wrongSize.fill(Qt::gray);
     CHECK(wrongSize.save(QDir(root).filePath(QStringLiteral("textures/wrong.png"))));
