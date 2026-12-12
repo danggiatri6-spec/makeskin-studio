@@ -2,7 +2,7 @@ name: Windows Build
 
 concurrency:
   group: windows-build-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 on:
   push:
     branches: [ main ]
@@ -17,6 +17,7 @@ on:
       - "tools/Import-MPFB2ShapeAssets.ps1"
       - "tools/Build-AssetLibraryCatalog.ps1"
       - "assets/makehuman/morphs/**"
+      - "assets/avatar-styles/**"
       - "assets/makehuman/asset-packs-manifest.json"
       - "assets/makehuman/README.md"
       - ".github/workflows/windows-build.yml"
@@ -202,6 +203,7 @@ jobs:
             "Run MakeSkinStudio.exe. Qt runtime libraries and platform plugins are bundled."
             "This package does not require Qt, CMake, or a separate MakeHuman asset download."
             "The complete bundled MakeHuman Community asset packs, CC0 and attributed CC-BY resources, MPFB2 Shape targets, native thumbnails and catalog are under assets/makehuman."
+            "Avatar style presets are under assets/avatar-styles."
           ) | Set-Content "$stage/README.txt" -Encoding UTF8
 
           Compress-Archive -Path "$stage/*" -DestinationPath "package/MakeSkinStudio-Windows-x64.zip" -Force
