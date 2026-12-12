@@ -1041,7 +1041,7 @@ void MainWindow::loadMakeHumanProxyFile(const QString &path)
     makeskin::MhProxyDocument proxy;
     std::string proxyError;
     if (!proxy.loadFromFile(path.toStdString(), &proxyError)) {
-        QMessageBox::warning(this, "Invalid MakeHuman Proxy",
+        QMessageBox::warning(this, tr("Invalid MakeHuman Proxy"),
                              QString::fromStdString(proxyError));
         return;
     }
@@ -1049,108 +1049,32 @@ void MainWindow::loadMakeHumanProxyFile(const QString &path)
     const QString objPath = QString::fromStdString(
         makeskin::MhProxyDocument::resolveReferencePath(
             path.toStdString(), proxy.objFile(), ".obj"));
-    if (!QFileInfo::exists(objPath)) {
-        QMessageBox::warning(this, "Proxy Mesh Not Found",
-            "The OBJ referenced by this proxy was not found:\n" + objPath);
-        return;
-    }
+    const QString materialPath = proxy.materialFile().empty()
+        ? QString()
+        : QString::fromStdString(makeskin::MhProxyDocument::resolveReferencePath(
+              path.toStdString(), proxy.materialFile(), ".mhmat"));
 
-    QString error;
-    if (!m_preview3D->loadObjMesh(objPath, &error)) {
-        QMessageBox::warning(this, "Cannot load proxy mesh", error);
-        return;
-    }
-    if (m_shapeEditor) m_shapeEditor->setMeshLoaded(false);
-    refreshMaterialSlotSelectors();
-    updatePreviewMaterialTextures();
-
-    m_morphWeight->setEnabled(false);
-    m_morphWeight->setValue(50);
-    m_morphTargetLabel->setText(tr("No muscle preset loaded"));
-
-    makeskin::MhMatDocument material;
-    bool hasMaterial = false;
-    QString materialPath;
-    if (!proxy.materialFile().empty()) {
-        materialPath = QString::fromStdString(
-            makeskin::MhProxyDocument::resolveReferencePath(
-                path.toStdString(), proxy.materialFile(), ".mhmat"));
-        std::string parseError;
-        hasMaterial = QFileInfo::exists(materialPath) &&
-            material.loadFromFile(materialPath.toStdString(), &parseError);
-    }
-
-    const auto profile = makeskin::AvatarMaterialProfile::fromMakeHuman(
-        proxy.name(), proxy.baseMesh(), hasMaterial ? &material : nullptr,
-        [&]() {
-            std::vector<std::string> names;
-            for (const auto& name : m_preview3D->materialSlotNames())
-                names.push_back(name.toStdString());
-            return names;
-        }());
-
-    QString report = "Proxy: " + QFileInfo(path).fileName() +
-                     "\nMesh: " + QFileInfo(objPath).fileName() +
-                     "\nDetected material role: " +
-                     QString::fromLatin1(makeskin::AvatarMaterialProfile::roleName(profile.detectedRole));
+    // A .proxy OBJ is a fitted clothing/hair/accessory component, not an avatar
+    // basemesh. Until the component renderer exists, inspect metadata only.
+    // Never route it through loadObjMesh() or setBaseTexture(): both replace
+    // the currently edited avatar/skin and make a proxy activation destructive.
+    QString report = tr("Proxy: %1").arg(QFileInfo(path).fileName());
+    report += tr("\nReferenced component OBJ: %1")
+                  .arg(QFileInfo::exists(objPath) ? objPath : tr("Missing: %1").arg(objPath));
     if (!proxy.baseMesh().empty())
-        report += "\nDeclared basemesh: " + QString::fromStdString(proxy.baseMesh());
-
-    if (!proxy.materialFile().empty()) {
-        if (hasMaterial) {
-            const auto diffuse = material.value("diffuseTexture");
-            if (!diffuse.empty()) {
-                const QString texturePath = QString::fromStdString(
-                    makeskin::MhMatDocument::resolveTexturePath(
-                        materialPath.toStdString(), diffuse));
-                if (QFileInfo::exists(texturePath) && m_uvEditor->setBaseTexture(texturePath))
-                    report += "\nSkin texture loaded: " + QFileInfo(texturePath).fileName();
-                else
-                    report += "\nMaterial texture could not be loaded: " + texturePath;
-            }
-        } else {
-            report += "\nMaterial file missing or unreadable: " + materialPath;
-        }
-    } else {
-        report += "\nNo material entry; choose a skin separately from MakeHuman Assets.";
-    }
-
-    // Only apply unambiguous role-name matches. Generic slots remain manual.
-    QString suggestedHead;
-    QString suggestedBody;
-    for (const auto& suggestion : profile.suggestions) {
-        if (suggestion.confidence < 80) continue;
-        if (suggestion.role == makeskin::AvatarMaterialRole::Head && suggestedHead.isEmpty())
-            suggestedHead = QString::fromStdString(suggestion.slotName);
-        if (suggestion.role == makeskin::AvatarMaterialRole::Body && suggestedBody.isEmpty())
-            suggestedBody = QString::fromStdString(suggestion.slotName);
-    }
-    if (!suggestedHead.isEmpty() && suggestedHead != suggestedBody) {
-        const int index = m_headMaterialSlot->findData(suggestedHead);
-        if (index > 0) {
-            m_headMaterialSlot->setCurrentIndex(index);
-            QSettings().setValue("textureLayout/material/head", suggestedHead);
-            report += "\nSuggested Head slot: " + suggestedHead + " (high-confidence name match)";
-        }
-    }
-    if (!suggestedBody.isEmpty() && suggestedBody != suggestedHead) {
-        const int index = m_bodyMaterialSlot->findData(suggestedBody);
-        if (index > 0) {
-            m_bodyMaterialSlot->setCurrentIndex(index);
-            QSettings().setValue("textureLayout/material/body", suggestedBody);
-            report += "\nSuggested Body slot: " + suggestedBody + " (high-confidence name match)";
-        }
-    }
-    if (profile.suggestions.empty())
-        report += "\nNo reliable Head/Body slot names found; manual mapping is required.";
-
-
+        report += tr("\nRequired basemesh: %1").arg(QString::fromStdString(proxy.baseMesh()));
+    if (!materialPath.isEmpty())
+        report += tr("\nReferenced material: %1")
+                      .arg(QFileInfo::exists(materialPath) ? materialPath
+                                                           : tr("Missing: %1").arg(materialPath));
     if (proxy.hasFittingData())
-        report += "\nProxy fitting metadata detected (not applied to this static preview).";
-    QMessageBox::information(this, "MakeHuman Proxy Loaded", report +
-        "\n\nNote: this loads the proxy's static OBJ for visual preview. "
-        "It does not yet apply MakeHuman's vertex-fitting weights or rigging.");
-    statusBar()->showMessage("MakeHuman proxy preview loaded: " + QFileInfo(path).fileName(), 6000);
+        report += tr("\nVertex-fitting metadata detected.");
+
+    QMessageBox::information(this, tr("MakeHuman Proxy Inspected"),
+        report + tr("\n\nThe current Avatar preview and skin were left unchanged. "
+                    "Proxy component fitting and attachment are not yet implemented."));
+    statusBar()->showMessage(
+        tr("Proxy metadata inspected (no preview replacement): %1").arg(QFileInfo(path).fileName()), 6000);
 }
 
 void MainWindow::switchTextureTarget()

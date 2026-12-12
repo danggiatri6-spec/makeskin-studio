@@ -1,7 +1,8 @@
 #include "material/AvatarStyleProfile.h"
+#define CHECK(condition) do { if (!(condition)) return 1; } while (false)
+
 
 #include <QByteArray>
-#include <cassert>
 
 int main()
 {
@@ -18,33 +19,33 @@ int main()
       "unavailable_controls":["eye_scale"],
       "materials":{"skin_shader":"pbr_skin","skin_roughness":{"default":0.6}}
     })json";
-    assert(makeskin::AvatarStyleProfile::fromJson(valid, &profile, &error));
-    assert(profile.isValid());
-    assert(profile.isCompatible("mpfb2-hm08-v1", "hm08-test-hash"));
-    assert(!profile.isCompatible("makeskin-anime-human-v1", "hm08-test-hash"));
-    assert(!profile.isCompatible("mpfb2-hm08-v1", "different-hash"));
-    assert(profile.semanticTargetBindings.value("jaw_width").size() == 2);
-    assert(profile.unavailableControls.contains("eye_scale"));
-    assert(profile.skinShader == "pbr_skin");
+    CHECK(makeskin::AvatarStyleProfile::fromJson(valid, &profile, &error));
+    CHECK(profile.isValid());
+    CHECK(profile.isCompatible("mpfb2-hm08-v1", "hm08-test-hash"));
+    CHECK(!profile.isCompatible("makeskin-anime-human-v1", "hm08-test-hash"));
+    CHECK(!profile.isCompatible("mpfb2-hm08-v1", "different-hash"));
+    CHECK(profile.semanticTargetBindings.value("jaw_width").size() == 2);
+    CHECK(profile.unavailableControls.contains("eye_scale"));
+    CHECK(profile.skinShader == "pbr_skin");
 
     makeskin::AvatarStyleProfile shippedSemi;
-    assert(makeskin::AvatarStyleProfile::loadFromFile(
+    CHECK(makeskin::AvatarStyleProfile::loadFromFile(
         "assets/avatar-styles/semi-realistic.json", &shippedSemi, &error));
-    assert(shippedSemi.semanticTargetBindings.value("head_shape").size() >= 4);
-    assert(shippedSemi.semanticTargetBindings.value("eye_shape").size() >= 4);
-    assert(shippedSemi.semanticTargetBindings.contains("nose_shape"));
-    assert(shippedSemi.unavailableControls.contains("independent_eye_geometry"));
+    CHECK(shippedSemi.semanticTargetBindings.value("head_shape").size() >= 4);
+    CHECK(shippedSemi.semanticTargetBindings.value("eye_shape").size() >= 4);
+    CHECK(shippedSemi.semanticTargetBindings.contains("nose_shape"));
+    CHECK(shippedSemi.unavailableControls.contains("independent_eye_geometry"));
 
     makeskin::AvatarStyleProfile shippedAnime;
-    assert(makeskin::AvatarStyleProfile::loadFromFile(
+    CHECK(makeskin::AvatarStyleProfile::loadFromFile(
         "assets/avatar-styles/anime.json", &shippedAnime, &error));
-    assert(shippedAnime.family == "anime");
-    assert(shippedAnime.compatibleBaseMeshes.contains("makeskin-anime-human-v1"));
-    assert(shippedAnime.semanticTargetBindings.isEmpty());
+    CHECK(shippedAnime.family == "anime");
+    CHECK(shippedAnime.compatibleBaseMeshes.contains("makeskin-anime-human-v1"));
+    CHECK(shippedAnime.semanticTargetBindings.isEmpty());
 
     const QByteArray badSchema = R"json({"schema_version":99,"id":"bad"})json";
-    assert(!makeskin::AvatarStyleProfile::fromJson(badSchema, &profile, &error));
-    assert(!makeskin::AvatarStyleProfile::fromJson("{broken", &profile, &error));
-    assert(!makeskin::AvatarStyleProfile::fromJson(valid, nullptr, &error));
+    CHECK(!makeskin::AvatarStyleProfile::fromJson(badSchema, &profile, &error));
+    CHECK(!makeskin::AvatarStyleProfile::fromJson("{broken", &profile, &error));
+    CHECK(!makeskin::AvatarStyleProfile::fromJson(valid, nullptr, &error));
     return 0;
 }

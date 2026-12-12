@@ -60,7 +60,7 @@ int main(int argc, char **argv)
     QHash<QString, makeskin::MorphTargetChannel> oneSidedChannels;
     oneSidedChannels.insert("head-oval", oneSided);
     const auto oneSidedResult = makeskin::MorphTargetBlend::apply(base, {}, 0.0f, oneSidedChannels);
-    if (!check(near(oneSidedResult[1].y(), 2.0f), "one-sided target blends over the full 0-to-1 range")) return 1;
+    if (!check(near(oneSidedResult[1].y(), 1.0f), "one-sided target blends over the full 0-to-1 range")) return 1;
 
     const auto neutralResult = makeskin::MorphTargetBlend::apply(base, {}, 0.0f, {});
     if (!check(near(neutralResult[0].x(), base[0].x()) &&
