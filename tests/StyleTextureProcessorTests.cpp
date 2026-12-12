@@ -32,7 +32,8 @@ public:
     {
         if (!result || request.sourceBaseColor.isNull()) return false;
         result->success = true;
-        result->image = request.sourceBaseColor;
+        result->image = request.sourceBaseColor.convertToFormat(QImage::Format_RGBA8888);
+        result->image.fill(QColor(200, 180, 160, 255));
         result->algorithmId = backendId();
         return true;
     }
@@ -120,7 +121,9 @@ int main(int argc, char **argv)
     request.outputRoot = QDir(root).filePath(QStringLiteral("variants-injected"));
     CHECK(makeskin::StyleTextureProcessor::process(request, &result, &testBackend));
     CHECK(result.algorithmId == QStringLiteral("test.pass-through.v1"));
-    CHECK(QImage(result.outputBaseColorPath).size() == base.size());
+    const QImage injectedOutput(result.outputBaseColorPath);
+    CHECK(injectedOutput.size() == base.size());
+    CHECK(injectedOutput.pixelColor(0, 0).alpha() == base.pixelColor(0, 0).alpha());
 
     request.profile = profile;
     request.input.assetId = QStringLiteral("../escape");
