@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "semi-realistic",
+  "display_name": "Semi-realistic",
+  "family": "semi_realistic",
+  "compatible_base_meshes": ["mpfb2-hm08-v1"],
+  "topology_fingerprint": "",
+  "semantic_target_bindings": {},
+  "unavailable_controls": [
+    "eye_scale", "eye_opening", "eye_spacing", "nose_projection",
+    "mouth_scale", "jaw_taper", "head_body_ratio"
+  ],
+  "materials": {
+    "skin_shader": "pbr_skin",
+    "hair_shader": "layered_pbr",
+    "eye_model": "human_cornea",
+    "skin_roughness": { "default": 0.62, "min": 0.35, "max": 0.82 },
+    "subsurface_strength": { "default": 0.12, "min": 0.0, "max": 0.25 }
+  }
+}
