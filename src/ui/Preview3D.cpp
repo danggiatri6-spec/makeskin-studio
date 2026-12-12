@@ -256,6 +256,7 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
     for (const MaterialRange &range : m_materialRanges)
         m_materialSlotNames.append(range.name);
     m_morphDeltas.clear();
+    m_macroMorphDeltas.clear();
     m_morphChannels.clear();
     m_morphTargetName.clear();
     m_morphWeight = 0.0f;
@@ -419,9 +420,6 @@ bool Preview3D::setMacroTargetStack(const QVector<QPair<QString, float>> &target
     }
 
     m_macroMorphDeltas = combined;
-    m_morphDeltas.clear();
-    m_morphChannels.clear();
-    m_morphWeight = 0.0f;
     m_morphTargetName = QString("MPFB2 phenotype (%1 targets)").arg(targets.size());
     applyMorphWeight();
     return true;
