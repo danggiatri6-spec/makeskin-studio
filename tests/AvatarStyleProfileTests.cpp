@@ -27,6 +27,21 @@ int main()
     assert(profile.unavailableControls.contains("eye_scale"));
     assert(profile.skinShader == "pbr_skin");
 
+    makeskin::AvatarStyleProfile shippedSemi;
+    assert(makeskin::AvatarStyleProfile::loadFromFile(
+        "assets/avatar-styles/semi-realistic.json", &shippedSemi, &error));
+    assert(shippedSemi.semanticTargetBindings.value("head_shape").size() >= 4);
+    assert(shippedSemi.semanticTargetBindings.value("eye_shape").size() >= 4);
+    assert(shippedSemi.semanticTargetBindings.contains("nose_shape"));
+    assert(shippedSemi.unavailableControls.contains("independent_eye_geometry"));
+
+    makeskin::AvatarStyleProfile shippedAnime;
+    assert(makeskin::AvatarStyleProfile::loadFromFile(
+        "assets/avatar-styles/anime.json", &shippedAnime, &error));
+    assert(shippedAnime.family == "anime");
+    assert(shippedAnime.compatibleBaseMeshes.contains("makeskin-anime-human-v1"));
+    assert(shippedAnime.semanticTargetBindings.isEmpty());
+
     const QByteArray badSchema = R"json({"schema_version":99,"id":"bad"})json";
     assert(!makeskin::AvatarStyleProfile::fromJson(badSchema, &profile, &error));
     assert(!makeskin::AvatarStyleProfile::fromJson("{broken", &profile, &error));
