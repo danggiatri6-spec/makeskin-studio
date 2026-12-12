@@ -228,7 +228,9 @@ bool ComfyUIImageToImageProvider::isAvailable(QString *reason) const
         !hasInput(m_config.negativePromptNodeId, QStringLiteral("text")) ||
         !hasInput(m_config.samplerNodeId, QStringLiteral("seed")) ||
         !hasInput(m_config.samplerNodeId, QStringLiteral("denoise")) ||
-        !hasInput(m_config.saveImageNodeId, QStringLiteral("images"))) {
+        !hasInput(m_config.saveImageNodeId, QStringLiteral("images")) ||
+        (!m_config.maskImageNodeId.isEmpty() &&
+         !hasInput(m_config.maskImageNodeId, QStringLiteral("image")))) {
         if (reason) *reason = QStringLiteral("ComfyUI workflow is missing one or more configured nodes or required inputs.");
         return false;
     }
