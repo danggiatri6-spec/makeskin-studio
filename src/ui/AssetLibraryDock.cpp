@@ -14,6 +14,10 @@
 #include <QPainter>
 #include <QPixmap>
 #include <QPushButton>
+#include <QHash>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QRegularExpression>
 #include <QTreeWidget>
 #include <QTreeWidgetItem>
@@ -44,10 +48,21 @@ QString normalized(const QString &value)
     return value.toLower().replace('\\', '/');
 }
 
-int categoryIndex(const QString &path, const QString &suffix)
+int categoryIndex(const QString &path, const QString &suffix,
+                  const QHash<QString, int> &packCategories)
 {
     const QString p = normalized(path);
     const QString name = QFileInfo(p).completeBaseName();
+
+    // Use the official manifest for community packs; filename heuristics are
+    // only a fallback for legacy/local assets and cannot classify opaque pack IDs.
+    static const QRegularExpression packPathRx(R"(^community-packs/([^/]+)/)");
+    const auto packMatch = packPathRx.match(p);
+    if (packMatch.hasMatch()) {
+        const auto it = packCategories.constFind(packMatch.captured(1));
+        if (it != packCategories.cend())
+            return it.value();
+    }
 
     if (p.contains("/shoe") || p.contains("/shoes") || p.contains("/boot") ||
         p.contains("/sandal") || name.contains("shoe") || name.contains("boot"))
@@ -267,6 +282,27 @@ void AssetLibraryDock::scanAssets()
         return;
     }
 
+    QHash<QString, int> packCategories;
+    QFile packManifest(QDir(m_assetRoot).filePath("asset-packs-manifest.json"));
+    if (packManifest.open(QIODevice::ReadOnly)) {
+        const QJsonDocument document = QJsonDocument::fromJson(packManifest.readAll());
+        const QJsonArray packs = document.object().value("packs").toArray();
+        for (const QJsonValue &value : packs) {
+            const QJsonObject pack = value.toObject();
+            const QString id = pack.value("id").toString();
+            const QString category = pack.value("category").toString();
+            int index = -1;
+            if (category.compare("Shape", Qt::CaseInsensitive) == 0) index = 0;
+            else if (category.compare("Skin", Qt::CaseInsensitive) == 0) index = 1;
+            else if (category.compare("Cloth", Qt::CaseInsensitive) == 0) index = 2;
+            else if (category.compare("Hair", Qt::CaseInsensitive) == 0) index = 3;
+            else if (category == QString::fromUtf8("鞋子")) index = 4;
+            else if (category == QString::fromUtf8("配饰")) index = 5;
+            if (!id.isEmpty() && index >= 0)
+                packCategories.insert(id, index);
+        }
+    }
+
     const QStringList supported = {
         "*.mhclo", "*.proxy", "*.mhmat", "*.target", "*.target.gz", "*.obj", "*.mhpose",
         "*.bvh", "*.png", "*.jpg", "*.jpeg", "*.bmp", "*.tif", "*.tiff", "*.webp"
@@ -281,7 +317,7 @@ void AssetLibraryDock::scanAssets()
         ++scanned;
 
         const QString relative = QDir(m_assetRoot).relativeFilePath(path);
-        const int index = categoryIndex(relative, suffix);
+        const int index = categoryIndex(relative, suffix, packCategories);
         auto *item = new QTreeWidgetItem(categories[index]);
         item->setText(0, info.completeBaseName());
         item->setIcon(0, thumbnailFor(path, QString::fromLatin1(kCategories[index].glyph)));
