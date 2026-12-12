@@ -89,6 +89,7 @@ foreach ($file in $files) {
     $source="Unverified local asset"
     $sourcePage=""
     $category=Get-Category $relative $ext
+    $author=""
     if ($relative -match '^community-packs/([^/]+)/') {
         if ($packManifest) {
             $packRecord=$packManifest.packs | Where-Object id -eq $packId | Select-Object -First 1
@@ -107,7 +108,7 @@ foreach ($file in $files) {
             if ($mh2Pack) {
                 $license=$mh2Pack.license
                 $source="MakeHuman 2 curated PBR community repository"
-                $sourcePage=$mh2Pack.repository
+                $sourcePage=("https://github.com/" + $mh2Pack.repository)
                 $author=$mh2Pack.author
                 $category=$mh2Pack.category
             }
@@ -124,11 +125,11 @@ foreach ($file in $files) {
     } elseif ($relative -match '^morphs/') {
         $license="CC0-1.0"; $source="MakeHuman Community"; $sourcePage="https://github.com/makehumancommunity/makehuman"
     }
-    $author=""
     $assetLicense=""
     if ($ext -in @(".mhclo",".proxy",".mhmat",".target")) {
-        $author=Get-Field $metadataPath "author"
-        if (-not $author) { $author=Get-Field $metadataPath "authors" }
+        $assetAuthor=Get-Field $metadataPath "author"
+        if (-not $assetAuthor) { $assetAuthor=Get-Field $metadataPath "authors" }
+        if ($assetAuthor) { $author=$assetAuthor }
         $assetLicense=Get-Field $metadataPath "license"
     }
     $assetBase=$file.Name
