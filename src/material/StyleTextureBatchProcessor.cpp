@@ -79,6 +79,12 @@ bool matchesExistingVariant(const StyleTextureProcessRequest &request,
     }
     for (const StyleTextureMapInput &map : request.input.maps) {
         const QString channel = QString::fromLatin1(styleTextureChannelName(map.channel));
+        QString currentSourceHash;
+        if (!hashFile(map.canonicalPath, &currentSourceHash) ||
+            currentSourceHash != map.sha256) {
+            if (error) *error = QStringLiteral("A source map changed after batch manifest validation: ") + channel;
+            return false;
+        }
         if (sourceHashes.value(channel).toString() != map.sha256) {
             if (error) *error = QStringLiteral("An existing variant was created from different source maps: ") + channel;
             return false;
