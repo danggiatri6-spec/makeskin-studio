@@ -36,10 +36,11 @@ jobs:
       - name: Stage MakeHuman Community asset packs
         shell: pwsh
         run: |
-          if ("${{ inputs.include_ccby }}" -eq "true") {
-            ./tools/Download-MakeHumanCommunityPacks.ps1
-          } else {
+          if ("${{ inputs.include_ccby }}" -eq "false") {
             ./tools/Download-MakeHumanCommunityPacks.ps1 -SkipCCBY
+          } else {
+            # Push builds include CC-BY by default; dispatch builds honor the input.
+            ./tools/Download-MakeHumanCommunityPacks.ps1
           }
 
       - name: Import MPFB2 Shape target library
@@ -51,7 +52,7 @@ jobs:
         run: ./tools/Build-AssetLibraryCatalog.ps1
 
       - name: Validate CC-BY attribution metadata
-        if: inputs.include_ccby
+        if: github.event_name != 'workflow_dispatch' || inputs.include_ccby
         shell: pwsh
         run: |
           $packs = Get-Content assets/makehuman/community-download-manifest.json -Raw | ConvertFrom-Json
@@ -72,6 +73,7 @@ jobs:
           $metadata = @(Get-Content assets/makehuman/asset-pack-metadata.json -Raw | ConvertFrom-Json)
           $mpfb = Get-Content assets/makehuman/mpfb2/targets/makeskin-import-manifest.json -Raw | ConvertFrom-Json
           $ccbyAssets = @($metadata | Where-Object { $_.packLicense -eq "CC-BY" })
+          $includeCCBY = "${{ inputs.include_ccby }}" -ne "false"
           @(
             "## MakeHuman asset bundle",
             "",
@@ -79,7 +81,7 @@ jobs:
             "- Downloaded packs: $($packs.includedPackCount)",
             "- Per-asset attribution records: $($metadata.Count)",
             "- CC-BY asset rows: $($ccbyAssets.Count)",
-            "- CC-BY included: ${{ inputs.include_ccby }}",
+            "- CC-BY included: $includeCCBY",
             "- MPFB2 target files: $($mpfb.targetFiles)",
             "- MPFB2 example images: $($mpfb.exampleImages)",
             "",
