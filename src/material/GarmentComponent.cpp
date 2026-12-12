@@ -73,7 +73,7 @@ bool GarmentComponent::applyFittedPositions(const QVector<QVector3D>& p,QString 
  if(!isValid()){if(error)*error="Cannot fit invalid garment.";return false;}
  if(p.size()!=m_sourcePositions.size()){if(error)*error="Fitted vertex count does not match garment source vertex count.";return false;}
  for(const auto &v:p)if(!std::isfinite(v.x())||!std::isfinite(v.y())||!std::isfinite(v.z())){if(error)*error="Fitted positions contain non-finite values.";return false;}
- m_sourcePositions=p;for(auto &v:m_vertices)v.position=p[v.sourcePosition];if(!m_hasNormals)rebuildNormals();if(error)error->clear();return true;
+ m_sourcePositions=p;for(auto &v:m_vertices)v.position=p[v.sourcePosition];rebuildNormals();if(error)error->clear();return true;
 }
 void GarmentComponent::rebuildNormals(){
  for(auto &v:m_vertices)v.normal=QVector3D();
