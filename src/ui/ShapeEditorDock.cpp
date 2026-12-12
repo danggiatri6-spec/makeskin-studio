@@ -204,17 +204,27 @@ bool ShapeEditorDock::buildFromMetadata()
 
                 const QString channelId = control.id;
                 connect(control.slider, &QSlider::valueChanged, this,
-                        [this, channelId, valueLabel](int value) {
+                        [this, channelId, valueLabel, slider = control.slider](int value) {
                     valueLabel->setText(QString::number(value));
-                    if (m_preview) {
-                        const auto it = std::find_if(m_controls.cbegin(), m_controls.cend(),
-                            [&channelId](const Control &item) { return item.id == channelId; });
-                        if (it != m_controls.cend()) {
-                            const float weight = it->oneSided ? float(value) / 100.0f
-                                                              : 0.5f + float(value) / 200.0f;
-                            m_preview->setMorphChannelWeight(channelId, weight);
+                    if (!m_preview || !m_meshLoaded) return;
+                    auto it = std::find_if(m_controls.begin(), m_controls.end(),
+                        [&channelId](const Control &item) { return item.id == channelId; });
+                    if (it == m_controls.end()) return;
+                    if (!it->loaded) {
+                        QString error;
+                        it->loaded = it->oneSided
+                            ? m_preview->loadMorphTargetOneSided(it->id, it->highPath, it->label, &error)
+                            : m_preview->loadMorphTargetPair(it->id, it->lowPath, it->highPath, it->label, &error);
+                        if (!it->loaded) {
+                            slider->setEnabled(false);
+                            slider->setToolTip(error);
+                            m_status->setText(tr("Cannot load Shape target %1: %2").arg(it->label, error));
+                            return;
                         }
                     }
+                    const float weight = it->oneSided ? float(value) / 100.0f
+                                                      : 0.5f + float(value) / 200.0f;
+                    m_preview->setMorphChannelWeight(channelId, weight);
                 });
                 m_controls.append(control);
                 ++total;
@@ -269,38 +279,18 @@ void ShapeEditorDock::setMeshLoaded(bool loaded)
                    m_preview->meshBaseMeshName().compare("hm08", Qt::CaseInsensitive) == 0;
     for (auto it = m_macroSliders.begin(); it != m_macroSliders.end(); ++it)
         if (it.value()) it.value()->setEnabled(m_meshLoaded);
+    for (Control &control : m_controls) {
+        control.loaded = false;
+        if (control.slider) control.slider->setEnabled(m_meshLoaded);
+    }
     if (!m_meshLoaded) {
-        for (Control &control : m_controls) {
-            control.loaded = false;
-            if (control.slider) control.slider->setEnabled(false);
-        }
         m_status->setText(tr("MPFB2 bundled targets require a MakeHuman hm08 base mesh with its basemesh marker."));
         return;
     }
 
-    int ready = 0;
-    int missing = 0;
-    QString firstError;
-    for (Control &control : m_controls) {
-        QString error;
-        control.loaded = control.oneSided
-            ? m_preview->loadMorphTargetOneSided(control.id, control.highPath, control.label, &error)
-            : m_preview->loadMorphTargetPair(control.id, control.lowPath, control.highPath, control.label, &error);
-        if (control.loaded) {
-            ++ready;
-            const QSignalBlocker blocker(control.slider);
-            control.slider->setValue(0);
-            control.slider->setEnabled(true);
-        } else {
-            ++missing;
-            control.slider->setEnabled(false);
-            control.slider->setToolTip(error);
-            if (firstError.isEmpty()) firstError = error;
-        }
-    }
     applyMacroPhenotype();
     const QString macroStatus = m_status->text();
-    const QString localStatus = tr("%1 / %2 local Shape controls ready. %3 unavailable. %4")
-                                    .arg(ready).arg(m_controls.size()).arg(missing).arg(firstError);
+    const QString localStatus = tr("%1 local Shape controls available; target files load on first adjustment.")
+                                    .arg(m_controls.size());
     m_status->setText(m_macroConfig.isEmpty() ? localStatus : macroStatus + "\n" + localStatus);
 }
