@@ -34,7 +34,7 @@ int main(int argc, char **argv)
       "2":{"class_type":"CLIPTextEncode","inputs":{"text":"positive"}},
       "3":{"class_type":"CLIPTextEncode","inputs":{"text":"negative"}},
       "4":{"class_type":"KSampler","inputs":{"seed":1,"denoise":0.65}},
-      "5":{"class_type":"SaveImage","inputs":{"filename_prefix":"makeskin","images":["4",0]}}
+      "5":{"class_type":"SaveImage","inputs":{"filename_prefix":"makeskin","images":["4",0]}},\n      "6":{"class_type":"LoadImage","inputs":{"image":"mask.png"}}
     })";
     CHECK(workflow.write(templateJson) == templateJson.size());
     workflow.flush();
@@ -49,6 +49,14 @@ int main(int argc, char **argv)
     ComfyUIImageToImageProvider configured(config);
     CHECK(configured.isAvailable(&reason));
     CHECK(configured.providerId() == QStringLiteral("comfyui.local"));
+
+    config.maskImageNodeId = QStringLiteral("6");
+    ComfyUIImageToImageProvider maskConfigured(config);
+    CHECK(maskConfigured.isAvailable(&reason));
+    config.maskImageNodeId = QStringLiteral("missing-mask-node");
+    ComfyUIImageToImageProvider missingMaskBinding(config);
+    CHECK(!missingMaskBinding.isAvailable(&reason));
+    config.maskImageNodeId.clear();
 
     config.checkpointInputName = QStringLiteral("missing_checkpoint_input");
     ComfyUIImageToImageProvider missingBinding(config);
