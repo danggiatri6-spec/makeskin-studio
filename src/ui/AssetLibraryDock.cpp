@@ -1,72 +1,174 @@
 #include "AssetLibraryDock.h"
 
-#include <QDir>
 #include <QCoreApplication>
+#include <QDir>
 #include <QDirIterator>
+#include <QFile>
 #include <QFileInfo>
 #include <QHBoxLayout>
+#include <QIcon>
+#include <QImage>
 #include <QLabel>
 #include <QLineEdit>
+#include <QPainter>
+#include <QPixmap>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QTreeWidget>
 #include <QTreeWidgetItem>
 #include <QVBoxLayout>
-#include <QHash>
-#include <QFile>
 
 namespace {
 enum DataRole { PathRole = Qt::UserRole, KindRole = Qt::UserRole + 1 };
+constexpr int ThumbnailSize = 76;
 
-QString categoryFor(const QString &path, const QString &suffix, QString *kind)
+struct Category {
+    const char *id;
+    const char *label;
+    const char *kind;
+    const char *glyph;
+};
+
+const Category kCategories[] = {
+    {"shape", "Shape", "shape", "SH"},
+    {"skin", "Skin", "skin", "SK"},
+    {"cloth", "Cloth", "cloth", "CL"},
+    {"hair", "Hair", "hair", "HA"},
+    {"shoes", "鞋子", "shoes", "SH"},
+    {"accessories", "配饰", "accessory", "AC"}
+};
+
+QString normalized(const QString &value)
 {
-    const QString lower = path.toLower();
-    if (suffix == "mhmat") {
-        if (lower.contains("skin") || lower.contains("skins")) {
-            *kind = "skin_material";
-            return QCoreApplication::translate("AssetLibraryDock", "Skin Materials");
-        }
-        *kind = "material";
-        return QCoreApplication::translate("AssetLibraryDock", "Other Materials");
-    }
-    if (suffix == "obj") {
-        *kind = "model";
-        return QCoreApplication::translate("AssetLibraryDock", "Body and Head Models");
-    }
-    if (suffix == "proxy" || suffix == "mhclo") {
-        *kind = "proxy";
-        return QCoreApplication::translate("AssetLibraryDock", "Proxies, Clothes and Parts");
-    }
-    if (suffix == "target") {
-        if (lower.contains("muscle") || lower.contains("chest") || lower.contains("back")) {
-            *kind = "muscle_target";
-            return QCoreApplication::translate("AssetLibraryDock", "Muscle Targets");
-        }
-        *kind = "morph_target";
-        return QCoreApplication::translate("AssetLibraryDock", "Other Morph Targets");
-    }
+    return value.toLower().replace('\\', '/');
+}
+
+int categoryIndex(const QString &path, const QString &suffix)
+{
+    const QString p = normalized(path);
+    const QString name = QFileInfo(p).completeBaseName();
+
+    if (p.contains("/shoe") || p.contains("/shoes") || p.contains("/boot") ||
+        p.contains("/sandal") || name.contains("shoe") || name.contains("boot"))
+        return 4;
+    if (p.contains("/hair") || p.contains("/eyebrow") || p.contains("/eyelash") ||
+        name.contains("hair") || name.contains("eyebrow") || name.contains("eyelash"))
+        return 3;
+    if (p.contains("/skin") || name.contains("skin") ||
+        (suffix == "mhmat" && p.contains("body")))
+        return 1;
+    if (p.contains("/cloth") || p.contains("/clothes") || p.contains("/dress") ||
+        p.contains("/shirt") || p.contains("/pants") || p.contains("/skirt") ||
+        p.contains("/suit") || p.contains("/underwear") || p.contains("/glove") ||
+        name.contains("dress") || name.contains("shirt") || name.contains("pants") ||
+        name.contains("skirt") || name.contains("suit"))
+        return 2;
+    if (suffix == "target" || p.contains("/target") || p.contains("/morph") ||
+        p.contains("/topolog") || p.contains("/proxy") || p.contains("/proxymesh") ||
+        p.contains("/basemesh") || p.contains("/body") || p.contains("/head") ||
+        name.contains("body") || name.contains("head") || name.contains("face"))
+        return 0;
+    return 5;
+}
+
+QString kindFor(int index, const QString &suffix)
+{
+    if (index == 0) return suffix == "target" ? "morph" : "shape";
+    if (index == 1) return "skin";
+    if (index == 2) return "cloth";
+    if (index == 3) return "hair";
+    if (index == 4) return "shoes";
+    return "accessory";
+}
+
+QString referencedPreview(const QString &assetPath)
+{
+    const QFileInfo info(assetPath);
+    const QString suffix = info.suffix().toLower();
     if (suffix == "png" || suffix == "jpg" || suffix == "jpeg" ||
-        suffix == "bmp" || suffix == "tif" || suffix == "tiff") {
-        if (lower.contains("skin")) {
-            *kind = "skin_texture";
-            return QCoreApplication::translate("AssetLibraryDock", "Skin Textures");
+        suffix == "bmp" || suffix == "tif" || suffix == "tiff" ||
+        suffix == "webp")
+        return assetPath;
+
+    QFile file(assetPath);
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
+        return {};
+    const QString text = QString::fromUtf8(file.read(128 * 1024));
+    static const QRegularExpression refRx(
+        R"((?:diffuseTexture|texture|material|map_Kd)\\s+["']?([^\\r\\n"']+))",
+        QRegularExpression::CaseInsensitiveOption);
+    auto it = refRx.globalMatch(text);
+    while (it.hasNext()) {
+        QString ref = it.next().captured(1).trimmed();
+        if (ref.isEmpty()) continue;
+        ref.replace('\\\\', '/');
+        QString candidate = QDir(info.absolutePath()).filePath(ref);
+        if (!QFileInfo::exists(candidate) && QFileInfo(candidate).suffix().isEmpty())
+            candidate += ".mhmat";
+        if (QFileInfo::exists(candidate)) {
+            const QString ext = QFileInfo(candidate).suffix().toLower();
+            if (ext == "mhmat") {
+                QFile material(candidate);
+                if (material.open(QIODevice::ReadOnly | QIODevice::Text)) {
+                    const QString mt = QString::fromUtf8(material.readAll());
+                    QRegularExpression textureRx(
+                        R"((?:diffuseTexture|texture)\\s+["']?([^\\r\\n"']+))",
+                        QRegularExpression::CaseInsensitiveOption);
+                    auto match = textureRx.match(mt);
+                    if (match.hasMatch()) {
+                        const QString image = QDir(QFileInfo(candidate).absolutePath())
+                                                  .filePath(match.captured(1).trimmed());
+                        if (QFileInfo::exists(image)) return image;
+                    }
+                }
+            } else if (ext == "png" || ext == "jpg" || ext == "jpeg" ||
+                       ext == "bmp" || ext == "tif" || ext == "tiff" || ext == "webp") {
+                return candidate;
+            }
         }
-        *kind = "texture";
-        return QCoreApplication::translate("AssetLibraryDock", "Other Textures");
-    }
-    if (suffix == "mhpose" || suffix == "json") {
-        *kind = "metadata";
-        return QCoreApplication::translate("AssetLibraryDock", "Poses and Catalogs");
     }
     return {};
+}
+
+QIcon thumbnailFor(const QString &assetPath, const QString &categoryGlyph)
+{
+    QImage image;
+    const QString preview = referencedPreview(assetPath);
+    if (!preview.isEmpty())
+        image.load(preview);
+    if (!image.isNull()) {
+        QPixmap pixmap = QPixmap::fromImage(image.scaled(
+            ThumbnailSize, ThumbnailSize, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        QPixmap canvas(ThumbnailSize, ThumbnailSize);
+        canvas.fill(QColor(38, 42, 49));
+        QPainter painter(&canvas);
+        painter.drawPixmap((ThumbnailSize - pixmap.width()) / 2,
+                           (ThumbnailSize - pixmap.height()) / 2, pixmap);
+        return QIcon(canvas);
+    }
+
+    // Honest generated placeholder: it identifies the asset category but does
+    // not pretend that a model render exists. The tooltip marks it as pending.
+    QPixmap placeholder(ThumbnailSize, ThumbnailSize);
+    placeholder.fill(QColor(47, 53, 63));
+    QPainter painter(&placeholder);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(QColor(225, 230, 238));
+    QFont font = painter.font();
+    font.setBold(true);
+    font.setPointSize(17);
+    painter.setFont(font);
+    painter.drawText(placeholder.rect(), Qt::AlignCenter, categoryGlyph);
+    return QIcon(placeholder);
 }
 }
 
 AssetLibraryDock::AssetLibraryDock(const QString &assetRoot, QWidget *parent)
-    : QDockWidget(tr("MakeHuman Resource Library"), parent),
+    : QDockWidget(tr("MakeSkin Asset Library"), parent),
       m_assetRoot(assetRoot)
 {
-    setObjectName("MakeHumanAssetLibraryDock");
-    setMinimumWidth(250);
+    setObjectName("MakeSkinAssetLibraryDock");
+    setMinimumWidth(310);
     setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
 
     auto *panel = new QWidget(this);
@@ -76,7 +178,7 @@ AssetLibraryDock::AssetLibraryDock(const QString &assetRoot, QWidget *parent)
 
     auto *searchRow = new QHBoxLayout();
     m_search = new QLineEdit(panel);
-    m_search->setPlaceholderText(tr("Search resources..."));
+    m_search->setPlaceholderText(tr("Search Shape, Skin, Cloth, Hair..."));
     auto *refresh = new QPushButton(tr("Rescan"), panel);
     searchRow->addWidget(m_search, 1);
     searchRow->addWidget(refresh);
@@ -85,6 +187,8 @@ AssetLibraryDock::AssetLibraryDock(const QString &assetRoot, QWidget *parent)
     m_tree = new QTreeWidget(panel);
     m_tree->setHeaderHidden(true);
     m_tree->setUniformRowHeights(true);
+    m_tree->setIconSize(QSize(ThumbnailSize, ThumbnailSize));
+    m_tree->setIndentation(18);
     layout->addWidget(m_tree, 1);
 
     m_status = new QLabel(panel);
@@ -107,8 +211,8 @@ AssetLibraryDock::AssetLibraryDock(const QString &assetRoot, QWidget *parent)
 void AssetLibraryDock::scanAssets()
 {
     m_tree->clear();
-    QHash<QString, QTreeWidgetItem *> categories;
-    QHash<QString, int> counts;
+    QTreeWidgetItem *categories[6] = {};
+    int counts[6] = {};
     int scanned = 0;
     int listed = 0;
 
@@ -117,38 +221,48 @@ void AssetLibraryDock::scanAssets()
         return;
     }
 
-    QDirIterator it(m_assetRoot, QDir::Files, QDirIterator::Subdirectories);
+    const QStringList supported = {
+        "*.mhclo", "*.proxy", "*.mhmat", "*.target", "*.obj", "*.mhpose",
+        "*.bvh", "*.png", "*.jpg", "*.jpeg", "*.bmp", "*.tif", "*.tiff", "*.webp"
+    };
+    QDirIterator it(m_assetRoot, supported, QDir::Files, QDirIterator::Subdirectories);
     while (it.hasNext()) {
         const QString path = it.next();
         const QFileInfo info(path);
         const QString suffix = info.suffix().toLower();
-        QString kind;
-        const QString category = categoryFor(path, suffix, &kind);
         ++scanned;
-        if (category.isEmpty())
-            continue;
 
-        QTreeWidgetItem *parent = categories.value(category, nullptr);
-        if (!parent) {
-            parent = new QTreeWidgetItem(m_tree, QStringList{category});
-            parent->setExpanded(true);
-            categories.insert(category, parent);
-        }
         const QString relative = QDir(m_assetRoot).relativeFilePath(path);
-        auto *item = new QTreeWidgetItem(parent, QStringList(info.fileName()));
+        const int index = categoryIndex(relative, suffix);
+        if (!categories[index]) {
+            categories[index] = new QTreeWidgetItem(
+                m_tree, QStringList(tr(kCategories[index].label)));
+            categories[index]->setExpanded(true);
+        }
+
+        auto *item = new QTreeWidgetItem(categories[index]);
+        item->setText(0, info.completeBaseName());
+        item->setIcon(0, thumbnailFor(path, QString::fromLatin1(kCategories[index].glyph)));
         item->setData(0, PathRole, path);
-        item->setData(0, KindRole, kind);
-        item->setToolTip(0, relative);
-        ++counts[category];
+        item->setData(0, KindRole, kindFor(index, suffix));
+        const QString preview = referencedPreview(path);
+        item->setToolTip(0, relative + (preview.isEmpty()
+            ? tr("\\nThumbnail: generated category placeholder; model preview pending.")
+            : tr("\\nThumbnail source: %1").arg(QDir(m_assetRoot).relativeFilePath(preview))));
+        item->setSizeHint(0, QSize(0, ThumbnailSize + 12));
+        ++counts[index];
         ++listed;
     }
 
-    for (auto it = categories.begin(); it != categories.end(); ++it) {
-        it.value()->setText(0, QString("%1 (%2)").arg(it.key()).arg(counts.value(it.key())));
-        it.value()->sortChildren(0, Qt::AscendingOrder);
+    for (int i = 0; i < 6; ++i) {
+        if (categories[i]) {
+            categories[i]->setText(0, QString("%1 (%2)")
+                .arg(tr(kCategories[i].label)).arg(counts[i]));
+            categories[i]->sortChildren(0, Qt::AscendingOrder);
+        }
     }
     m_tree->sortItems(0, Qt::AscendingOrder);
-    m_status->setText(tr("%1 resources listed from %2 scanned files. Double-click an item to open supported assets.")
+    m_status->setText(tr("%1 assets listed from %2 files. Each item has a thumbnail; model-render thumbnails are marked pending when no source image exists.")
                           .arg(listed).arg(scanned));
     filterItems(m_search->text());
 }
@@ -163,7 +277,8 @@ void AssetLibraryDock::filterItems(const QString &query)
             auto *item = category->child(j);
             const bool visible = needle.isEmpty() ||
                 item->text(0).contains(needle, Qt::CaseInsensitive) ||
-                item->toolTip(0).contains(needle, Qt::CaseInsensitive);
+                item->toolTip(0).contains(needle, Qt::CaseInsensitive) ||
+                category->text(0).contains(needle, Qt::CaseInsensitive);
             item->setHidden(!visible);
             anyVisible = anyVisible || visible;
         }
