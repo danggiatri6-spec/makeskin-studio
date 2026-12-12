@@ -2,6 +2,7 @@
 
 #include <QDialog>
 #include <QImage>
+#include <QRectF>
 #include <QVector>
 
 class QLabel;
