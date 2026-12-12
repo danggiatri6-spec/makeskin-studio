@@ -170,6 +170,8 @@ if(BUILD_TESTING)
         tests/GarmentComponentTests.cpp
         src/material/GarmentComponent.cpp
         src/material/GarmentComponent.h
+        src/material/SkinningDeformer.cpp
+        src/material/SkinningDeformer.h
         src/material/MtlDocument.cpp
         src/material/MtlDocument.h
     )
