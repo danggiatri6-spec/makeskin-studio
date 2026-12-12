@@ -459,6 +459,23 @@ bool Preview3D::createFittedGarmentComponent(
                                         candidate->sourcePositions().size(), error))
             return false;
         candidate->setBoneWeights(customWeights);
+    } else if (!m_baseBoneWeights.isEmpty()) {
+        QVector<makeskin::ProxyVertexMapping> mappings;
+        mappings.reserve(int(proxy.vertexMappings().size()));
+        for (const auto &source : proxy.vertexMappings()) {
+            makeskin::ProxyVertexMapping mapping;
+            for (int i = 0; i < 3; ++i) {
+                mapping.baseVertex[std::size_t(i)] = source.baseVertex[std::size_t(i)];
+                mapping.weight[std::size_t(i)] = source.weight[std::size_t(i)];
+                mapping.offset[std::size_t(i)] = source.offset[std::size_t(i)];
+            }
+            mapping.exact = source.exact;
+            mappings.append(mapping);
+        }
+        makeskin::VertexBoneWeights inheritedWeights;
+        if (!inheritedWeights.remapFromBase(m_baseBoneWeights, mappings, error))
+            return false;
+        candidate->setBoneWeights(inheritedWeights);
     }
     *component = std::move(candidate);
     if (error) error->clear();
