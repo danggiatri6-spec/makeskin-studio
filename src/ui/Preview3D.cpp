@@ -1,5 +1,6 @@
 #include "Preview3D.h"
 #include "material/MorphTargetDocument.h"
+#include "material/MhProxyDocument.h"
 #include "material/MtlDocument.h"
 
 #include <QFile>
@@ -325,6 +326,95 @@ bool Preview3D::validateAgainstBaseMesh(const QString &referenceObjPath, QString
     return true;
 }
 
+QVector<QVector3D> Preview3D::currentDeformedSourcePositions() const
+{
+    if (m_sourcePositions.isEmpty()) return {};
+
+    QHash<int, QVector3D> combinedDirect = m_macroMorphDeltas;
+    for (auto it = m_morphDeltas.cbegin(); it != m_morphDeltas.cend(); ++it)
+        combinedDirect[it.key()] += it.value() * m_morphWeight;
+
+    return makeskin::MorphTargetBlend::apply(
+        m_sourcePositions, combinedDirect, 1.0f, m_morphChannels);
+}
+
+bool Preview3D::fitProxyComponent(const QString &proxyPath,
+                                  const QString &referenceBaseMeshPath,
+                                  QVector<QVector3D> *fittedPositions,
+                                  QString *error) const
+{
+    if (!fittedPositions) {
+        if (error) *error = "Proxy fitting output buffer is null.";
+        return false;
+    }
+    if (m_sourcePositions.isEmpty() || m_meshBaseMesh.isEmpty()) {
+        if (error) *error = "Load a basemesh-identified avatar before fitting a proxy.";
+        return false;
+    }
+
+    makeskin::MhProxyDocument proxy;
+    std::string parseError;
+    if (!proxy.loadFromFile(proxyPath.toStdString(), &parseError)) {
+        if (error) *error = QString::fromStdString(parseError);
+        return false;
+    }
+    if (proxy.baseMesh().empty() ||
+        QString::fromStdString(proxy.baseMesh()).compare(m_meshBaseMesh, Qt::CaseInsensitive) != 0) {
+        if (error) *error = QString("Proxy basemesh '%1' does not match loaded avatar basemesh '%2'.")
+                                .arg(QString::fromStdString(proxy.baseMesh()), m_meshBaseMesh);
+        return false;
+    }
+
+    // Proxy indices are meaningful only against the canonical source-position order.
+    // Fail closed unless the loaded avatar matches the supplied reference vertex array.
+    if (!validateAgainstBaseMesh(referenceBaseMeshPath, error))
+        return false;
+
+    const std::string resolvedObj = makeskin::MhProxyDocument::resolveReferencePath(
+        proxyPath.toStdString(), proxy.objFile(), ".obj");
+    if (resolvedObj.empty() || !QFileInfo::exists(QString::fromStdString(resolvedObj))) {
+        if (error) *error = "Proxy OBJ reference cannot be resolved.";
+        return false;
+    }
+
+    QFile objFile(QString::fromStdString(resolvedObj));
+    if (!objFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        if (error) *error = "Cannot open proxy OBJ: " + objFile.fileName();
+        return false;
+    }
+    std::size_t proxyPositionCount = 0;
+    while (!objFile.atEnd()) {
+        const QByteArray line = objFile.readLine().trimmed();
+        if (line.startsWith("v ") || line.startsWith("v\\t"))
+            ++proxyPositionCount;
+    }
+    objFile.close();
+    if (proxyPositionCount == 0) {
+        if (error) *error = "Proxy OBJ contains no source position vertices.";
+        return false;
+    }
+
+    const QVector<QVector3D> deformed = currentDeformedSourcePositions();
+    std::vector<makeskin::ProxyVector3> baseCoordinates;
+    baseCoordinates.reserve(static_cast<std::size_t>(deformed.size()));
+    for (const QVector3D &point : deformed)
+        baseCoordinates.push_back({{point.x(), point.y(), point.z()}});
+
+    std::vector<makeskin::ProxyVector3> fitted;
+    if (!proxy.fitVertices(baseCoordinates, proxyPositionCount, &fitted, &parseError)) {
+        if (error) *error = QString::fromStdString(parseError);
+        return false;
+    }
+
+    QVector<QVector3D> result;
+    result.reserve(static_cast<int>(fitted.size()));
+    for (const auto &point : fitted)
+        result.append(QVector3D(float(point[0]), float(point[1]), float(point[2])));
+    *fittedPositions = std::move(result);
+    if (error) error->clear();
+    return true;
+}
+
 bool Preview3D::loadMorphTarget(const QString &path, QString *error)
 {
     makeskin::MorphTargetDocument document;
@@ -515,11 +605,7 @@ void Preview3D::applyMorphWeight()
 {
     if (m_baseVertices.isEmpty()) return;
 
-    QHash<int, QVector3D> combinedDirect = m_macroMorphDeltas;
-    for (auto it = m_morphDeltas.cbegin(); it != m_morphDeltas.cend(); ++it)
-        combinedDirect[it.key()] += it.value() * m_morphWeight;
-    const QVector<QVector3D> morphedPositions = makeskin::MorphTargetBlend::apply(
-        m_sourcePositions, combinedDirect, 1.0f, m_morphChannels);
+    const QVector<QVector3D> morphedPositions = currentDeformedSourcePositions();
     m_vertices = m_baseVertices;
     bool hasActiveMorph = !m_macroMorphDeltas.isEmpty() ||
                           (!m_morphDeltas.isEmpty() && m_morphWeight > 0.0001f);
