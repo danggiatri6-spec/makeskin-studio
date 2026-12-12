@@ -64,6 +64,8 @@ static QByteArray makeManifest()
 
 int main(int argc, char **argv)
 {
+    // The canvas interaction test runs in a headless CI worker.
+    qputenv("QT_QPA_PLATFORM", QByteArray("offscreen"));
     QApplication app(argc, argv);
     QTemporaryDir temp;
     CHECK(temp.isValid());
