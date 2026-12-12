@@ -163,6 +163,12 @@ bool StyleTextureInput::fromJson(const QByteArray &json,
             return false;
         }
 
+        constexpr qint64 maxTextureFileBytes = 256LL * 1024LL * 1024LL;
+        if (fileInfo.size() < 1 || fileInfo.size() > maxTextureFileBytes) {
+            if (error) *error = QStringLiteral("Texture map file size is outside the supported 1–256 MiB range: ") + relativePath;
+            return false;
+        }
+
         QImageReader reader(canonicalPath);
         const QSize size = reader.size();
         if (!reader.canRead() || !size.isValid() ||
