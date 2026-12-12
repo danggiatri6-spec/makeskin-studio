@@ -2,6 +2,7 @@
 
 #include <QJsonArray>
 #include <QJsonValue>
+#include <QPair>
 #include <QtGlobal>
 #include <algorithm>
 #include <cmath>
