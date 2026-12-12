@@ -119,6 +119,28 @@ The adapter is an integration seam, not a claim that an AI service is already
 connected. CI uses a fake provider to verify request construction, category
 prompts, strength, seed/model forwarding, and failure handling.
 
+## Local ComfyUI provider
+
+A concrete `ComfyUIImageToImageProvider` now implements the provider contract
+against ComfyUI's local HTTP API. It uploads the source texture (and optional
+mask), patches a supplied API-format workflow by configured node IDs, submits
+the workflow, polls its execution history, and retrieves the configured
+SaveImage output. The KSampler `denoise` input receives the requested strength
+as a 0.0–1.0 value; fixed or generated seeds are supported.
+
+The workflow template is intentionally supplied by the operator because model
+chains and custom nodes vary. Configure node IDs for LoadImage, positive and
+negative CLIPTextEncode, KSampler, SaveImage, and optionally a mask LoadImage.
+The provider validates these bindings at runtime and reports missing nodes or
+inputs instead of silently submitting a broken workflow.
+
+The HTTP implementation is synchronous and must be called from a worker thread;
+its timeout is configurable. It targets a locally operated ComfyUI service by
+default and contains no hosted-service credentials. This integration is
+implemented, but it has not yet been exercised against a live ComfyUI instance
+or a real checkpoint/workflow. AI output still passes through the existing
+processor's dimension and alpha invariants and requires UV-fidelity review.
+
 ## Deterministic local processor milestone
 
 `StyleTextureProcessor` implements the first runnable texture pass for the semi-realistic target:
