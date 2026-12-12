@@ -73,6 +73,17 @@ jobs:
             throw "CC-BY attribution metadata is incomplete; refusing to publish this bundle."
           }
 
+          $catalog = Get-Content assets/makehuman/asset-library.json -Raw | ConvertFrom-Json
+          $missingPbrAuthors = @($catalog.entries | Where-Object {
+            $_.source -eq "MakeHuman 2 curated PBR community repository" -and
+            $_.license -match '^CC-BY' -and
+            $_.attributionStatus -eq "author-review-required"
+          })
+          if ($missingPbrAuthors.Count -gt 0) {
+            Write-Host "Curated PBR assets with unresolved CC-BY authors: $($missingPbrAuthors.relativePath -join ', ')"
+            throw "Curated PBR CC-BY author metadata is incomplete; refusing to publish this bundle."
+          }
+
       - name: Write asset bundle summary
         shell: pwsh
         run: |
