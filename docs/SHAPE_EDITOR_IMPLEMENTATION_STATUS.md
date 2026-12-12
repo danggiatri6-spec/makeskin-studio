@@ -25,7 +25,7 @@ The Shape Editor dock reads MPFB2's shipped `target.json` and `macrodetails/macr
 
 - Strong topology fingerprinting beyond the basemesh marker and vertex-index bounds; identical vertex counts do not prove identical vertex order.
 - Face-specific camera framing and front/side/three-quarter camera buttons.
-- Fill the remaining categories without a direct MPFB2 illustration with suitable thumbnails or clear generated placeholders.
+- The remaining categories without source illustrations now display a clearly labeled category placeholder; replace these with dedicated artwork as the library grows.
 - Undo/redo, saved human presets, reset-category/reset-all, and garment refit.
 - One-sided custom targets from MPFB custom/user roots.
 - Verify every official macro target family exists in the imported asset payload and validate representative body/face results visually on a real hm08 mesh.
