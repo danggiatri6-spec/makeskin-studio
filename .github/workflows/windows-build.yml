@@ -1,39 +1,44 @@
 name: Windows Build
 
 concurrency:
-  group: windows-build-${{ github.sha }}
-  cancel-in-progress: false
-
+  group: windows-build-\${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 on:
   push:
     branches: [ main ]
     paths:
-      - "CMakeLists.txt"
-      - "src/**"
-      - "tests/**"
-      - "translations/**"
-      - "tools/Download-MakeHumanAssets.ps1"
-      - "tools/Download-MakeHumanCommunityPacks.ps1"
-      - "tools/Import-MPFB2ShapeAssets.ps1"
-      - "tools/Build-AssetLibraryCatalog.ps1"
-      - "assets/makehuman/morphs/**"
-      - "assets/makehuman/asset-packs-manifest.json"
-      - "assets/makehuman/README.md"
-      - ".github/workflows/windows-build.yml"
-      - ".github/workflows/build-makehuman-asset-library.yml"
+          - "CMakeLists.txt"
+          - "src/**"
+          - "tests/**"
+          - "translations/**"
+          - "tools/Download-MakeHumanAssets.ps1"
+          - "tools/Download-MakeHumanCommunityPacks.ps1"
+          - "tools/Download-MH2CommunityPbrPacks.ps1"
+          - "tools/Import-MPFB2ShapeAssets.ps1"
+          - "tools/Build-AssetLibraryCatalog.ps1"
+          - "assets/makehuman/morphs/**"
+          - "assets/makehuman/asset-packs-manifest.json"
+          - "assets/makehuman/README.md"
+          - ".github/workflows/windows-build.yml"
+          - ".github/workflows/build-makehuman-asset-library.yml"
+
   pull_request:
     branches: [ main ]
     paths:
-      - "CMakeLists.txt"
-      - "src/**"
-      - "tests/**"
-      - "translations/**"
-      - "tools/Download-MakeHumanAssets.ps1"
-      - "tools/Download-MakeHumanCommunityPacks.ps1"
-      - "tools/Import-MPFB2ShapeAssets.ps1"
-      - "tools/Build-AssetLibraryCatalog.ps1"
-      - "assets/makehuman/morphs/**"
-      - ".github/workflows/windows-build.yml"
+          - "CMakeLists.txt"
+          - "src/**"
+          - "tests/**"
+          - "translations/**"
+          - "tools/Download-MakeHumanAssets.ps1"
+          - "tools/Download-MakeHumanCommunityPacks.ps1"
+          - "tools/Download-MH2CommunityPbrPacks.ps1"
+          - "tools/Import-MPFB2ShapeAssets.ps1"
+          - "tools/Build-AssetLibraryCatalog.ps1"
+          - "assets/makehuman/morphs/**"
+          - "assets/makehuman/asset-packs-manifest.json"
+          - "assets/makehuman/README.md"
+          - ".github/workflows/windows-build.yml"
+          - ".github/workflows/build-makehuman-asset-library.yml"
   workflow_dispatch:
 
 jobs:
