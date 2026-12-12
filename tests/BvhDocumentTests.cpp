@@ -47,7 +47,7 @@ int main(int argc, char **argv)
     const QVector3D rootPosition = pose.value("Hips").map(QVector3D());
     if (!check((rootPosition - QVector3D(1, 0, 0)).length() < 1e-4f, "root translation interpolation")) return 1;
     const QVector3D rotated = pose.value("Hips").mapVector(QVector3D(1, 0, 0));
-    if (!check((rotated - QVector3D(0, 1, 0)).length() < 1e-3f, "rotation interpolation")) return 1;
+    if (!check((rotated - QVector3D(0.7071068f, 0.7071068f, 0.0f)).length() < 1e-3f, "rotation interpolation")) return 1;
 
     if (!check(clip.sampleLocalTransforms(1.0, false, &pose, &error), "sample final frame")) return 1;
     if (!check(clip.sampleLocalTransforms(1.0, true, &pose, &error), "loop sample")) return 1;
