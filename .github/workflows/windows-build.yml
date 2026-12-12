@@ -69,7 +69,8 @@ jobs:
             "tools/Download-MakeHumanCommunityPacks.ps1",
             "tools/Download-MH2CommunityPbrPacks.ps1",
             "tools/Import-MPFB2ShapeAssets.ps1",
-            "tools/Build-AssetLibraryCatalog.ps1"
+            "tools/Build-AssetLibraryCatalog.ps1",
+            "tools/Test-AssetLibraryCatalog.ps1"
           )
           foreach ($script in $scripts) {
             $tokens = $null
@@ -145,6 +146,10 @@ jobs:
       - name: Build offline asset catalog
         shell: pwsh
         run: .\tools\Build-AssetLibraryCatalog.ps1
+
+      - name: Validate offline asset catalog file references
+        shell: pwsh
+        run: .\tools\Test-AssetLibraryCatalog.ps1 -AssetRoot "assets/makehuman"
 
       - name: Validate CC-BY attribution metadata
         shell: pwsh
