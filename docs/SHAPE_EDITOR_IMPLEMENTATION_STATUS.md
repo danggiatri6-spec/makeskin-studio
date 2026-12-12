@@ -10,6 +10,8 @@ The Shape Editor dock reads MPFB2's shipped `target.json` and `macrodetails/macr
 - A category without an opposite pair is exposed as a one-sided slider only when metadata lists exactly one target.
 - Target files are indexed by their relative path and basename; `.target` and `.target.gz` are supported.
 - Local anatomy targets are loaded lazily when a slider is first adjusted, avoiding a large up-front decompression pass.
+- The Shape controls display MPFB2 `_images` illustrations where category names match; the current upstream metadata has direct illustration matches for 147 of 234 categories.
+- Added Face, Front, Side and Full Body camera presets for the 3D preview.
 - MPFB2 macro phenotype controls are generated from `macro.json`: gender, age, muscle, weight, proportions, height, cupsize, firmness, and the three race weights.
 - `MacroTargetStack` reproduces MPFB2's interpolation and hard-coded target-family combinations: race/gender/age, universal/gender/age/muscle/weight, height, female-only breast, and proportions.
 - Weighted macro target deltas are accumulated into one sparse vertex-delta map and applied in the Preview3D morph pipeline.
@@ -23,7 +25,7 @@ The Shape Editor dock reads MPFB2's shipped `target.json` and `macrodetails/macr
 
 - Strong topology fingerprinting beyond the basemesh marker and vertex-index bounds; identical vertex counts do not prove identical vertex order.
 - Face-specific camera framing and front/side/three-quarter camera buttons.
-- Target illustration thumbnails inside each Shape control.
+- Fill the remaining categories without a direct MPFB2 illustration with suitable thumbnails or clear generated placeholders.
 - Undo/redo, saved human presets, reset-category/reset-all, and garment refit.
 - One-sided custom targets from MPFB custom/user roots.
 - Verify every official macro target family exists in the imported asset payload and validate representative body/face results visually on a real hm08 mesh.
