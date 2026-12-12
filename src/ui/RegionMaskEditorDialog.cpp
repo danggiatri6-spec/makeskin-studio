@@ -101,6 +101,7 @@ void RegionMaskCanvas::pushUndo()
     m_undo.append(m_mask.copy());
     if (m_undo.size() > 30) m_undo.removeFirst();
     m_redo.clear();
+    emit historyChanged(canUndo(), canRedo());
 }
 
 void RegionMaskCanvas::beginStroke(const QPoint &point)
@@ -165,6 +166,7 @@ void RegionMaskCanvas::undo()
     m_redo.append(m_mask.copy());
     m_mask = m_undo.takeLast();
     update();
+    emit historyChanged(canUndo(), canRedo());
 }
 
 void RegionMaskCanvas::redo()
@@ -173,6 +175,7 @@ void RegionMaskCanvas::redo()
     m_undo.append(m_mask.copy());
     m_mask = m_redo.takeLast();
     update();
+    emit historyChanged(canUndo(), canRedo());
 }
 
 RegionMaskEditorDialog::RegionMaskEditorDialog(const QImage &source,
@@ -208,6 +211,8 @@ RegionMaskEditorDialog::RegionMaskEditorDialog(const QImage &source,
     controls->addWidget(m_mode);
     m_undo = new QPushButton(tr("Undo"), this);
     m_redo = new QPushButton(tr("Redo"), this);
+    m_undo->setEnabled(false);
+    m_redo->setEnabled(false);
     controls->addWidget(m_undo);
     controls->addWidget(m_redo);
     controls->addStretch(1);
@@ -227,6 +232,10 @@ RegionMaskEditorDialog::RegionMaskEditorDialog(const QImage &source,
             this, [this](int index) { m_canvas->setPaintWhite(index == 0); });
     connect(m_undo, &QPushButton::clicked, m_canvas, &RegionMaskCanvas::undo);
     connect(m_redo, &QPushButton::clicked, m_canvas, &RegionMaskCanvas::redo);
+    connect(m_canvas, &RegionMaskCanvas::historyChanged, this, [this](bool canUndo, bool canRedo) {
+        m_undo->setEnabled(canUndo);
+        m_redo->setEnabled(canRedo);
+    });
     connect(cancel, &QPushButton::clicked, this, &QDialog::reject);
     connect(save, &QPushButton::clicked, this, &RegionMaskEditorDialog::saveMask);
 }
