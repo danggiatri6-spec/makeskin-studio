@@ -40,7 +40,7 @@ The profile builder emits a deterministic plan in the category order shown above
 
 ## Texture processor requirements
 
-A texture processor must be UV-aware and must preserve image dimensions, color-space metadata, alpha, and material-region boundaries. It should support Base Color first, then optional Normal, Roughness, Metallic, AO and Emissive maps.
+A texture backend must be UV-aware and must preserve image dimensions and material-region boundaries; the processor centrally enforces dimensions, source alpha, and color-space metadata. It should support Base Color first, then optional Normal, Roughness, Metallic, AO and Emissive maps.
 
 For preserve-design mode:
 - Keep logos, text, embroidery, patterns, seams and garment panel boundaries spatially anchored.
@@ -49,6 +49,27 @@ For preserve-design mode:
 - Keep original maps available for comparison and rollback.
 
 Hair processing must preserve alpha coverage and avoid filling transparent card regions. Skin processing must keep face, neck, hands and body color relationships coherent. Footwear and accessories require material-aware processing rather than one global color filter.
+
+## Pluggable texture backend contract
+
+Texture execution is separated from asset orchestration through
+`IStyleTextureBackend`. The processor owns manifest validation, immutable
+source fingerprints, output staging, provenance, and publication. A backend
+only receives a decoded Base Color image, an optional same-size grayscale
+region mask, category, style ID, and strength; it returns a transformed image
+and an algorithm identifier.
+
+The first implementation, `DeterministicColorGradeBackend`, preserves the
+existing local baseline. A future local diffusion or hosted image-to-image
+adapter can implement the same interface without changing the processor or
+asset-manifest format. No provider credentials, network calls, or vendor SDKs
+are embedded in this milestone.
+
+The processor centrally rejects dimension changes and restores the original
+alpha channel and color-space metadata after backend execution. Non-Base-Color
+maps remain byte-for-byte copied and fingerprint-checked. Backend output is
+therefore not allowed to silently change hair-card coverage or material-map
+semantics.
 
 ## AI integration boundary
 
