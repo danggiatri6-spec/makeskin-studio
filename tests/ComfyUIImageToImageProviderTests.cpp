@@ -49,6 +49,18 @@ int main(int argc, char **argv)
     CHECK(!invalidUrl.isAvailable(&reason));
 
     config.baseUrl = QStringLiteral("http://127.0.0.1:8188");
+    config.baseUrl = QStringLiteral("http://comfy.example:8188");
+    config.allowRemoteServer = false;
+    ComfyUIImageToImageProvider remoteDenied(config);
+    CHECK(!remoteDenied.isAvailable(&reason));
+
+    config.baseUrl = QStringLiteral("https://comfy.example");
+    config.allowRemoteServer = true;
+    ComfyUIImageToImageProvider remoteTls(config);
+    CHECK(remoteTls.isAvailable(&reason));
+
+    config.baseUrl = QStringLiteral("http://127.0.0.1:8188");
+    config.allowRemoteServer = false;
     config.timeoutMs = 500;
     ComfyUIImageToImageProvider invalidTimeout(config);
     CHECK(!invalidTimeout.isAvailable(&reason));
