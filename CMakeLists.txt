@@ -39,6 +39,8 @@ qt_add_executable(MakeSkinStudio
     src/material/MhMatDocument.h
     src/material/MhProxyDocument.cpp
     src/material/MhProxyDocument.h
+    src/material/GarmentComponent.cpp
+    src/material/GarmentComponent.h
     src/material/AvatarMaterialProfile.cpp
     src/material/AvatarMaterialProfile.h
     src/material/MorphTargetDocument.cpp
@@ -159,6 +161,17 @@ if(BUILD_TESTING)
     target_include_directories(UVGuideGeneratorTests PRIVATE src)
     target_link_libraries(UVGuideGeneratorTests PRIVATE Qt6::Widgets)
     add_test(NAME UVGuideGeneratorTests COMMAND UVGuideGeneratorTests)
+
+    add_executable(GarmentComponentTests
+        tests/GarmentComponentTests.cpp
+        src/material/GarmentComponent.cpp
+        src/material/GarmentComponent.h
+        src/material/MtlDocument.cpp
+        src/material/MtlDocument.h
+    )
+    target_include_directories(GarmentComponentTests PRIVATE src)
+    target_link_libraries(GarmentComponentTests PRIVATE Qt6::Widgets)
+    add_test(NAME GarmentComponentTests COMMAND GarmentComponentTests)
 
     add_executable(Preview3DMaterialSlotTests
         tests/Preview3DMaterialSlotTests.cpp
