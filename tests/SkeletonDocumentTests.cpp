@@ -71,6 +71,40 @@ int main(int argc, char **argv)
     })JSON";
     if (!check(!skeleton.loadFromJson(cycle,&error), "hierarchy cycle rejected")) return 1;
 
+
+    const QByteArray strategies=R"JSON({
+      "version":110,"is_subrig":false,"bones":{
+        "root":{
+          "head":{"strategy":"CUBE","cube_name":"joint-origin",
+                  "default_position":[9,9,9],"offset":[0,0,1]},
+          "tail":{"strategy":"VERTEX","vertex_index":1,
+                  "default_position":[8,8,8],"offset":[0,1,0]},
+          "roll":0.0,"parent":""
+        },
+        "child":{
+          "head":{"strategy":"MEAN","vertex_indices":[0,1,2],
+                  "default_position":[7,7,7]},
+          "tail":{"strategy":"XYZ","vertex_indices":[0,1,2],
+                  "default_position":[6,6,6]},
+          "roll":0.0,"parent":"root"
+        }
+      }
+    })JSON";
+    if (!check(skeleton.loadFromJson(strategies,&error), "load endpoint strategy rig")) return 1;
+    const QVector<QVector3D> mesh{{0,0,0},{2,2,2},{2,0,0}};
+    QHash<QString,QVector<int>> joints;
+    joints.insert("joint-origin",{0,2});
+    if (!check(skeleton.resolveAgainstMesh(mesh,joints,2.0f,&error), "resolve endpoint strategies")) return 1;
+    const auto &resolved=skeleton.bones();
+    if (!check((resolved[skeleton.indexOf("root")].head-QVector3D(1,0,2)).length()<1e-5f,
+               "CUBE center plus scaled offset")) return 1;
+    if (!check((resolved[skeleton.indexOf("root")].tail-QVector3D(2,4,2)).length()<1e-5f,
+               "VERTEX plus scaled offset")) return 1;
+    if (!check((resolved[skeleton.indexOf("child")].head-QVector3D(4.0f/3.0f,2.0f/3.0f,2.0f/3.0f)).length()<1e-5f,
+               "MEAN endpoint")) return 1;
+    if (!check((resolved[skeleton.indexOf("child")].tail-QVector3D(0,2,2)).length()<1e-5f,
+               "XYZ endpoint")) return 1;
+
     const QByteArray mhskel=R"JSON({"joints":[]})JSON";
     if (!check(!skeleton.loadFromJson(mhskel,&error), "mhskel format not misidentified as MPFB rig")) return 1;
 
