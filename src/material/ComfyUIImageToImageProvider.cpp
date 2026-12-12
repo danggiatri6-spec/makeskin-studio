@@ -29,7 +29,7 @@ bool waitForReply(QNetworkReply *reply, int timeoutMs, QByteArray *body, QString
     timeout.setSingleShot(true);
     QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
     QObject::connect(&timeout, &QTimer::timeout, &loop, [&] {
-        if (reply->isRunning())
+        if (!reply->isFinished())
             reply->abort();
         loop.quit();
     });
