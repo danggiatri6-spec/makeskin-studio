@@ -19,6 +19,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QMap>
 #include <QMetaObject>
 #include <QPointer>
 #include <QPushButton>
@@ -51,7 +52,7 @@ StyleConversionDialog::StyleConversionDialog(QWidget *parent)
     : QDialog(parent)
 {
     setWindowTitle(tr("AI Style Conversion — Semi-realistic"));
-    resize(620, 390);
+    resize(720, 650);
 
     auto *layout = new QVBoxLayout(this);
     auto *form = new QFormLayout();
@@ -65,6 +66,26 @@ StyleConversionDialog::StyleConversionDialog(QWidget *parent)
     sourceLayout->addWidget(sourceButton);
     form->addRow(tr("Source Base Color"), sourceRow);
     connect(sourceButton, &QPushButton::clicked, this, &StyleConversionDialog::chooseSource);
+
+    const auto addMapField = [this, form](const QString &channel, const QString &label) {
+        auto *row = new QWidget(this);
+        auto *rowLayout = new QHBoxLayout(row);
+        rowLayout->setContentsMargins(0, 0, 0, 0);
+        auto *path = new QLineEdit(row);
+        path->setPlaceholderText(tr("Optional — leave empty if unavailable"));
+        auto *browse = new QPushButton(tr("Browse..."), row);
+        rowLayout->addWidget(path, 1);
+        rowLayout->addWidget(browse);
+        form->addRow(label, row);
+        m_mapFields.insert(channel, path);
+        connect(browse, &QPushButton::clicked, this, [this, channel] { chooseMap(channel); });
+    };
+    addMapField(QStringLiteral("normal"), tr("Normal map"));
+    addMapField(QStringLiteral("roughness"), tr("Roughness map"));
+    addMapField(QStringLiteral("metallic"), tr("Metallic map"));
+    addMapField(QStringLiteral("ambient_occlusion"), tr("Ambient Occlusion map"));
+    addMapField(QStringLiteral("emissive"), tr("Emissive map"));
+    addMapField(QStringLiteral("opacity"), tr("Opacity map"));
 
     m_category = new QComboBox(this);
     m_category->addItem(tr("Skin"), QStringLiteral("skin"));
@@ -114,9 +135,9 @@ StyleConversionDialog::StyleConversionDialog(QWidget *parent)
 
     layout->addLayout(form);
     auto *note = new QLabel(
-        tr("Shape is intentionally excluded: it requires geometry/morph processing, not texture repaint. "
-           "The first version converts one Base Color map per run. Normal, roughness, metallic, AO, "
-           "emissive and opacity maps are copied unchanged by the processor."), this);
+        tr("Select all maps belonging to the same material and place them in one folder. "
+           "Every supplied map must use the same dimensions and UV layout. Base Color is AI-converted; "
+           "other maps are preserved byte-for-byte in this version. Shape requires a separate geometry/morph pipeline."), this);
     note->setWordWrap(true);
     layout->addWidget(note);
 
@@ -154,6 +175,17 @@ void StyleConversionDialog::chooseSource()
     }
 }
 
+void StyleConversionDialog::chooseMap(const QString &channel)
+{
+    QLineEdit *field = m_mapFields.value(channel, nullptr);
+    if (!field) return;
+    const QString path = QFileDialog::getOpenFileName(
+        this, tr("Choose %1 Map").arg(channel), field->text().isEmpty()
+            ? QFileInfo(m_source->text()).absolutePath() : QFileInfo(field->text()).absolutePath(),
+        tr("Images (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp)"));
+    if (!path.isEmpty()) field->setText(path);
+}
+
 void StyleConversionDialog::chooseWorkflow()
 {
     const QString path = QFileDialog::getOpenFileName(
@@ -185,18 +217,33 @@ void StyleConversionDialog::startConversion()
         return;
     }
 
+    QJsonObject maps;
+    maps.insert(QStringLiteral("base_color"), sourceInfo.fileName());
+    const QString assetRoot = sourceInfo.absolutePath();
+    for (auto it = m_mapFields.cbegin(); it != m_mapFields.cend(); ++it) {
+        const QString selectedPath = it.value()->text().trimmed();
+        if (selectedPath.isEmpty()) continue;
+        const QFileInfo mapInfo(selectedPath);
+        const QString canonicalMapPath = mapInfo.canonicalFilePath();
+        if (canonicalMapPath.isEmpty() || mapInfo.absolutePath() != assetRoot) {
+            QMessageBox::warning(this, tr("Material Map Folder"),
+                tr("All maps must be in the same folder as the Base Color image. "
+                   "Copy the material set into one folder first."));
+            return;
+        }
+        maps.insert(it.key(), mapInfo.fileName());
+    }
     const QJsonObject manifest{
         {QStringLiteral("asset_id"), safeAssetId(sourceInfo.completeBaseName())},
         {QStringLiteral("uv_layout_id"), QStringLiteral("user_supplied_uv_layout")},
         {QStringLiteral("material_slot"), QStringLiteral("default")},
-        {QStringLiteral("maps"), QJsonObject{
-             {QStringLiteral("base_color"), sourceInfo.fileName()}}}
+        {QStringLiteral("maps"), maps}
     };
     makeskin::StyleTextureInput input;
     QString error;
     if (!makeskin::StyleTextureInput::fromJson(
             QJsonDocument(manifest).toJson(QJsonDocument::Compact),
-            sourceInfo.absolutePath(), &input, &error)) {
+            assetRoot, &input, &error)) {
         QMessageBox::warning(this, tr("Invalid Texture"), error);
         return;
     }
