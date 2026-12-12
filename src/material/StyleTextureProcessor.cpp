@@ -212,11 +212,22 @@ bool StyleTextureProcessor::process(const StyleTextureProcessRequest &request,
             : transformResult.error;
         return false;
     }
-    const QImage converted = transformResult.image;
-    if (converted.size() != source.size()) {
+    if (transformResult.image.size() != source.size()) {
         result->error = QStringLiteral("Texture backend changed the source image dimensions.");
         return false;
     }
+
+    // Alpha coverage and color-space metadata are asset invariants, not
+    // provider preferences. Enforce them centrally for hair/cards/accessories.
+    QImage converted = transformResult.image.convertToFormat(QImage::Format_RGBA8888);
+    const QImage sourceRgba = source.convertToFormat(QImage::Format_RGBA8888);
+    for (int y = 0; y < converted.height(); ++y) {
+        auto *destinationLine = converted.scanLine(y);
+        const auto *sourceLine = sourceRgba.constScanLine(y);
+        for (int x = 0; x < converted.width(); ++x)
+            destinationLine[x * 4 + 3] = sourceLine[x * 4 + 3];
+    }
+    converted.setColorSpace(source.colorSpace());
 
     QSaveFile imageFile(baseOutput);
     if (!imageFile.open(QIODevice::WriteOnly) ||
