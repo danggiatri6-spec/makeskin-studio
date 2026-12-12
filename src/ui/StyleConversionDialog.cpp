@@ -350,12 +350,147 @@ void StyleConversionDialog::chooseSource()
 
 void StyleConversionDialog::chooseBatchManifest()
 {
-    const QString path = QFileDialog::getOpenFileName(
+    const QString selectedPath = QFileDialog::getOpenFileName(
         this, tr("Load Asset Batch Manifest"), m_batchManifest->text(),
         tr("MakeSkin Batch Manifest (*.json);;JSON Files (*.json)"));
-    if (path.isEmpty()) return;
-    m_batchManifest->setText(QFileInfo(path).canonicalFilePath());
-    m_batchInfo->setText(tr("Batch manifest selected. It will be validated before any material is processed."));
+    if (selectedPath.isEmpty()) return;
+
+    const QString path = QFileInfo(selectedPath).canonicalFilePath();
+    QFile file(path);
+    if (path.isEmpty() || !file.open(QIODevice::ReadOnly)) {
+        QMessageBox::warning(this, tr("Manifest Read Failed"),
+                             tr("The selected batch manifest could not be opened."));
+        return;
+    }
+    const QByteArray bytes = file.readAll();
+    if (file.error() != QFileDevice::NoError) {
+        QMessageBox::warning(this, tr("Manifest Read Failed"),
+                             tr("The selected batch manifest could not be read completely."));
+        return;
+    }
+
+    makeskin::StyleTextureBatchManifest parsed;
+    QString error;
+    if (!makeskin::StyleTextureBatchManifest::fromJson(
+            bytes, QFileInfo(path).absolutePath(), &parsed, &error)) {
+        QMessageBox::warning(this, tr("Invalid Batch Manifest"), error);
+        return;
+    }
+
+    m_batchManifest->setText(path);
+    m_batchQueue->clear();
+    for (const makeskin::StyleTextureInput &input : parsed.materials) {
+        const makeskin::StyleTextureMapInput *baseColor =
+            input.find(makeskin::StyleTextureChannel::BaseColor);
+        auto *row = new QListWidgetItem(
+            input.regionMaskPath.isEmpty()
+                ? tr("%1 — Ready (no region mask)").arg(input.materialSlot)
+                : tr("%1 — Ready (mask configured)").arg(input.materialSlot),
+            m_batchQueue);
+        row->setData(Qt::UserRole, input.materialSlot);
+        row->setData(Qt::UserRole + 1, baseColor ? baseColor->canonicalPath : QString());
+        row->setData(Qt::UserRole + 2, QString());
+        row->setData(Qt::UserRole + 3, input.regionMaskPath);
+    }
+    if (m_batchQueue->count() > 0)
+        m_batchQueue->setCurrentRow(0);
+    m_editBatchMask->setEnabled(m_batchQueue->currentRow() >= 0);
+    m_batchInfo->setText(tr("Loaded and validated %1 material slots. Select a slot to paint its own region mask.")
+                             .arg(parsed.materials.size()));
+}
+
+void StyleConversionDialog::editSelectedBatchMask()
+{
+    if (m_worker && m_worker->isRunning()) return;
+    const int selectedRow = m_batchQueue->currentRow();
+    if (selectedRow < 0 || !m_batchQueue->item(selectedRow)) return;
+
+    const QString manifestPath = QFileInfo(m_batchManifest->text()).canonicalFilePath();
+    QListWidgetItem *row = m_batchQueue->item(selectedRow);
+    const QString slot = row->data(Qt::UserRole).toString();
+    const QString sourcePath = QFileInfo(row->data(Qt::UserRole + 1).toString()).canonicalFilePath();
+    const QImage source(sourcePath);
+    if (manifestPath.isEmpty() || sourcePath.isEmpty() || source.isNull()) {
+        QMessageBox::warning(this, tr("Material Texture Unavailable"),
+                             tr("The selected material's Base Color image cannot be loaded."));
+        return;
+    }
+
+    QImage initialMask;
+    const QString existingMaskPath =
+        QFileInfo(row->data(Qt::UserRole + 3).toString()).canonicalFilePath();
+    if (!existingMaskPath.isEmpty()) {
+        initialMask.load(existingMaskPath);
+        if (initialMask.isNull() || initialMask.size() != source.size()) {
+            QMessageBox::warning(this, tr("Invalid Existing Mask"),
+                tr("The selected material's current mask cannot be loaded or has different dimensions."));
+            return;
+        }
+    }
+
+    RegionMaskEditorDialog editor(source, initialMask, sourcePath, this);
+    if (editor.exec() != QDialog::Accepted || editor.savedPath().isEmpty())
+        return;
+
+    const QString savedMaskPath = QFileInfo(editor.savedPath()).canonicalFilePath();
+    const QString assetRoot = QFileInfo(manifestPath).absolutePath();
+    QString relativeMaskPath = QDir::fromNativeSeparators(
+        QDir(assetRoot).relativeFilePath(savedMaskPath));
+    if (savedMaskPath.isEmpty() || relativeMaskPath.isEmpty() ||
+        QDir::isAbsolutePath(relativeMaskPath) ||
+        relativeMaskPath == QStringLiteral("..") ||
+        relativeMaskPath.startsWith(QStringLiteral("../"))) {
+        QMessageBox::warning(this, tr("Unsafe Mask Path"),
+                             tr("The saved mask must remain inside the asset manifest folder."));
+        return;
+    }
+
+    QFile manifestFile(manifestPath);
+    if (!manifestFile.open(QIODevice::ReadOnly)) {
+        QMessageBox::warning(this, tr("Manifest Update Failed"),
+                             tr("The batch manifest could not be reopened."));
+        return;
+    }
+    const QJsonDocument document = QJsonDocument::fromJson(manifestFile.readAll());
+    manifestFile.close();
+    if (!document.isObject()) {
+        QMessageBox::warning(this, tr("Manifest Update Failed"),
+                             tr("The batch manifest is not a valid JSON object."));
+        return;
+    }
+
+    QJsonObject root = document.object();
+    QJsonArray materials = root.value(QStringLiteral("materials")).toArray();
+    bool updated = false;
+    for (int i = 0; i < materials.size(); ++i) {
+        QJsonObject material = materials.at(i).toObject();
+        if (material.value(QStringLiteral("material_slot")).toString() != slot)
+            continue;
+        material.insert(QStringLiteral("region_mask"), relativeMaskPath);
+        materials.replace(i, material);
+        updated = true;
+        break;
+    }
+    if (!updated) {
+        QMessageBox::warning(this, tr("Manifest Update Failed"),
+                             tr("The selected material slot no longer exists in the manifest."));
+        return;
+    }
+    root.insert(QStringLiteral("materials"), materials);
+
+    QSaveFile output(manifestPath);
+    if (!output.open(QIODevice::WriteOnly) ||
+        output.write(QJsonDocument(root).toJson(QJsonDocument::Indented)) < 0 ||
+        !output.commit()) {
+        QMessageBox::warning(this, tr("Manifest Update Failed"),
+                             tr("The edited material mask could not be saved atomically."));
+        return;
+    }
+
+    row->setData(Qt::UserRole + 3, savedMaskPath);
+    row->setText(tr("%1 — Ready (mask configured)").arg(slot));
+    m_batchInfo->setText(tr("Saved a dedicated region mask for material slot %1 in the batch manifest.")
+                             .arg(slot));
 }
 
 void StyleConversionDialog::chooseMap(const QString &channel)
