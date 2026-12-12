@@ -98,6 +98,27 @@ or claim to repaint any image. A provider adapter must still enforce dimensions,
 alpha, color-space, source immutability and output provenance in
 `StyleTextureProcessor`.
 
+## AI image-to-image provider adapter
+
+`AIStyleTextureBackend` now connects the existing processor backend contract to
+an injected `IImageToImageProvider`. It passes the source Base Color, optional
+region mask, category-specific positive/negative prompts, requested strength,
+and optional deterministic seed/model identifier. Provider availability and
+generation failures are surfaced as conversion errors; provider/model identity
+is recorded in the output algorithm provenance.
+
+The provider interface is deliberately transport-neutral. It contains no API
+key, endpoint secret, vendor SDK, or network implementation. A concrete provider
+(e.g. a locally hosted image workflow or a hosted service) must be supplied by
+the application and own its authentication securely. The processor remains the
+final authority for output dimensions, source alpha, color-space metadata,
+source fingerprints, and atomic publication. AI output must still undergo
+visual review for UV alignment and preservation fidelity.
+
+The adapter is an integration seam, not a claim that an AI service is already
+connected. CI uses a fake provider to verify request construction, category
+prompts, strength, seed/model forwarding, and failure handling.
+
 ## Deterministic local processor milestone
 
 `StyleTextureProcessor` implements the first runnable texture pass for the semi-realistic target:
