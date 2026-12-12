@@ -184,8 +184,13 @@ profiles, backend compatibility and path components are preflighted before
 the first output is published.
 
 Slots are processed sequentially and each slot is published atomically by the
-existing texture processor. If a later slot fails during execution, previously
-completed slots remain published; the result reports the completed count and
+existing texture processor. On a rerun, an existing slot is skipped only when
+its provenance manifest matches the requested asset, UV layout, style,
+strength, category, design-preservation setting and source-map SHA-256 values,
+and every output map passes its recorded SHA-256 check. An incomplete,
+corrupted or mismatched existing directory stops the batch rather than being
+overwritten. If a later slot fails during execution, previously completed
+slots remain published; the result reports created/skipped counts and
 per-slot outcomes. This is intentionally not described as a whole-batch
 transaction. The desktop dialog now accepts an asset-level JSON manifest and submits its
 material slots through this processor. It reports the completed count and
@@ -259,7 +264,8 @@ rejected here because it belongs to the geometry pipeline.
 ```
 
 The UI validates the complete manifest before starting the batch, then reports
-per-slot completion. The current batch runner is sequential and is not a
-whole-batch transaction: if a later slot fails, earlier published slots remain.
-Rerunning the manifest is safe because completed variant directories are never
-overwritten; the user can inspect the reported slot and address its failure.
+per-slot completion and skipped states. The current batch runner is sequential
+and is not a whole-batch transaction: if a later slot fails, earlier published
+slots remain. Rerunning the manifest verifies completed outputs and skips
+matching slots, allowing the remaining slots to be retried without overwriting
+existing variants.
