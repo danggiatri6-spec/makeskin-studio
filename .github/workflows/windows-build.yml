@@ -17,7 +17,10 @@ on:
       - "tools/Import-MPFB2ShapeAssets.ps1"
       - "tools/Build-AssetLibraryCatalog.ps1"
       - "assets/makehuman/morphs/**"
+      - "assets/makehuman/asset-packs-manifest.json"
+      - "assets/makehuman/README.md"
       - ".github/workflows/windows-build.yml"
+      - ".github/workflows/build-makehuman-asset-library.yml"
   pull_request:
     branches: [ main ]
     paths:
