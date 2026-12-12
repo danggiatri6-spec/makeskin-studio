@@ -181,6 +181,8 @@ if(BUILD_TESTING)
         src/material/MorphTargetDocument.h
         src/material/MhProxyDocument.cpp
         src/material/MhProxyDocument.h
+        src/material/GarmentComponent.cpp
+        src/material/GarmentComponent.h
         src/material/MorphTargetBlend.cpp
         src/material/MorphTargetBlend.h
         src/material/MtlDocument.cpp
