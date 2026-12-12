@@ -48,6 +48,11 @@ int main(int argc, char **argv)
     CHECK(configured.isAvailable(&reason));
     CHECK(configured.providerId() == QStringLiteral("comfyui.local"));
 
+    config.checkpointInputName = QStringLiteral("missing_checkpoint_input");
+    ComfyUIImageToImageProvider missingBinding(config);
+    CHECK(!missingBinding.isAvailable(&reason));
+    config.checkpointInputName = QStringLiteral("ckpt_name");
+
     config.baseUrl = QStringLiteral("file:///tmp/not-http");
     ComfyUIImageToImageProvider invalidUrl(config);
     CHECK(!invalidUrl.isAvailable(&reason));
