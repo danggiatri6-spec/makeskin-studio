@@ -105,6 +105,26 @@ int main(int argc, char **argv)
     if (!check((resolved[skeleton.indexOf("child")].tail-QVector3D(0,2,0)).length()<1e-5f,
                "XYZ endpoint")) return 1;
 
+
+    const QByteArray fallback=R"JSON({
+      "version":110,"is_subrig":false,"bones":{
+        "root":{
+          "head":{"strategy":"CUBE","cube_name":"not-present",
+                  "default_position":[3,4,5],"offset":[9,9,9]},
+          "tail":{"strategy":"MEAN","vertex_indices":[],
+                  "default_position":[3,5,5],"offset":[9,9,9]},
+          "roll":0.0,"parent":""
+        }
+      }
+    })JSON";
+    if (!check(skeleton.loadFromJson(fallback,&error), "empty MEAN and missing CUBE parse")) return 1;
+    if (!check(skeleton.resolveAgainstMesh(mesh,joints,2.0f,&error), "fallback endpoint resolution")) return 1;
+    const auto &fallbackBone=skeleton.bones()[0];
+    if (!check((fallbackBone.head-QVector3D(3,4,5)).length()<1e-5f,
+               "CUBE default fallback does not apply offset")) return 1;
+    if (!check((fallbackBone.tail-QVector3D(3,5,5)).length()<1e-5f,
+               "empty MEAN default fallback does not apply offset")) return 1;
+
     const QByteArray mhskel=R"JSON({"joints":[]})JSON";
     if (!check(!skeleton.loadFromJson(mhskel,&error), "mhskel format not misidentified as MPFB rig")) return 1;
 
