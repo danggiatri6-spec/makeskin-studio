@@ -126,10 +126,7 @@ int main(int argc, char **argv)
     const QString weightsPath = directory.filePath("garment.mhw");
     QFile weightsFile(weightsPath);
     if (!weightsFile.open(QIODevice::WriteOnly | QIODevice::Text)) return 1;
-    const QByteArray weightsData =
-        "{\\"name\\":\\"Test garment weights\\",\\"weights\\":{"
-        "\\"upper_arm.L\\":[[0,0.75],[1,0.5],[2,0.25],[3,0.1]],"
-        "\\"mhmask-preserve-volume\\":[]}}";
+    const QByteArray weightsData = R"({"name":"Test garment weights","weights":{"upper_arm.L":[[0,0.75],[1,0.5],[2,0.25],[3,0.1]],"mhmask-preserve-volume":[]}})";
     if (weightsFile.write(weightsData) != weightsData.size()) return 1;
     weightsFile.close();
 
@@ -140,6 +137,7 @@ int main(int argc, char **argv)
         "name Test Garment\n"
         "basemesh hm08\n"
         "obj_file garment\n"
+        "vertexboneweights_file garment.mhw\\n"
         "verts\n"
         "0\n1\n2\n3\n";
     if (proxyFile.write(proxyData) != proxyData.size()) return 1;
