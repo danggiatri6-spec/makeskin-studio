@@ -22,11 +22,16 @@ int main(int argc, char **argv)
     for (const QString &name : names) {
         const QString low = name == "gender" ? "female" : "low";
         const QString high = name == "gender" ? "male" : "high";
-        QJsonObject part{{"lowest", 0.0}, {"highest", 1.0},
+        QJsonObject part{{"lowest", -0.01}, {"highest", 1.01},
                          {"low", low}, {"high", high}};
         macros.insert(name, QJsonObject{{"label", name},
                                         {"parts", QJsonArray{part}}});
     }
+    // MPFB2 deliberately leaves the average-height dead band without targets.
+    macros.insert("height", QJsonObject{{"label", "height"}, {"parts", QJsonArray{
+        QJsonObject{{"lowest", -0.01}, {"highest", 0.49}, {"low", "short"}, {"high", "average"}},
+        QJsonObject{{"lowest", 0.51}, {"highest", 1.01}, {"low", "average"}, {"high", "tall"}}
+    }}});
     const QJsonObject config{{"macrotargets", macros}};
     makeskin::MacroPhenotype phenotype;
     // Real endpoint values must be included in the first and last intervals.
@@ -45,6 +50,14 @@ int main(int argc, char **argv)
     for (const auto &entry : highStack)
         hasHighMale |= entry.name == "macrodetails/universal-male-low-low-low";
     if (!check(hasHighMale, "highest macro endpoint is included")) return 1;
+
+    makeskin::MacroPhenotype averageHeight = phenotype;
+    averageHeight.height = 0.5f;
+    const auto averageHeightStack = makeskin::MacroTargetStack::calculate(config, averageHeight, 0.0f);
+    bool hasHeightTargetAtDeadBand = false;
+    for (const auto &entry : averageHeightStack)
+        hasHeightTargetAtDeadBand |= entry.name.startsWith("macrodetails/height/");
+    if (!check(!hasHeightTargetAtDeadBand, "MPFB2 average-height dead band stays empty")) return 1;
 
     const auto stack = makeskin::MacroTargetStack::calculate(config, phenotype, 0.0f);
 
