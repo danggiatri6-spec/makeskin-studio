@@ -41,6 +41,8 @@ qt_add_executable(MakeSkinStudio
     src/material/MhProxyDocument.h
     src/material/GarmentComponent.cpp
     src/material/GarmentComponent.h
+    src/material/VertexBoneWeights.cpp
+    src/material/VertexBoneWeights.h
     src/material/AvatarMaterialProfile.cpp
     src/material/AvatarMaterialProfile.h
     src/material/MorphTargetDocument.cpp
@@ -173,6 +175,17 @@ if(BUILD_TESTING)
     target_link_libraries(GarmentComponentTests PRIVATE Qt6::Widgets)
     add_test(NAME GarmentComponentTests COMMAND GarmentComponentTests)
 
+    add_executable(VertexBoneWeightsTests
+        tests/VertexBoneWeightsTests.cpp
+        src/material/VertexBoneWeights.cpp
+        src/material/VertexBoneWeights.h
+        src/material/MhProxyDocument.h
+    )
+    target_include_directories(VertexBoneWeightsTests PRIVATE src)
+    target_link_libraries(VertexBoneWeightsTests PRIVATE Qt6::Core)
+    add_test(NAME VertexBoneWeightsTests COMMAND VertexBoneWeightsTests)
+
+
     add_executable(Preview3DMaterialSlotTests
         tests/Preview3DMaterialSlotTests.cpp
         src/ui/Preview3D.cpp
@@ -183,6 +196,8 @@ if(BUILD_TESTING)
         src/material/MhProxyDocument.h
         src/material/GarmentComponent.cpp
         src/material/GarmentComponent.h
+        src/material/VertexBoneWeights.cpp
+        src/material/VertexBoneWeights.h
         src/material/MorphTargetBlend.cpp
         src/material/MorphTargetBlend.h
         src/material/MtlDocument.cpp
