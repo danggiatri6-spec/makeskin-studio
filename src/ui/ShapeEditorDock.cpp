@@ -1,11 +1,13 @@
 #include "ShapeEditorDock.h"
 #include "Preview3D.h"
+#include "material/MacroTargetStack.h"
 
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QGroupBox>
+#include <QGridLayout>
 #include <QHBoxLayout>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -33,6 +35,12 @@ ShapeEditorDock::ShapeEditorDock(Preview3D *preview, const QString &assetRoot,
             const QString baseName = fileName.endsWith(".target.gz")
                 ? fileName.left(fileName.size() - 10)
                 : QFileInfo(fileName).completeBaseName();
+            const QString relativeName = QDir(m_targetRoot).relativeFilePath(path).replace('\\', '/');
+            const QString relativeStem = relativeName.endsWith(".target.gz")
+                ? relativeName.left(relativeName.size() - 10)
+                : relativeName.left(relativeName.size() - 7);
+            if (!m_targetFiles.contains(relativeStem))
+                m_targetFiles.insert(relativeStem, path);
             if (!m_targetFiles.contains(baseName))
                 m_targetFiles.insert(baseName, path);
         }
@@ -55,7 +63,9 @@ ShapeEditorDock::ShapeEditorDock(Preview3D *preview, const QString &assetRoot,
 
 QString ShapeEditorDock::findTarget(const QString &name) const
 {
-    return m_targetFiles.value(name);
+    const QString normalized = name.trimmed().replace('\\', '/');
+    if (m_targetFiles.contains(normalized)) return m_targetFiles.value(normalized);
+    return m_targetFiles.value(normalized.section('/', -1));
 }
 
 bool ShapeEditorDock::buildFromMetadata()
@@ -65,6 +75,70 @@ bool ShapeEditorDock::buildFromMetadata()
     QJsonParseError parseError;
     const auto doc = QJsonDocument::fromJson(file.readAll(), &parseError);
     if (parseError.error != QJsonParseError::NoError || !doc.isObject()) return false;
+
+    const QString macroPath = QDir(m_targetRoot).filePath("macrodetails/macro.json");
+    QFile macroFile(macroPath);
+    if (macroFile.open(QIODevice::ReadOnly)) {
+        QJsonParseError macroError;
+        const auto macroDoc = QJsonDocument::fromJson(macroFile.readAll(), &macroError);
+        if (macroError.error == QJsonParseError::NoError && macroDoc.isObject()) {
+            m_macroConfig = macroDoc.object();
+            const auto macros = m_macroConfig.value("macrotargets").toObject();
+            auto *macroGroup = new QGroupBox(tr("MPFB2 Phenotype"), this);
+            auto *macroLayout = new QVBoxLayout(macroGroup);
+            const auto addMacroControl = [this, macroGroup, macroLayout, &macros](
+                                             const QString &key, const QString &label, int initial) {
+                auto *row = new QWidget(macroGroup);
+                auto *rowLayout = new QHBoxLayout(row);
+                rowLayout->setContentsMargins(2, 1, 2, 1);
+                auto *name = new QLabel(label, row);
+                name->setMinimumWidth(120);
+                auto *slider = new QSlider(Qt::Horizontal, row);
+                slider->setRange(0, 1000);
+                slider->setValue(initial);
+                auto *value = new QLabel(QString::number(initial / 10.0, 'f', 1), row);
+                value->setMinimumWidth(42);
+                rowLayout->addWidget(name);
+                rowLayout->addWidget(slider, 1);
+                rowLayout->addWidget(value);
+                macroLayout->addWidget(row);
+                m_macroSliders.insert(key, slider);
+                connect(slider, &QSlider::valueChanged, this, [this, key, value](int v) {
+                    value->setText(QString::number(v / 10.0, 'f', 1));
+                    const float normalized = float(v) / 1000.0f;
+                    if (key == "gender") m_phenotype.gender = normalized;
+                    else if (key == "age") m_phenotype.age = normalized;
+                    else if (key == "muscle") m_phenotype.muscle = normalized;
+                    else if (key == "weight") m_phenotype.weight = normalized;
+                    else if (key == "proportions") m_phenotype.proportions = normalized;
+                    else if (key == "height") m_phenotype.height = normalized;
+                    else if (key == "cupsize") m_phenotype.cupsize = normalized;
+                    else if (key == "firmness") m_phenotype.firmness = normalized;
+                    else if (key == "asian") m_phenotype.asian = normalized;
+                    else if (key == "caucasian") m_phenotype.caucasian = normalized;
+                    else if (key == "african") m_phenotype.african = normalized;
+                    if (m_meshLoaded) applyMacroPhenotype();
+                });
+            };
+            auto *bodyLabel = new QLabel(tr("Body"), macroGroup);
+            bodyLabel->setStyleSheet("font-weight: bold;");
+            macroLayout->addWidget(bodyLabel);
+            for (const QString &key : QStringList{"gender", "age", "muscle", "weight", "height", "proportions"})
+                addMacroControl(key, macros.value(key).toObject().value("label").toString(key), 500);
+            auto *breastLabel = new QLabel(tr("Breast shape"), macroGroup);
+            breastLabel->setStyleSheet("font-weight: bold;");
+            macroLayout->addWidget(breastLabel);
+            for (const QString &key : QStringList{"cupsize", "firmness"})
+                addMacroControl(key, macros.value(key).toObject().value("label").toString(key), 500);
+            auto *raceLabel = new QLabel(tr("Race mixture"), macroGroup);
+            raceLabel->setStyleSheet("font-weight: bold;");
+            macroLayout->addWidget(raceLabel);
+            addMacroControl("asian", tr("Asian"), 330);
+            addMacroControl("caucasian", tr("Caucasian"), 330);
+            addMacroControl("african", tr("African"), 330);
+            m_layout->addWidget(macroGroup);
+        }
+    }
 
     const auto root = doc.object();
     QStringList sections = root.keys();
@@ -154,6 +228,29 @@ bool ShapeEditorDock::buildFromMetadata()
     return total > 0;
 }
 
+void ShapeEditorDock::applyMacroPhenotype()
+{
+    if (!m_preview || !m_meshLoaded || m_macroConfig.isEmpty()) return;
+    const auto stack = makeskin::MacroTargetStack::calculate(m_macroConfig, m_phenotype);
+    QVector<QPair<QString, float>> resolved;
+    int missing = 0;
+    for (const auto &entry : stack) {
+        const QString path = findTarget(entry.name);
+        if (path.isEmpty()) {
+            ++missing;
+            continue;
+        }
+        resolved.append(qMakePair(path, entry.weight));
+    }
+    QString error;
+    if (!m_preview->setMacroTargetStack(resolved, &error)) {
+        m_status->setText(tr("Macro phenotype could not be applied: %1").arg(error));
+        return;
+    }
+    m_status->setText(tr("MPFB2 phenotype: %1 weighted targets applied; %2 target files missing.")
+                          .arg(resolved.size()).arg(missing));
+}
+
 void ShapeEditorDock::setControlsEnabled(bool enabled)
 {
     for (Control &control : m_controls)
@@ -162,7 +259,8 @@ void ShapeEditorDock::setControlsEnabled(bool enabled)
 
 void ShapeEditorDock::setMeshLoaded(bool loaded)
 {
-    if (!loaded || !m_preview || !m_preview->hasMesh()) {
+    m_meshLoaded = loaded && m_preview && m_preview->hasMesh();
+    if (!m_meshLoaded) {
         for (Control &control : m_controls) {
             control.loaded = false;
             if (control.slider) control.slider->setEnabled(false);
@@ -191,6 +289,7 @@ void ShapeEditorDock::setMeshLoaded(bool loaded)
             if (firstError.isEmpty()) firstError = error;
         }
     }
-    m_status->setText(tr("%1 / %2 paired Shape controls ready. %3 unavailable. %4")
+    applyMacroPhenotype();
+    m_status->setText(tr("%1 / %2 local Shape controls ready. %3 unavailable. %4")
                           .arg(ready).arg(m_controls.size()).arg(missing).arg(firstError));
 }
