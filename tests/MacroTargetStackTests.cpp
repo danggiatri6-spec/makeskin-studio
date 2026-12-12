@@ -20,7 +20,7 @@ int main(int argc, char **argv)
                                "proportions", "height", "cupsize", "firmness"};
     for (const QString &name : names) {
         QJsonObject part{{"lowest", -0.01}, {"highest", 1.01},
-                         {"low", "low"}, {"high", "high"}};
+                         {"low", "female"}, {"high", "male"}};
         macros.insert(name, QJsonObject{{"label", name},
                                         {"parts", QJsonArray{part}}});
     }
