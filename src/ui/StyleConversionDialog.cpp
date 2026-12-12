@@ -366,13 +366,6 @@ void StyleConversionDialog::startBatchConversion()
         request.profile.preserveOriginalDesign = m_preserve->isChecked();
         request.category = parsedManifest.category;
         request.outputRoot = outputRoot;
-    request.regionMaskPath = m_regionMask->text().trimmed().isEmpty()
-        ? QString() : QFileInfo(m_regionMask->text().trimmed()).canonicalFilePath();
-    if (!m_regionMask->text().trimmed().isEmpty() && request.regionMaskPath.isEmpty()) {
-        QMessageBox::warning(this, tr("Invalid Region Mask"),
-                             tr("The selected region mask file cannot be read."));
-        return;
-    }
         batch.materials.append(request);
     }
 
@@ -524,12 +517,23 @@ void StyleConversionDialog::startConversion()
         }
         maps.insert(it.key(), mapInfo.fileName());
     }
-    const QJsonObject manifest{
+    QJsonObject manifest{
         {QStringLiteral("asset_id"), safeAssetId(m_assetId->text().trimmed())},
         {QStringLiteral("uv_layout_id"), safeAssetId(m_uvLayoutId->text().trimmed())},
         {QStringLiteral("material_slot"), safeAssetId(m_materialSlot->text().trimmed())},
         {QStringLiteral("maps"), maps}
     };
+    const QString selectedMask = m_regionMask->text().trimmed();
+    if (!selectedMask.isEmpty()) {
+        const QString canonicalMask = QFileInfo(selectedMask).canonicalFilePath();
+        if (canonicalMask.isEmpty() ||
+            QFileInfo(canonicalMask).absolutePath() != QFileInfo(sourcePath).absolutePath()) {
+            QMessageBox::warning(this, tr("Material Region Mask"),
+                tr("The region mask must be in the same asset folder as the Base Color image."));
+            return;
+        }
+        manifest.insert(QStringLiteral("region_mask"), QFileInfo(canonicalMask).fileName());
+    }
     makeskin::StyleTextureInput input;
     QString error;
     if (!makeskin::StyleTextureInput::fromJson(
