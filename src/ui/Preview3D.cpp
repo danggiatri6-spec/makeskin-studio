@@ -244,6 +244,13 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
         }
     }
 
+    if (!m_garments.empty()) {
+        if (m_glReady) makeCurrent();
+        for (auto &garment : m_garments) releaseGarmentResource(garment.get());
+        m_garments.clear();
+        if (m_glReady) doneCurrent();
+    }
+
     m_center = (minP + maxP) * 0.5f;
     const QVector3D extent = maxP - minP;
     const float largest = qMax(extent.x(), qMax(extent.y(), extent.z()));
@@ -677,6 +684,7 @@ void Preview3D::applyMorphWeight()
         uploadMesh();
         doneCurrent();
     }
+    refreshGarmentFits();
     update();
 }
 
@@ -818,6 +826,7 @@ void Preview3D::initializeGL()
     m_indexBuffer.create();
     m_glReady = true;
     if (!m_vertices.isEmpty()) uploadMesh();
+    for (auto &garment : m_garments) uploadGarmentResource(garment.get(), true);
     uploadTexture();
     uploadMaterialTextures();
 }
@@ -846,6 +855,135 @@ bool Preview3D::uploadMesh()
     m_vertexBuffer.release();
     m_vao.release();
     return true;
+}
+
+bool Preview3D::addFittedGarmentProxy(const QString &proxyPath,
+                                           const QString &referenceBaseMeshPath,
+                                           QString *error)
+{
+    auto candidate = std::make_unique<GarmentGpuResource>();
+    if (!createFittedGarmentComponent(proxyPath, referenceBaseMeshPath,
+                                      &candidate->component, error))
+        return false;
+    candidate->proxyPath = QFileInfo(proxyPath).absoluteFilePath();
+    candidate->referenceBaseMeshPath = QFileInfo(referenceBaseMeshPath).absoluteFilePath();
+    if (m_glReady) {
+        makeCurrent();
+        const bool uploaded = uploadGarmentResource(candidate.get(), true);
+        if (!uploaded) {
+            releaseGarmentResource(candidate.get());
+            doneCurrent();
+            if (error) *error = "Garment OpenGL upload failed.";
+            return false;
+        }
+        doneCurrent();
+    }
+    m_garments.push_back(std::move(candidate));
+    if (error) error->clear();
+    update();
+    return true;
+}
+
+bool Preview3D::uploadGarmentResource(GarmentGpuResource *resource, bool uploadIndices)
+{
+    if (!m_glReady || !resource || !resource->component || !resource->component->isValid())
+        return false;
+    const auto &vertices = resource->component->vertices();
+    const auto &indices = resource->component->indices();
+    if (vertices.isEmpty() || indices.isEmpty()) return false;
+    struct GpuVertex { float px, py, pz, nx, ny, nz, u, v; };
+    QVector<GpuVertex> packed;
+    packed.reserve(vertices.size());
+    for (const auto &v : vertices)
+        packed.append({v.position.x(), v.position.y(), v.position.z(),
+                       v.normal.x(), v.normal.y(), v.normal.z(), v.uv.x(), v.uv.y()});
+
+    if (!resource->vao) glGenVertexArrays(1, &resource->vao);
+    if (!resource->vertexBuffer) glGenBuffers(1, &resource->vertexBuffer);
+    if (uploadIndices && !resource->indexBuffer) glGenBuffers(1, &resource->indexBuffer);
+    if (!resource->vao || !resource->vertexBuffer || (uploadIndices && !resource->indexBuffer))
+        return false;
+
+    glBindVertexArray(resource->vao);
+    glBindBuffer(GL_ARRAY_BUFFER, resource->vertexBuffer);
+    glBufferData(GL_ARRAY_BUFFER, packed.size() * int(sizeof(GpuVertex)),
+                 packed.constData(), GL_DYNAMIC_DRAW);
+    if (uploadIndices) {
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, resource->indexBuffer);
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * int(sizeof(quint32)),
+                     indices.constData(), GL_STATIC_DRAW);
+    }
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(GpuVertex),
+                          reinterpret_cast<const void *>(offsetof(GpuVertex, px)));
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(GpuVertex),
+                          reinterpret_cast<const void *>(offsetof(GpuVertex, nx)));
+    glEnableVertexAttribArray(2);
+    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(GpuVertex),
+                          reinterpret_cast<const void *>(offsetof(GpuVertex, u)));
+    glBindVertexArray(0);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+
+    if (uploadIndices) {
+        for (auto it = resource->textures.begin(); it != resource->textures.end(); ++it)
+            if (it.value()) glDeleteTextures(1, &it.value());
+        resource->textures.clear();
+        for (auto it = resource->component->materialTextures().cbegin();
+             it != resource->component->materialTextures().cend(); ++it) {
+            if (it.value().isNull()) continue;
+            QImage image = it.value().convertToFormat(QImage::Format_RGBA8888).mirrored();
+            GLuint texture = 0;
+            glGenTextures(1, &texture);
+            glBindTexture(GL_TEXTURE_2D, texture);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+            glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, image.width(), image.height(),
+                         0, GL_RGBA, GL_UNSIGNED_BYTE, image.constBits());
+            glGenerateMipmap(GL_TEXTURE_2D);
+            resource->textures.insert(it.key(), texture);
+        }
+        glBindTexture(GL_TEXTURE_2D, 0);
+    }
+    return true;
+}
+
+void Preview3D::releaseGarmentResource(GarmentGpuResource *resource)
+{
+    if (!resource) return;
+    for (auto it = resource->textures.begin(); it != resource->textures.end(); ++it)
+        if (it.value()) glDeleteTextures(1, &it.value());
+    resource->textures.clear();
+    if (resource->indexBuffer) glDeleteBuffers(1, &resource->indexBuffer);
+    if (resource->vertexBuffer) glDeleteBuffers(1, &resource->vertexBuffer);
+    if (resource->vao) glDeleteVertexArrays(1, &resource->vao);
+    resource->indexBuffer = resource->vertexBuffer = resource->vao = 0;
+}
+
+void Preview3D::refreshGarmentFits()
+{
+    if (m_garments.empty()) return;
+    if (m_glReady) makeCurrent();
+    for (auto &garment : m_garments) {
+        if (!garment || !garment->component) continue;
+        QVector<QVector3D> fitted;
+        QString error;
+        if (!fitProxyComponent(garment->proxyPath, garment->referenceBaseMeshPath,
+                               &fitted, &error)) {
+            qWarning() << "Garment refit skipped:" << error;
+            continue;
+        }
+        if (!garment->component->applyFittedPositions(fitted, &error)) {
+            qWarning() << "Garment update skipped:" << error;
+            continue;
+        }
+        if (m_glReady && !uploadGarmentResource(garment.get(), false))
+            qWarning() << "Garment vertex-buffer refresh failed.";
+    }
+    if (m_glReady) doneCurrent();
 }
 
 void Preview3D::uploadTexture()
@@ -952,6 +1090,22 @@ void Preview3D::paintGL()
     }
     glBindTexture(GL_TEXTURE_2D, 0);
     m_vao.release();
+
+    // Each garment has independent GPU buffers and material textures.
+    for (const auto &garment : m_garments) {
+        if (!garment || !garment->component || !garment->vao) continue;
+        glBindVertexArray(garment->vao);
+        for (const auto &range : garment->component->materialRanges()) {
+            const GLuint texture = garment->textures.value(range.name, 0);
+            m_program.setUniformValue("uHasTexture", texture != 0);
+            glBindTexture(GL_TEXTURE_2D, texture);
+            const quintptr offset = quintptr(range.firstIndex) * sizeof(quint32);
+            glDrawElements(GL_TRIANGLES, range.indexCount, GL_UNSIGNED_INT,
+                           reinterpret_cast<const void *>(offset));
+        }
+        glBindTexture(GL_TEXTURE_2D, 0);
+    }
+    glBindVertexArray(0);
     m_program.release();
 
     QPainter label(this);
@@ -1002,6 +1156,8 @@ void Preview3D::wheelEvent(QWheelEvent *event)
 
 void Preview3D::releaseGLResources()
 {
+    for (auto &garment : m_garments)
+        releaseGarmentResource(garment.get());
     if (m_texture) glDeleteTextures(1, &m_texture);
     m_texture = 0;
     for (auto it = m_materialTextures.begin(); it != m_materialTextures.end(); ++it) {

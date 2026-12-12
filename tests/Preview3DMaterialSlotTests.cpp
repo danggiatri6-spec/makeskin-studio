@@ -179,5 +179,25 @@ int main(int argc, char **argv)
         std::cerr << "MTL diffuse texture was not resolved and loaded for its material.\n";
         return 1;
     }
+    if (!preview.addFittedGarmentProxy(proxyPath, referencePath, &error) ||
+        preview.fittedGarmentCount() != 1) {
+        std::cerr << "Failed to attach an independent fitted garment: " << error.toStdString() << "\n";
+        return 1;
+    }
+    if (!preview.addFittedGarmentProxy(proxyPath, referencePath, &error) ||
+        preview.fittedGarmentCount() != 2) {
+        std::cerr << "A second garment did not receive its own component slot.\n";
+        return 1;
+    }
+    preview.setMorphWeight(0.75f);
+    if (preview.fittedGarmentCount() != 2) {
+        std::cerr << "Morph refresh changed the number of attached garments.\n";
+        return 1;
+    }
+    if (!preview.loadObjMesh(objPath, &error) || preview.fittedGarmentCount() != 0) {
+        std::cerr << "Replacing the Avatar mesh did not clear stale fitted garments: "
+                  << error.toStdString() << "\n";
+        return 1;
+    }
     return 0;
 }
