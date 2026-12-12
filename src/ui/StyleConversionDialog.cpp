@@ -1,0 +1,255 @@
+#include "StyleConversionDialog.h"
+
+#include "material/AIStyleTextureBackend.h"
+#include "material/ComfyUIImageToImageProvider.h"
+#include "material/StyleConversionProfile.h"
+#include "material/StyleTextureInput.h"
+#include "material/StyleTextureProcessor.h"
+
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDir>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QFormLayout>
+#include <QHBoxLayout>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMessageBox>
+#include <QMetaObject>
+#include <QPointer>
+#include <QPushButton>
+#include <QSpinBox>
+#include <QThread>
+#include <QVBoxLayout>
+
+namespace {
+
+makeskin::StyleAssetCategory selectedCategory(const QString &value)
+{
+    if (value == QStringLiteral("cloth")) return makeskin::StyleAssetCategory::Cloth;
+    if (value == QStringLiteral("hair")) return makeskin::StyleAssetCategory::Hair;
+    if (value == QStringLiteral("shoes")) return makeskin::StyleAssetCategory::Shoes;
+    if (value == QStringLiteral("accessories")) return makeskin::StyleAssetCategory::Accessories;
+    return makeskin::StyleAssetCategory::Skin;
+}
+
+QString safeAssetId(QString value)
+{
+    value.replace(QRegularExpression(QStringLiteral("[^A-Za-z0-9_.-]")), QStringLiteral("_"));
+    while (value.startsWith(QLatin1Char('.'))) value.remove(0, 1);
+    return value.isEmpty() ? QStringLiteral("texture_asset") : value.left(80);
+}
+
+} // namespace
+
+StyleConversionDialog::StyleConversionDialog(QWidget *parent)
+    : QDialog(parent)
+{
+    setWindowTitle(tr("AI Style Conversion — Semi-realistic"));
+    resize(620, 390);
+
+    auto *layout = new QVBoxLayout(this);
+    auto *form = new QFormLayout();
+
+    auto *sourceRow = new QWidget(this);
+    auto *sourceLayout = new QHBoxLayout(sourceRow);
+    sourceLayout->setContentsMargins(0, 0, 0, 0);
+    m_source = new QLineEdit(sourceRow);
+    auto *sourceButton = new QPushButton(tr("Browse..."), sourceRow);
+    sourceLayout->addWidget(m_source, 1);
+    sourceLayout->addWidget(sourceButton);
+    form->addRow(tr("Source Base Color"), sourceRow);
+    connect(sourceButton, &QPushButton::clicked, this, &StyleConversionDialog::chooseSource);
+
+    m_category = new QComboBox(this);
+    m_category->addItem(tr("Skin"), QStringLiteral("skin"));
+    m_category->addItem(tr("Cloth"), QStringLiteral("cloth"));
+    m_category->addItem(tr("Hair"), QStringLiteral("hair"));
+    m_category->addItem(tr("Shoes"), QStringLiteral("shoes"));
+    m_category->addItem(tr("Accessories"), QStringLiteral("accessories"));
+    form->addRow(tr("Asset category"), m_category);
+
+    m_strength = new QSpinBox(this);
+    m_strength->setRange(0, 100);
+    m_strength->setValue(65);
+    m_strength->setSuffix(QStringLiteral(" %"));
+    form->addRow(tr("Conversion strength"), m_strength);
+
+    m_preserve = new QCheckBox(tr("Preserve original design, logos, patterns and UV placement"), this);
+    m_preserve->setChecked(true);
+    form->addRow(tr("Design preservation"), m_preserve);
+
+    m_server = new QLineEdit(QStringLiteral("http://127.0.0.1:8188"), this);
+    form->addRow(tr("ComfyUI server"), m_server);
+
+    auto *workflowRow = new QWidget(this);
+    auto *workflowLayout = new QHBoxLayout(workflowRow);
+    workflowLayout->setContentsMargins(0, 0, 0, 0);
+    m_workflow = new QLineEdit(this);
+    m_workflow->setText(QDir(QCoreApplication::applicationDirPath())
+                            .filePath(QStringLiteral("assets/style-conversion/comfyui/makeskin-img2img-api.json")));
+    auto *workflowButton = new QPushButton(tr("Browse..."), workflowRow);
+    workflowLayout->addWidget(m_workflow, 1);
+    workflowLayout->addWidget(workflowButton);
+    form->addRow(tr("API workflow JSON"), workflowRow);
+    connect(workflowButton, &QPushButton::clicked, this, &StyleConversionDialog::chooseWorkflow);
+
+    m_model = new QLineEdit(QStringLiteral("local-checkpoint"), this);
+    form->addRow(tr("Model label"), m_model);
+
+    auto *outputRow = new QWidget(this);
+    auto *outputLayout = new QHBoxLayout(outputRow);
+    outputLayout->setContentsMargins(0, 0, 0, 0);
+    m_output = new QLineEdit(QDir::homePath() + QStringLiteral("/MakeSkinStyleVariants"), this);
+    auto *outputButton = new QPushButton(tr("Browse..."), outputRow);
+    outputLayout->addWidget(m_output, 1);
+    outputLayout->addWidget(outputButton);
+    form->addRow(tr("Output folder"), outputRow);
+    connect(outputButton, &QPushButton::clicked, this, &StyleConversionDialog::chooseOutput);
+
+    layout->addLayout(form);
+    auto *note = new QLabel(
+        tr("Shape is intentionally excluded: it requires geometry/morph processing, not texture repaint. "
+           "The first version converts one Base Color map per run. Normal, roughness, metallic, AO, "
+           "emissive and opacity maps are copied unchanged by the processor."), this);
+    note->setWordWrap(true);
+    layout->addWidget(note);
+
+    m_status = new QLabel(tr("Local ComfyUI is the default. Remote hosts require a separate explicit configuration."), this);
+    m_status->setWordWrap(true);
+    layout->addWidget(m_status);
+
+    auto *buttons = new QHBoxLayout();
+    buttons->addStretch(1);
+    auto *close = new QPushButton(tr("Close"), this);
+    m_run = new QPushButton(tr("Run AI Conversion"), this);
+    m_run->setDefault(true);
+    buttons->addWidget(close);
+    buttons->addWidget(m_run);
+    layout->addLayout(buttons);
+    connect(close, &QPushButton::clicked, this, &QDialog::reject);
+    connect(m_run, &QPushButton::clicked, this, &StyleConversionDialog::startConversion);
+}
+
+StyleConversionDialog::~StyleConversionDialog()
+{
+    if (m_worker && m_worker->isRunning())
+        m_worker->wait();
+}
+
+void StyleConversionDialog::chooseSource()
+{
+    const QString path = QFileDialog::getOpenFileName(
+        this, tr("Choose Base Color Texture"), QString(),
+        tr("Images (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp)"));
+    if (!path.isEmpty()) {
+        m_source->setText(path);
+        if (m_output->text().trimmed().isEmpty())
+            m_output->setText(QFileInfo(path).absolutePath() + QStringLiteral("/MakeSkinStyleVariants"));
+    }
+}
+
+void StyleConversionDialog::chooseWorkflow()
+{
+    const QString path = QFileDialog::getOpenFileName(
+        this, tr("Choose ComfyUI API Workflow"), m_workflow->text(),
+        tr("JSON Workflow (*.json)"));
+    if (!path.isEmpty()) m_workflow->setText(path);
+}
+
+void StyleConversionDialog::chooseOutput()
+{
+    const QString path = QFileDialog::getExistingDirectory(this, tr("Choose Output Folder"), m_output->text());
+    if (!path.isEmpty()) m_output->setText(path);
+}
+
+void StyleConversionDialog::startConversion()
+{
+    if (m_worker && m_worker->isRunning()) return;
+    const QString sourcePath = QFileInfo(m_source->text()).canonicalFilePath();
+    if (sourcePath.isEmpty()) {
+        QMessageBox::warning(this, tr("Source Required"), tr("Choose a readable Base Color image."));
+        return;
+    }
+    const QFileInfo sourceInfo(sourcePath);
+    const QString workflowPath = QFileInfo(m_workflow->text()).canonicalFilePath();
+    const QString outputRoot = QDir::cleanPath(m_output->text());
+    if (workflowPath.isEmpty() || outputRoot.isEmpty() || m_model->text().trimmed().isEmpty()) {
+        QMessageBox::warning(this, tr("Configuration Required"),
+                             tr("Choose a valid workflow, output folder and model label."));
+        return;
+    }
+
+    const QJsonObject manifest{
+        {QStringLiteral("asset_id"), safeAssetId(sourceInfo.completeBaseName())},
+        {QStringLiteral("uv_layout_id"), QStringLiteral("user_supplied_uv_layout")},
+        {QStringLiteral("material_slot"), QStringLiteral("default")},
+        {QStringLiteral("maps"), QJsonObject{
+             {QStringLiteral("base_color"), sourceInfo.fileName()}}}
+    };
+    makeskin::StyleTextureInput input;
+    QString error;
+    if (!makeskin::StyleTextureInput::fromJson(
+            QJsonDocument(manifest).toJson(QJsonDocument::Compact),
+            sourceInfo.absolutePath(), &input, &error)) {
+        QMessageBox::warning(this, tr("Invalid Texture"), error);
+        return;
+    }
+
+    makeskin::StyleTextureProcessRequest request;
+    request.input = input;
+    request.profile = makeskin::StyleConversionProfile::defaults();
+    request.profile.strength = m_strength->value();
+    request.profile.preserveOriginalDesign = m_preserve->isChecked();
+    const QString categoryId = m_category->currentData().toString();
+    request.category = selectedCategory(categoryId);
+    request.outputRoot = outputRoot;
+
+    makeskin::ComfyUIImageToImageConfig config;
+    config.baseUrl = m_server->text().trimmed();
+    config.workflowTemplatePath = workflowPath;
+    config.loadImageNodeId = QStringLiteral("2");
+    config.positivePromptNodeId = QStringLiteral("3");
+    config.negativePromptNodeId = QStringLiteral("4");
+    config.samplerNodeId = QStringLiteral("6");
+    config.saveImageNodeId = QStringLiteral("8");
+
+    const QString modelId = m_model->text().trimmed();
+    m_run->setEnabled(false);
+    m_status->setText(tr("Submitting texture to ComfyUI. Keep MakeSkin Studio open until the run finishes..."));
+
+    QPointer<StyleConversionDialog> guard(this);
+    m_worker = QThread::create([guard, request, config, modelId] {
+        makeskin::ComfyUIImageToImageProvider provider(config);
+        makeskin::AIStyleTextureBackend backend(
+            &provider, makeskin::AIStyleTextureBackendConfig{modelId, 0, false});
+        makeskin::StyleTextureProcessResult result;
+        makeskin::StyleTextureProcessor::process(request, &result, &backend);
+        if (guard) {
+            QMetaObject::invokeMethod(guard, [guard, result] {
+                if (!guard) return;
+                guard->m_run->setEnabled(true);
+                if (!result.success) {
+                    guard->m_status->setText(result.error);
+                    QMessageBox::warning(guard, guard->tr("AI Conversion Failed"), result.error);
+                    return;
+                }
+                guard->m_status->setText(
+                    guard->tr("Conversion complete: %1").arg(result.outputDirectory));
+                QMessageBox::information(guard, guard->tr("AI Conversion Complete"),
+                    guard->tr("The new variant was saved without overwriting the source:\n%1")
+                        .arg(result.outputDirectory));
+            }, Qt::QueuedConnection);
+        }
+    });
+    connect(m_worker, &QThread::finished, this, [this] {
+        if (m_worker) {
+            m_worker->deleteLater();
+            m_worker = nullptr;
+        }
+    });
+    m_worker->start();
+}
