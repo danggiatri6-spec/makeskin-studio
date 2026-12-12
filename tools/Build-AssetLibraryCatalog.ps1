@@ -49,11 +49,24 @@ $files=Get-ChildItem -LiteralPath $AssetRoot -File -Recurse | Where-Object {
     $ext=$_.Extension.ToLowerInvariant()
     $allowed -contains $ext -or $_.Name.ToLowerInvariant().EndsWith(".target.gz")
 }
-# Load the pack manifest once; parsing it for every asset is needlessly expensive.
+# Load pack and per-asset attribution manifests once.
 $packManifestPath=Join-Path $AssetRoot "asset-packs-manifest.json"
 $packManifest=$null
 if (Test-Path -LiteralPath $packManifestPath) {
     $packManifest=Get-Content -LiteralPath $packManifestPath -Raw | ConvertFrom-Json
+}
+$legacyManifest=$null
+$legacyManifestPath=Join-Path $AssetRoot "download-manifest.json"
+if (Test-Path -LiteralPath $legacyManifestPath) {
+    $legacyManifest=Get-Content -LiteralPath $legacyManifestPath -Raw | ConvertFrom-Json
+}
+$assetMetadataByKey=@{}
+$assetMetadataPath=Join-Path $AssetRoot "asset-pack-metadata.json"
+if (Test-Path -LiteralPath $assetMetadataPath) {
+    $assetMetadataRows=Get-Content -LiteralPath $assetMetadataPath -Raw | ConvertFrom-Json
+    foreach ($row in @($assetMetadataRows)) {
+        $assetMetadataByKey[("$($row.packId)|$($row.name)").ToLowerInvariant()]=$row
+    }
 }
 $entries=@()
 foreach ($file in $files) {
@@ -65,17 +78,27 @@ foreach ($file in $files) {
     if ($relative -match '^community-packs/([^/]+)/') { $packId=$Matches[1] }
     elseif ($relative -match '^packs/([^/]+)/') { $packId=$Matches[1] }
     elseif ($relative -match '^mpfb2/') { $packId="mpfb2-shape-targets" }
-    $license="CC0-1.0"
-    $source="MakeHuman Community"
-    $sourcePage="https://www.makehumancommunity.org/"
-    if ($packId) {
+    $license="unknown"
+    $source="Unverified local asset"
+    $sourcePage=""
+    if ($relative -match '^community-packs/([^/]+)/') {
         if ($packManifest) {
             $pack=$packManifest.packs | Where-Object id -eq $packId | Select-Object -First 1
-            if ($pack) { $license=$pack.license; $sourcePage=$pack.page }
+            if ($pack) {
+                $license=$pack.license; $source="MakeHuman Community"; $sourcePage=$pack.page
+            }
         }
-        if ($packId -match '^makehuman-') {
-            $sourcePage="https://github.com/makehumancommunity/makehuman"
+    } elseif ($relative -match '^packs/([^/]+)/') {
+        if ($legacyManifest) {
+            $legacyPack=$legacyManifest.packs | Where-Object id -eq $packId | Select-Object -First 1
+            if ($legacyPack) {
+                $license=$legacyPack.license; $source="MakeHuman Community"; $sourcePage=$legacyPack.url
+            }
         }
+    } elseif ($relative -match '^mpfb2/') {
+        $license="CC0-1.0"; $source="MPFB2"; $sourcePage="https://github.com/makehumancommunity/mpfb2"
+    } elseif ($relative -match '^morphs/') {
+        $license="CC0-1.0"; $source="MakeHuman Community"; $sourcePage="https://github.com/makehumancommunity/makehuman"
     }
     $author=""
     $assetLicense=""
@@ -83,6 +106,17 @@ foreach ($file in $files) {
         $author=Get-Field $metadataPath "author"
         if (-not $author) { $author=Get-Field $metadataPath "authors" }
         $assetLicense=Get-Field $metadataPath "license"
+    }
+    $assetBase=$file.Name
+    if ($assetBase.ToLowerInvariant().EndsWith(".target.gz")) {
+        $assetBase=$assetBase.Substring(0,$assetBase.Length - ".target.gz".Length)
+    } else {
+        $assetBase=[IO.Path]::GetFileNameWithoutExtension($assetBase)
+    }
+    $pageAsset=$assetMetadataByKey[("$packId|$assetBase").ToLowerInvariant()]
+    if ($pageAsset) {
+        if (-not $author) { $author=$pageAsset.author }
+        if ($pageAsset.license) { $license=$pageAsset.license }
     }
     if ($assetLicense) { $license=$assetLicense }
     $entries += [pscustomobject]@{
@@ -96,6 +130,8 @@ foreach ($file in $files) {
         sourcePage=$sourcePage
         author=$author
         license=$license
+        assetSourceUrl=if ($pageAsset) { $pageAsset.sourceUrl } else { "" }
+        thumbnailSourceUrl=if ($pageAsset) { $pageAsset.thumbnailUrl } else { "" }
         sha256=(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
         bytes=$file.Length
         thumbnailPath=(Get-Preview $file)
