@@ -2,6 +2,8 @@
 
 #include <QDialog>
 #include <QMap>
+#include <memory>
+#include <atomic>
 
 class QComboBox;
 class QLineEdit;
@@ -47,6 +49,8 @@ private:
     QLineEdit *m_model = nullptr;
     QLineEdit *m_output = nullptr;
     QPushButton *m_run = nullptr;
+    QPushButton *m_cancelBatch = nullptr;
+    std::shared_ptr<std::atomic_bool> m_batchCancel;
     QLabel *m_status = nullptr;
     QThread *m_worker = nullptr;
 };
