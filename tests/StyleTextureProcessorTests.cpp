@@ -15,10 +15,12 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTemporaryDir>
+#include <cstdio>
 
 #define CHECK(condition) do { \
     if (!(condition)) { \
-        qCritical() << "CHECK failed at" << __FILE__ << __LINE__ << #condition; \
+        std::fprintf(stderr, "CHECK failed at %s:%d: %s\\n", __FILE__, __LINE__, #condition); \
+        std::fflush(stderr); \
         return 1; \
     } \
 } while (false)
