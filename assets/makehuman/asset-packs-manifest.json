@@ -1,5 +1,5 @@
 {
-  "catalogVersion": 5,
+  "catalogVersion": 6,
   "provider": "MakeHuman Community",
   "sourceIndex": "https://static.makehumancommunity.org/assets/assetpacks/",
   "sourceLicensePolicy": "Pack license is recorded per pack; CC-BY packs retain upstream pack pages and author metadata for attribution. Do not remove per-asset metadata.",
@@ -217,7 +217,8 @@
       "category": "Shape",
       "page": "https://static.makehumancommunity.org/assets/assetpacks/faceunits01.html",
       "download": "https://files.makehumancommunity.org/functional/faceunits01.zip",
-      "status": "catalogued-not-downloaded"
+      "status": "catalogued-not-downloaded",
+      "downloadType": "functional"
     },
     {
       "id": "glasses01",
@@ -280,7 +281,8 @@
       "category": "Hair",
       "page": "https://static.makehumancommunity.org/assets/assetpacks/haireditor.html",
       "download": "https://files.makehumancommunity.org/functional/haireditor.zip",
-      "status": "catalogued-not-downloaded"
+      "status": "catalogued-not-downloaded",
+      "downloadType": "functional"
     },
     {
       "id": "hands01",
@@ -703,7 +705,8 @@
       "category": "Shape",
       "page": "https://static.makehumancommunity.org/assets/assetpacks/visemes01.html",
       "download": "https://files.makehumancommunity.org/functional/visemes01.zip",
-      "status": "catalogued-not-downloaded"
+      "status": "catalogued-not-downloaded",
+      "downloadType": "functional"
     },
     {
       "id": "visemes02",
@@ -712,7 +715,8 @@
       "category": "Shape",
       "page": "https://static.makehumancommunity.org/assets/assetpacks/visemes02.html",
       "download": "https://files.makehumancommunity.org/functional/visemes02.zip",
-      "status": "catalogued-not-downloaded"
+      "status": "catalogued-not-downloaded",
+      "downloadType": "functional"
     }
   ],
   "officialIndex": "https://static.makehumancommunity.org/assets/assetpacks/index.html"
