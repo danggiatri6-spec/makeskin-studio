@@ -1,38 +1,60 @@
-# MakeHuman / MPFB2 Asset Library
+# MakeHuman and MPFB2 asset library
 
-The full library is staged by `tools/Download-MakeHumanCommunityPacks.ps1` and `tools/Import-MPFB2ShapeAssets.ps1`. The official MakeHuman Community manifest currently lists 78 packs, including CC0 and CC-BY resources, mapped to Shape, Skin, Cloth, Hair, Shoes and Accessories.
+MakeSkin Studio stages two complementary libraries:
 
-## Official MakeHuman Community packs
+1. The 78-pack MakeHuman Community catalogue, including current system, skin, target, pose, clothing, hair, shoe, accessory, material and functional packs.
+2. MPFB2's CC0 data library, including hm08 basemesh, targets, macro metadata, rig definitions and weights, poses, expressions, node trees, UV data, mesh metadata and reference textures.
 
-All 78 packs are extracted into their own directories under `community-packs/`. This includes the system assets, skins, target morphs, poses, clothes, hair, shoes, accessories, material packs and functional packs. The manifest preserves the official source page, direct download URL, category and license for each pack. The script preserves the archive's complete internal directory structure. This matters because proxy and MHMAT files reference OBJ and image files using relative paths. Flattening folders can break references or overwrite files with duplicate names.
+For additional modernized community content, the optional MakeHuman 2 PBR expansion stages the 40 current hm08 archives published by the MakeHuman 2 CC0 and CC-BY repositories. It intentionally selects the current hm08 release archives rather than downloading both the old legacy archive and its upgraded duplicate. The selected expansion is about 2.05 GB compressed (release asset sizes checked from GitHub Releases on 2026-12-12).
 
-After downloading, `community-download-manifest.json` records each archive's SHA-256, source URL, extracted file count and per-pack metadata status. `asset-pack-metadata.json` preserves per-asset author, license, source page and thumbnail URL, especially for CC-BY attribution. `asset-library.json` records every supported asset file, category, relative path, SHA-256, size, license, author, thumbnail and compatibility status. The original archive folder structure and native `.thumb` images are retained.
+## Six categories
 
-## Bundled CC0 muscle targets\n\nThis repository also includes four official MakeHuman CC0 morph targets under morphs/muscle: male/female, young, average-weight, minimum-muscle and maximum-muscle endpoints. They are based on hm08. The accompanying CC0 legal text is in morphs/CC0-LICENSE.txt. The app's first muscularity slider uses these endpoints with the neutral base mesh as the 50% midpoint. It deliberately requires an OBJ declaring hm08 and containing exactly 19,158 source position vertices. The source vertex order must still be the official matching hm08 order; the header/count check is not a cryptographic topology proof. See docs/research/MAKEHUMAN_MUSCLE_TARGETS.md.\n\n## Download and index the complete library
+- Shape: basemeshes, targets, morphs, proxies, rigs, poses and expressions.
+- Skin: body/face skins, eyes, teeth, tongue and skin/eye materials.
+- Cloth: shirts, pants, dresses, suits, underwear and costumes.
+- Hair: hair meshes, eyebrows, eyelashes, beards and hair materials.
+- Shoes: shoes, boots and sandals.
+- Accessories: glasses, hats, jewelry, gloves, masks, nails and body parts.
+
+Mixed archives are classified by each asset's internal folder where possible. Original filenames and folder structure are retained because MHCLO, MHMAT, OBJ and texture files use relative references.
+
+## Download and build the complete offline bundle
 
 Run from the repository root in PowerShell:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
-.\\tools\\Download-MakeHumanCommunityPacks.ps1
-.\\tools\\Import-MPFB2ShapeAssets.ps1
-.\\tools\\Build-AssetLibraryCatalog.ps1
+.\tools\Download-MakeHumanCommunityPacks.ps1
+.\tools\Download-MH2CommunityPbrPacks.ps1
+.\tools\Import-MPFB2ShapeAssets.ps1
+.\tools\Build-AssetLibraryCatalog.ps1
 ```
 
-Use `-SkipCCBY` only when intentionally building a CC0-only set. CC-BY packs are included by default, and the per-asset attribution metadata is retained. Use `-Force` on the community downloader only when you intentionally want to replace extracted pack folders. The older `Download-MakeHumanAssets.ps1` script remains as a legacy three-pack CC0 subset downloader; it is not the full library workflow.
+Use `-SkipCCBY` on both downloaders to stage only CC0 assets. Use `-Force` only when intentionally replacing an extracted pack directory. Archives are cached in the system temporary directory and are not committed to Git.
 
-## License and attribution
+The manual GitHub Actions workflow `Build offline MakeHuman asset library` creates a downloadable artifact. It includes an option to omit the additional MakeHuman 2 PBR expansion and an option to omit CC-BY packs. The normal Windows application build does not download the additional 2 GB expansion; this keeps ordinary application CI from repeatedly transferring a very large optional asset bundle.
 
-CC0 assets are included with the upstream asset license notices. CC-BY assets are included only with their official source pages and per-asset author/license metadata. The Windows packaging workflow fails rather than publishing a CC-BY bundle when required attribution metadata cannot be collected. The MPFB2 Shape target data is imported separately from the MPFB2 program code and retains `LICENSE.ASSETS.md`.
+## Source repositories and licenses
 
-## Compatibility and limitations
+- MakeHuman Community asset packs: https://static.makehumancommunity.org/assets/assetpacks/
+- MPFB2 asset data: https://github.com/makehumancommunity/mpfb2
+- MakeHuman 2 CC0 curated PBR archive: https://github.com/Makehuman-2/MH2_Asset_Repository_CCO
+- MakeHuman 2 CC-BY curated PBR archive: https://github.com/Makehuman-2/MH2_Asset_Repository_CC-By
 
-- The selected core MakeHuman graphical assets are published under CC0-1.0. Third-party community assets are excluded unless their own license is audited.
-- The legacy `models/makehuman_base_reference.obj` is reference-only. Its `hm08` marker conflicts with adjacent metadata declaring `alpha_7`; it is not a verified production topology.
-- The application can load a selected `.proxy` file's referenced static OBJ and MHMAT diffuse texture. It does not yet apply proxy vertex-fitting weights, targets, rigging or morphs.
-- Do not label any downloaded model/skin pair verified until UV orientation, texture seams and proxy-to-base-mesh compatibility are inspected.
+The MakeHuman 2 CC0 and CC-BY repository manifests, release asset URLs, original license files, source descriptions and archive SHA-256 hashes are retained with the staged bundle. CC-BY author fields are taken from embedded asset metadata where available; a pack-level description is not treated as proof that every contained asset has an identified author. Any unresolved attribution is marked for review rather than silently relabeled CC0. AGPL-only MakeHuman 2 archives are not included in the default expansion.
 
-Archives are intentionally not committed to Git because of their size.
+MPFB2 program code is GPL-3.0, while its graphical data assets are separately CC0-1.0. This importer stages the data directory, not the MPFB2 program code.
 
+## Catalog and preview status
 
-Regional muscle targets are also bundled under `morphs/muscle/regions`: chest/pectoral and back/latissimus decrease/increase pairs. All four are official CC0 hm08 targets. The Body Shape panel exposes them as separate 0–100% sliders with 50% neutral; see `docs/research/MAKEHUMAN_MUSCLE_TARGETS.md`.
+`asset-library.json` indexes supported MHCLO, PROXY, MHMAT, TARGET, TARGET.GZ, OBJ, MHPOSE and BVH files. Each record includes its relative path, category, source, author where available, license, SHA-256, byte size, thumbnail path/status and compatibility status.
+
+The Qt asset browser uses the pack manifests as its primary category source. It displays actual source thumbnails when present. A generated category glyph is only a placeholder; assets without real thumbnails remain marked `model-render-pending`. Topology, UV and garment-fit compatibility remain `unverified` until checked against the active base mesh.
+
+## Safety and reproducibility
+
+- ZIP extraction rejects absolute paths, drive-qualified paths and parent-directory traversal.
+- Archive size is compared with the publisher's release metadata.
+- Original archive directory layout and source license files are retained.
+- No asset is marked compatible solely because it appears in the library.
+- The Windows CI syntax check does not itself prove that all archives downloaded or that every asset loads. The asset-only workflow must complete before the bundle can be called ready.
