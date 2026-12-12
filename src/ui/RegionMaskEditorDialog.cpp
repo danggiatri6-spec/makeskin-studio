@@ -12,6 +12,7 @@
 #include <QPaintEvent>
 #include <QPen>
 #include <QPushButton>
+#include <QSaveFile>
 #include <QSpinBox>
 #include <QVBoxLayout>
 
@@ -267,11 +268,19 @@ void RegionMaskEditorDialog::saveMask()
             tr("Save a new PNG mask beside the Base Color image. The source texture must never be overwritten."));
         return;
     }
-    if (!m_canvas->maskImage().save(path, "PNG")) {
+    QSaveFile output(path);
+    if (!output.open(QIODevice::WriteOnly) ||
+        !m_canvas->maskImage().save(&output, "PNG") || !output.commit()) {
+        output.cancelWriting();
         QMessageBox::warning(this, tr("Save Failed"),
-                             tr("The region mask could not be saved as PNG."));
+                             tr("The region mask could not be saved atomically as PNG."));
         return;
     }
-    m_savedPath = path;
+    m_savedPath = QFileInfo(path).canonicalFilePath();
+    if (m_savedPath.isEmpty()) {
+        QMessageBox::warning(this, tr("Save Failed"),
+                             tr("The saved region mask path could not be resolved."));
+        return;
+    }
     accept();
 }
