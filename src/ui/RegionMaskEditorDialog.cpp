@@ -31,8 +31,10 @@ RegionMaskCanvas::RegionMaskCanvas(const QImage &source, const QImage &mask,
         m_mask = QImage(m_source.size(), QImage::Format_Grayscale8);
         m_mask.fill(0);
     }
-    if (m_mask.isNull() || m_mask.size() != m_source.size())
+    if (m_mask.isNull()) {
         m_mask = QImage(m_source.size(), QImage::Format_Grayscale8);
+        m_mask.fill(0);
+    }
     m_mask.detach();
     setMinimumSize(520, 360);
     setMouseTracking(true);
