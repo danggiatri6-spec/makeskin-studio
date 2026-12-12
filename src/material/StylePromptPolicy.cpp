@@ -70,10 +70,13 @@ StylePromptPolicyResult StylePromptPolicy::build(const StylePromptPolicyRequest 
         "Semi-realistic high-quality PBR texture conversion at requested intensity %1/100. "
         "Process the supplied UV texture as a flat 2D image, not as a rendered object. "
         "Keep the original UV layout, island placement, pixel alignment, dimensions and material-region boundaries. "
-        "Preserve source identity and design. Category guidance: %2. "
+        "Category guidance: %2. "
         "Improve material believability, coherent micro-detail and physically plausible surface response "
         "without inventing new design elements.")
         .arg(request.strength).arg(description);
+    if (request.preserveOriginalDesign) {
+        result.positivePrompt += QStringLiteral(" Preserve source identity and original design; do not redesign.");
+    }
     result.negativePrompt = categoryNegative(request.category)
         + QStringLiteral(", perspective view, 3D render, lighting baked into albedo, "
                          "UV layout changes, shifted islands, seams between unrelated islands, "
