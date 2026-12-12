@@ -193,9 +193,11 @@ overwritten. If a later slot fails during execution, previously completed
 slots remain published; the result reports created/skipped counts and
 per-slot outcomes. This is intentionally not described as a whole-batch
 transaction. The desktop dialog now accepts an asset-level JSON manifest and submits its
-material slots through this processor. It reports the completed count and
-per-slot result summary. Failed slots can be retried by rerunning the manifest;
-already-published slots are safely refused rather than overwritten.
+material slots through this processor. A per-slot progress callback reports
+processing, completed, skipped and failed states; the dialog displays these in
+a live queue while the worker thread runs. Failed slots can be retried by
+rerunning the manifest; already-published slots are safely refused rather than
+overwritten.
 
 The batch processor is covered by tests for two-slot success, duplicate slot
 rejection, mismatched UV-layout rejection and empty-batch rejection. The
