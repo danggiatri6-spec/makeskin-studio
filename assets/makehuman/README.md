@@ -1,29 +1,29 @@
-# MakeHuman Asset Bundle
+# MakeHuman / MPFB2 Asset Library
 
-This folder is populated by `tools/Download-MakeHumanAssets.ps1`.
+The full library is staged by `tools/Download-MakeHumanCommunityPacks.ps1` and `tools/Import-MPFB2ShapeAssets.ps1`. The official MakeHuman Community manifest currently lists 78 packs, including CC0 and CC-BY resources, mapped to Shape, Skin, Cloth, Hair, Shoes and Accessories.
 
-## Included official CC0 packs
+## Official MakeHuman Community packs
 
-- MakeHuman System Assets
-- Natural Female Skins (Skins 01)
-- Natural Male Skins (Skins 02)
+All 78 packs are extracted into their own directories under `community-packs/`. This includes the system assets, skins, target morphs, poses, clothes, hair, shoes, accessories, material packs and functional packs. The manifest preserves the official source page, direct download URL, category and license for each pack. The script preserves the archive's complete internal directory structure. This matters because proxy and MHMAT files reference OBJ and image files using relative paths. Flattening folders can break references or overwrite files with duplicate names.
 
-Each archive is extracted into its own directory under `packs/`. The script preserves the archive's complete internal directory structure. This matters because proxy and MHMAT files reference OBJ and image files using relative paths. Flattening folders can break references or overwrite files with duplicate names.
+After downloading, `community-download-manifest.json` records each archive's SHA-256, source URL, extracted file count and per-pack metadata status. `asset-pack-metadata.json` preserves per-asset author, license, source page and thumbnail URL, especially for CC-BY attribution. `asset-library.json` records every supported asset file, category, relative path, SHA-256, size, license, author, thumbnail and compatibility status. The original archive folder structure and native `.thumb` images are retained.
 
-After downloading, `download-manifest.json` records each archive's SHA-256, source URL, extracted file count, proxy count, MHMAT count and image count. The script also generates `skin-catalog.json` and `proxy-catalog.json`. Skin entries include the MHMAT path, diffuse texture reference, resolved texture path and UV compatibility status; proxy entries include OBJ/material references and basemesh declaration. All compatibility values begin as `unverified`. The upstream CC0 asset license is saved as `CC0-LICENSE.txt`.
-
-## Bundled CC0 muscle targets\n\nThis repository also includes four official MakeHuman CC0 morph targets under morphs/muscle: male/female, young, average-weight, minimum-muscle and maximum-muscle endpoints. They are based on hm08. The accompanying CC0 legal text is in morphs/CC0-LICENSE.txt. The app's first muscularity slider uses these endpoints with the neutral base mesh as the 50% midpoint. It deliberately requires an OBJ declaring hm08 and containing exactly 19,158 source position vertices. The source vertex order must still be the official matching hm08 order; the header/count check is not a cryptographic topology proof. See docs/research/MAKEHUMAN_MUSCLE_TARGETS.md.\n\n## Download
+## Bundled CC0 muscle targets\n\nThis repository also includes four official MakeHuman CC0 morph targets under morphs/muscle: male/female, young, average-weight, minimum-muscle and maximum-muscle endpoints. They are based on hm08. The accompanying CC0 legal text is in morphs/CC0-LICENSE.txt. The app's first muscularity slider uses these endpoints with the neutral base mesh as the 50% midpoint. It deliberately requires an OBJ declaring hm08 and containing exactly 19,158 source position vertices. The source vertex order must still be the official matching hm08 order; the header/count check is not a cryptographic topology proof. See docs/research/MAKEHUMAN_MUSCLE_TARGETS.md.\n\n## Download and index the complete library
 
 Run from the repository root in PowerShell:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
-.\\tools\\Download-MakeHumanAssets.ps1
+.\\tools\\Download-MakeHumanCommunityPacks.ps1
+.\\tools\\Import-MPFB2ShapeAssets.ps1
+.\\tools\\Build-AssetLibraryCatalog.ps1
 ```
 
-Optional switches: `-SkipSystemAssets`, `-SkipFemaleSkins`, `-SkipMaleSkins`, and `-InstallRoot "D:\\MakeSkinStudioAssets"`.
+Use `-SkipCCBY` only when intentionally building a CC0-only set. CC-BY packs are included by default, and the per-asset attribution metadata is retained. Use `-Force` on the community downloader only when you intentionally want to replace extracted pack folders. The older `Download-MakeHumanAssets.ps1` script remains as a legacy three-pack CC0 subset downloader; it is not the full library workflow.
 
-Archives are cached in the user's temporary directory. Existing extracted pack directories are kept; delete a pack directory only when you intentionally want to re-extract it.
+## License and attribution
+
+CC0 assets are included with the upstream asset license notices. CC-BY assets are included only with their official source pages and per-asset author/license metadata. The Windows packaging workflow fails rather than publishing a CC-BY bundle when required attribution metadata cannot be collected. The MPFB2 Shape target data is imported separately from the MPFB2 program code and retains `LICENSE.ASSETS.md`.
 
 ## Compatibility and limitations
 
