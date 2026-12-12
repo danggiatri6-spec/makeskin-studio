@@ -319,6 +319,12 @@ void ShapeEditorDock::setMeshLoaded(bool loaded)
 {
     m_meshLoaded = loaded && m_preview && m_preview->hasMesh() &&
                    m_preview->meshBaseMeshName().compare("hm08", Qt::CaseInsensitive) == 0;
+    QString topologyError;
+    if (m_meshLoaded) {
+        const QString referenceMesh = QDir::cleanPath(
+            QDir(m_targetRoot).filePath("../3dobjs/base.obj"));
+        m_meshLoaded = m_preview->validateAgainstBaseMesh(referenceMesh, &topologyError);
+    }
     for (auto it = m_macroSliders.begin(); it != m_macroSliders.end(); ++it)
         if (it.value()) it.value()->setEnabled(m_meshLoaded);
     for (QPushButton *button : m_cameraButtons)
@@ -328,7 +334,9 @@ void ShapeEditorDock::setMeshLoaded(bool loaded)
         if (control.slider) control.slider->setEnabled(m_meshLoaded);
     }
     if (!m_meshLoaded) {
-        m_status->setText(tr("MPFB2 bundled targets require a MakeHuman hm08 base mesh with its basemesh marker."));
+        m_status->setText(topologyError.isEmpty()
+            ? tr("MPFB2 bundled targets require the exact MakeHuman hm08 base mesh.")
+            : tr("MPFB2 Shape editing is disabled: %1").arg(topologyError));
         return;
     }
 
