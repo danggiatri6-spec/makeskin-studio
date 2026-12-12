@@ -4,6 +4,7 @@ class UVEditor;
 class Preview3D;
 class FusionPanel;
 class AssetLibraryDock;
+class ShapeEditorDock;
 class QDoubleSpinBox;
 class QSlider;
 class QPushButton;
@@ -41,6 +42,7 @@ private:
     UVEditor *m_uvEditor = nullptr;
     Preview3D *m_preview3D = nullptr;
     FusionPanel *m_fusionPanel = nullptr;
+    ShapeEditorDock *m_shapeEditor = nullptr;
     QDoubleSpinBox *m_layerScale = nullptr;
     QDoubleSpinBox *m_layerRotation = nullptr;
     QSlider *m_layerOpacity = nullptr;
