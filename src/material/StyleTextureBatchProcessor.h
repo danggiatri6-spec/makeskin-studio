@@ -3,6 +3,7 @@
 #include "StyleTextureProcessor.h"
 
 #include <QVector>
+#include <functional>
 
 namespace makeskin {
 
