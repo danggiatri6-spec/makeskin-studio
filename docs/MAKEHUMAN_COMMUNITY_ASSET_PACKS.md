@@ -17,12 +17,11 @@ From the repository root in PowerShell:
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
 .\tools\Download-MakeHumanCommunityPacks.ps1
-.\tools\Download-MH2CommunityPbrPacks.ps1
 # Optional AGPL archive pool:
 .\tools\Download-MH2CommunityPbrPacks.ps1 -IncludeAGPL
 ```
 
-The second command stages the optional ~2.05 GB modernized PBR expansion. Run it when the expanded third-party archive library is required; the standard Windows code-build workflow does not repeat this large download. By default, the script downloads all packs in `assets/makehuman/asset-packs-manifest.json`, including CC-BY packs. Use `-SkipCCBY` for a CC0-only staging pass. Existing extracted folders are retained unless `-Force` is supplied. Archives are cached in the system temporary directory and are not committed to Git.
+The MakeHuman 2 PBR command stages the optional ~2.05 GB modernized PBR expansion. Run it when the expanded third-party archive library is required; the standard Windows code-build workflow does not repeat this large download. By default, the script downloads all packs in `assets/makehuman/asset-packs-manifest.json`, including CC-BY packs. Use `-SkipCCBY` for a CC0-only staging pass. Existing extracted folders are retained unless `-Force` is supplied. Archives are cached in the system temporary directory and are not committed to Git.
 
 The script checks archive size and rejects path traversal entries before extraction. It preserves archive folder structure and writes `community-download-manifest.json` with SHA-256 hashes and actual extracted file counts. It does not claim that every asset has been validated against the current MakeSkin base topology.
 
