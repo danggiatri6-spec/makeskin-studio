@@ -4,6 +4,7 @@
 #include <QString>
 #include <QList>
 #include <QHash>
+#include "material/MacroTargetStack.h"
 
 class QSlider;
 
@@ -23,10 +24,15 @@ private:
     bool buildFromMetadata();
     QString findTarget(const QString &targetName) const;
     void setControlsEnabled(bool enabled);
+    void applyMacroPhenotype();
 
     Preview3D *m_preview = nullptr;
     QString m_targetRoot;
     QHash<QString, QString> m_targetFiles;
+    QJsonObject m_macroConfig;
+    QHash<QString, QSlider *> m_macroSliders;
+    makeskin::MacroPhenotype m_phenotype;
+    bool m_meshLoaded = false;
     QLabel *m_status = nullptr;
     QVBoxLayout *m_layout = nullptr;
     struct Control {
