@@ -389,6 +389,44 @@ bool Preview3D::loadMorphTargetOneSided(const QString &channelId, const QString 
     return true;
 }
 
+bool Preview3D::setMacroTargetStack(const QVector<QPair<QString, float>> &targets,
+                                           QString *error)
+{
+    if (m_sourcePositions.isEmpty() || m_meshBaseMesh.isEmpty()) {
+        if (error) *error = "Load a MakeHuman base mesh with a basemesh marker before applying macro targets.";
+        return false;
+    }
+
+    QHash<int, QVector3D> combined;
+    for (const auto &entry : targets) {
+        if (entry.second <= 0.0001f) continue;
+        makeskin::MorphTargetDocument target;
+        std::string parseError;
+        if (!target.loadFromFile(entry.first.toStdString(), &parseError)) {
+            if (error) *error = QString("Cannot load macro target %1: %2")
+                                    .arg(entry.first, QString::fromStdString(parseError));
+            return false;
+        }
+        if (target.baseMesh().empty() ||
+            QString::fromStdString(target.baseMesh()).compare(m_meshBaseMesh, Qt::CaseInsensitive) != 0 ||
+            target.maximumVertexIndex() >= m_sourcePositions.size()) {
+            if (error) *error = QString("Macro target topology does not match loaded basemesh '%1': %2")
+                                    .arg(m_meshBaseMesh, entry.first);
+            return false;
+        }
+        for (const auto &delta : target.deltas())
+            combined[delta.vertexIndex] += delta.offset * entry.second;
+    }
+
+    m_macroMorphDeltas = combined;
+    m_morphDeltas.clear();
+    m_morphChannels.clear();
+    m_morphWeight = 0.0f;
+    m_morphTargetName = QString("MPFB2 phenotype (%1 targets)").arg(targets.size());
+    applyMorphWeight();
+    return true;
+}
+
 bool Preview3D::loadMuscleTargetPair(const QString &lowPath, const QString &highPath,
                                      const QString &label, QString *error)
 {
@@ -421,10 +459,14 @@ void Preview3D::applyMorphWeight()
 {
     if (m_baseVertices.isEmpty()) return;
 
+    QHash<int, QVector3D> combinedDirect = m_macroMorphDeltas;
+    for (auto it = m_morphDeltas.cbegin(); it != m_morphDeltas.cend(); ++it)
+        combinedDirect[it.key()] += it.value() * m_morphWeight;
     const QVector<QVector3D> morphedPositions = makeskin::MorphTargetBlend::apply(
-        m_sourcePositions, m_morphDeltas, m_morphWeight, m_morphChannels);
+        m_sourcePositions, combinedDirect, 1.0f, m_morphChannels);
     m_vertices = m_baseVertices;
-    bool hasActiveMorph = !m_morphDeltas.isEmpty() && m_morphWeight > 0.0001f;
+    bool hasActiveMorph = !m_macroMorphDeltas.isEmpty() ||
+                          (!m_morphDeltas.isEmpty() && m_morphWeight > 0.0001f);
     for (auto it = m_morphChannels.cbegin(); it != m_morphChannels.cend(); ++it) {
         if (qAbs(it->weight - 0.5f) > 0.0001f) {
             hasActiveMorph = true;
