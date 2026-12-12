@@ -24,13 +24,12 @@ int main(){
  if(!check(std::abs(g.vertices()[1].position.z()-.25f)<1e-6,"render vertices follow source positions"))return 1;
  if(!check(g.vertices()[0].normal.length()>.9f,"normals regenerated"))return 1;
  makeskin::VertexBoneWeights garmentWeights;
- makeskin::VertexBoneWeights::Groups groups;
- groups["root"].insert(0,1.0f);groups["root"].insert(1,1.0f);
- garmentWeights.remapFromBase(groups,QVector<makeskin::ProxyVertexMapping>(4),&e,4);
- // Explicitly attach a valid sparse garment weight map for the first two vertices.
  makeskin::VertexBoneWeights::Groups direct;
  direct["root"].insert(0,1.0f);direct["root"].insert(1,1.0f);
- garmentWeights.remapFromBase(direct,QVector<makeskin::ProxyVertexMapping>(4),&e,4);
+ QVector<makeskin::ProxyVertexMapping> garmentMappings(4);
+ for (auto &mapping : garmentMappings) { mapping.exact=true; mapping.baseVertex[0]=0; }
+ // Weight data is stored per source OBJ position; only the first two vertices are weighted.
+ garmentWeights.remapFromBase(direct,garmentMappings,&e,4);
  g.setBoneWeights(garmentWeights);
  QHash<QString,QMatrix4x4> pose;QMatrix4x4 root;root.translate(0,0,2);pose.insert("root",root);
  if(!check(g.applyBonePose(pose,&e),"garment accepts bone pose")){std::cerr<<e.toStdString();return 1;}
