@@ -189,10 +189,10 @@ void AssetLibraryDock::scanAssets()
         const QString author = m_authorByPath.value(relative);
         const QString source = m_sourceByPath.value(relative);
         const QString compatibility = m_compatibilityByPath.value(relative);
-        if (!license.isEmpty()) details += "\\nLicense: " + license;
-        if (!author.isEmpty()) details += "\\nAuthor: " + author;
-        if (!source.isEmpty()) details += "\\nSource: " + source;
-        if (!compatibility.isEmpty()) details += "\\nCompatibility: " + compatibility;
+        if (!license.isEmpty()) details += "\nLicense: " + license;
+        if (!author.isEmpty()) details += "\nAuthor: " + author;
+        if (!source.isEmpty()) details += "\nSource: " + source;
+        if (!compatibility.isEmpty()) details += "\nCompatibility: " + compatibility;
         item->setToolTip(0, details);
         ++counts[category];
         ++listed;
