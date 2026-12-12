@@ -212,7 +212,7 @@ bool StyleTextureProcessor::process(const StyleTextureProcessRequest &request,
     StyleTextureTransformRequest transformRequest;
     transformRequest.sourceBaseColor = source;
     transformRequest.regionMask = mask;
-    transformRequest.hasRegionMask = !request.regionMaskPath.isEmpty();
+    transformRequest.hasRegionMask = !regionMaskPath.isEmpty();
     transformRequest.category = request.category;
     transformRequest.styleId = request.profile.styleId;
     transformRequest.strength = request.profile.strength;
