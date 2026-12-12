@@ -91,6 +91,7 @@ QVector<StyleConversionPlanItem> StyleConversionProfile::buildPlan() const
         item.category = category;
         item.strength = strength;
         item.preserveDesign = preserveOriginalDesign;
+        item.preserveSourceAssets = preserveSourceAssets;
         item.preserveUvLayout = preserveUvLayout;
         item.preserveTopology = preserveTopology;
         item.preserveRigAndWeights = preserveRigAndWeights;
