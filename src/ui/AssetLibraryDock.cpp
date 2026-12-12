@@ -62,6 +62,13 @@ int categoryIndex(const QString &path, const QString &suffix)
         name.contains("eye_material") || name.contains("teeth") || name.contains("tongue") ||
         (suffix == "mhmat" && p.contains("body")))
         return 1;
+    // Some accessory packs are stored in MakeHuman's "clothes" folder
+    // (notably horns and body parts), so use their pack identity first.
+    if (p.contains("/bodyparts01/") || p.contains("/bodyparts02/") ||
+        p.contains("/bodyparts03/") || p.contains("/bodyparts04/") ||
+        p.contains("/equipment") || p.contains("/glasses") || p.contains("/gloves") ||
+        p.contains("/hats") || p.contains("/jewelry") || p.contains("/masks"))
+        return 5;
     if (p.contains("/cloth") || p.contains("/clothes") || p.contains("clothes_material") || p.contains("/dress") ||
         p.contains("/shirt") || p.contains("/pants") || p.contains("/skirt") ||
         p.contains("/suit") || p.contains("/underwear") ||
