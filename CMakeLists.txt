@@ -47,6 +47,8 @@ qt_add_executable(MakeSkinStudio
     src/material/SkinningDeformer.h
     src/material/SkeletonDocument.cpp
     src/material/SkeletonDocument.h
+    src/material/ObjJointGroupDocument.cpp
+    src/material/ObjJointGroupDocument.h
     src/material/AvatarMaterialProfile.cpp
     src/material/AvatarMaterialProfile.h
     src/material/MorphTargetDocument.cpp
@@ -211,6 +213,15 @@ if(BUILD_TESTING)
     target_link_libraries(SkeletonDocumentTests PRIVATE Qt6::Core Qt6::Gui)
     add_test(NAME SkeletonDocumentTests COMMAND SkeletonDocumentTests)
 
+    add_executable(ObjJointGroupDocumentTests
+        tests/ObjJointGroupDocumentTests.cpp
+        src/material/ObjJointGroupDocument.cpp
+        src/material/ObjJointGroupDocument.h
+    )
+    target_include_directories(ObjJointGroupDocumentTests PRIVATE src)
+    target_link_libraries(ObjJointGroupDocumentTests PRIVATE Qt6::Core)
+    add_test(NAME ObjJointGroupDocumentTests COMMAND ObjJointGroupDocumentTests)
+
     add_executable(Preview3DMaterialSlotTests
         tests/Preview3DMaterialSlotTests.cpp
         src/ui/Preview3D.cpp
@@ -223,6 +234,10 @@ if(BUILD_TESTING)
         src/material/GarmentComponent.h
         src/material/VertexBoneWeights.cpp
         src/material/VertexBoneWeights.h
+        src/material/SkeletonDocument.cpp
+        src/material/SkeletonDocument.h
+        src/material/ObjJointGroupDocument.cpp
+        src/material/ObjJointGroupDocument.h
         src/material/MorphTargetBlend.cpp
         src/material/MorphTargetBlend.h
         src/material/MtlDocument.cpp
