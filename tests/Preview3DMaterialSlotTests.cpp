@@ -175,7 +175,7 @@ int main(int argc, char **argv)
     baseWeights["upper_arm.L"].insert(1, 0.4f);
     baseWeights["spine01"].insert(0, 0.2f);
     baseWeights["spine01"].insert(1, 0.6f);
-    preview.setBaseMeshBoneWeights(baseWeights);
+    preview.setBaseMeshBoneWeights(baseWeights, 4);
     std::unique_ptr<makeskin::GarmentComponent> inheritedGarment;
     if (!preview.createFittedGarmentComponent(inheritedProxyPath, referencePath,
                                                &inheritedGarment, &error) ||
