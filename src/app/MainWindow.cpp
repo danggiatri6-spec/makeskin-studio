@@ -4,6 +4,7 @@
 #include "material/AvatarMaterialProfile.h"
 #include "ui/FusionPanel.h"
 #include "ui/AssetLibraryDock.h"
+#include "ui/ShapeEditorDock.h"
 #include "ui/Preview3D.h"
 #include "ui/SkinAssetBrowserDialog.h"
 #include "ui/UVEditor.h"
@@ -305,6 +306,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     addDockWidget(Qt::RightDockWidgetArea, assetLibrary);
     connect(assetLibrary, &AssetLibraryDock::assetActivated,
             this, &MainWindow::activateLibraryAsset);
+    m_shapeEditor = new ShapeEditorDock(m_preview3D, assetRoot, this);
+    addDockWidget(Qt::RightDockWidgetArea, m_shapeEditor);
+    tabifyDockWidget(assetLibrary, m_shapeEditor);
+    m_shapeEditor->raise();
 
     createMenus();
     connect(loadMorph, &QPushButton::clicked, this, &MainWindow::loadMusclePreset);
@@ -910,6 +915,7 @@ void MainWindow::loadAvatarMesh()
         QMessageBox::warning(this, "Cannot load 3D mesh", error);
         return;
     }
+    if (m_shapeEditor) m_shapeEditor->setMeshLoaded(true);
     m_morphWeight->setEnabled(false);
     m_chestWeight->setEnabled(false);
     m_backWeight->setEnabled(false);
