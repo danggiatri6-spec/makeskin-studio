@@ -137,12 +137,6 @@ bool StyleTextureInput::fromJson(const QByteArray &json,
     }
 
     const QJsonObject mapsObject = mapsValue.toObject();
-    const QStringList allowedNames{
-        QStringLiteral("base_color"), QStringLiteral("normal"),
-        QStringLiteral("roughness"), QStringLiteral("metallic"),
-        QStringLiteral("ambient_occlusion"), QStringLiteral("emissive"),
-        QStringLiteral("opacity")
-    };
     for (auto it = mapsObject.begin(); it != mapsObject.end(); ++it) {
         StyleTextureChannel channel;
         if (!resolveChannel(it.key(), &channel)) {
@@ -192,7 +186,6 @@ bool StyleTextureInput::fromJson(const QByteArray &json,
         }
     }
 
-    Q_UNUSED(allowedNames);
     if (!parsed.isValid(error)) return false;
     *input = parsed;
     return true;
