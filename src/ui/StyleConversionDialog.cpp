@@ -20,6 +20,10 @@
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QImage>
+#include <QPainter>
+#include <QMouseEvent>
+#include <QSlider>
+#include <QDialogButtonBox>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
@@ -55,6 +59,105 @@ QString safeAssetId(QString value)
     return value.isEmpty() ? QStringLiteral("texture_asset") : value.left(80);
 }
 
+class RegionMaskCanvas final : public QWidget
+{
+public:
+    RegionMaskCanvas(const QImage &source, const QImage &mask, QWidget *parent = nullptr)
+        : QWidget(parent), m_source(source.convertToFormat(QImage::Format_ARGB32)),
+          m_mask(mask.convertToFormat(QImage::Format_ARGB32))
+    {
+        setMinimumSize(420, 320);
+        setMouseTracking(true);
+    }
+
+    QSize sizeHint() const override { return QSize(680, 520); }
+    const QImage &mask() const { return m_mask; }
+    void setBrushRadius(int radius) { m_brushRadius = qMax(1, radius); }
+    void setErase(bool erase) { m_erase = erase; }
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter painter(this);
+        painter.fillRect(rect(), palette().dark());
+        const QRect target = imageRect();
+        painter.drawImage(target, m_source);
+        QImage overlay = m_mask.scaled(target.size(), Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
+                             .convertToFormat(QImage::Format_ARGB32);
+        for (int y = 0; y < overlay.height(); ++y) {
+            QRgb *line = reinterpret_cast<QRgb *>(overlay.scanLine(y));
+            for (int x = 0; x < overlay.width(); ++x) {
+                const int alpha = qGray(line[x]) * 110 / 255;
+                line[x] = qRgba(40, 220, 90, alpha);
+            }
+        }
+        painter.drawImage(target.topLeft(), overlay);
+        painter.setPen(palette().mid().color());
+        painter.drawRect(target.adjusted(0, 0, -1, -1));
+    }
+
+    void mousePressEvent(QMouseEvent *event) override
+    {
+        if (event->button() != Qt::LeftButton) return;
+        m_drawing = true;
+        m_lastPoint = imagePoint(event->position().toPoint());
+        paintStroke(m_lastPoint, m_lastPoint);
+    }
+
+    void mouseMoveEvent(QMouseEvent *event) override
+    {
+        if (!m_drawing) return;
+        const QPoint next = imagePoint(event->position().toPoint());
+        paintStroke(m_lastPoint, next);
+        m_lastPoint = next;
+    }
+
+    void mouseReleaseEvent(QMouseEvent *event) override
+    {
+        if (event->button() == Qt::LeftButton) m_drawing = false;
+    }
+
+private:
+    QRect imageRect() const
+    {
+        if (m_source.isNull()) return {};
+        QSize fitted = m_source.size();
+        fitted.scale(size(), Qt::KeepAspectRatio);
+        return QRect(QPoint((width() - fitted.width()) / 2,
+                            (height() - fitted.height()) / 2), fitted);
+    }
+
+    QPoint imagePoint(const QPoint &widgetPoint) const
+    {
+        const QRect target = imageRect();
+        if (target.isEmpty()) return {};
+        const QPoint local = widgetPoint - target.topLeft();
+        return QPoint(qBound(0, local.x() * m_source.width() / qMax(1, target.width()),
+                             m_source.width() - 1),
+                      qBound(0, local.y() * m_source.height() / qMax(1, target.height()),
+                             m_source.height() - 1));
+    }
+
+    void paintStroke(const QPoint &from, const QPoint &to)
+    {
+        if (m_mask.isNull()) return;
+        QPainter painter(&m_mask);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        const QColor color = m_erase ? Qt::black : Qt::white;
+        QPen pen(color, m_brushRadius * 2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+        painter.setPen(pen);
+        painter.drawLine(from, to);
+        update();
+    }
+
+    QImage m_source;
+    QImage m_mask;
+    QPoint m_lastPoint;
+    int m_brushRadius = 24;
+    bool m_erase = false;
+    bool m_drawing = false;
+};
+
 } // namespace
 
 StyleConversionDialog::StyleConversionDialog(QWidget *parent)
@@ -82,9 +185,11 @@ StyleConversionDialog::StyleConversionDialog(QWidget *parent)
     m_regionMask = new QLineEdit(maskRow);
     m_regionMask->setPlaceholderText(tr("Optional grayscale PNG — white converts, black preserves"));
     auto *maskButton = new QPushButton(tr("Browse..."), maskRow);
+    auto *editMaskButton = new QPushButton(tr("Paint..."), maskRow);
     auto *clearMaskButton = new QPushButton(tr("Clear"), maskRow);
     maskLayout->addWidget(m_regionMask, 1);
     maskLayout->addWidget(maskButton);
+    maskLayout->addWidget(editMaskButton);
     maskLayout->addWidget(clearMaskButton);
     form->addRow(tr("Region mask"), maskRow);
     connect(maskButton, &QPushButton::clicked, this, [this] {
@@ -94,6 +199,76 @@ StyleConversionDialog::StyleConversionDialog(QWidget *parent)
         if (!path.isEmpty()) m_regionMask->setText(QFileInfo(path).canonicalFilePath());
     });
     connect(clearMaskButton, &QPushButton::clicked, this, [this] { m_regionMask->clear(); });
+    connect(editMaskButton, &QPushButton::clicked, this, [this] {
+        const QString sourcePath = QFileInfo(m_source->text()).canonicalFilePath();
+        const QImage source(sourcePath);
+        if (source.isNull()) {
+            QMessageBox::warning(this, tr("Source Required"),
+                                 tr("Choose a readable Base Color image before painting a region mask."));
+            return;
+        }
+        QImage mask(source.size(), QImage::Format_ARGB32);
+        mask.fill(Qt::black);
+        const QString existingMask = QFileInfo(m_regionMask->text()).canonicalFilePath();
+        if (!existingMask.isEmpty()) {
+            const QImage loaded(existingMask);
+            if (loaded.isNull() || loaded.size() != source.size()) {
+                QMessageBox::warning(this, tr("Invalid Region Mask"),
+                    tr("The existing mask must be readable and match the Base Color dimensions."));
+                return;
+            }
+            mask = loaded.convertToFormat(QImage::Format_ARGB32);
+        }
+
+        QDialog editor(this);
+        editor.setWindowTitle(tr("Paint Material Region Mask"));
+        editor.resize(760, 700);
+        auto *editorLayout = new QVBoxLayout(&editor);
+        auto *instructions = new QLabel(
+            tr("Paint green areas to allow conversion. Black areas preserve the original texture. "
+               "Use Erase to restore black. The mask keeps the exact Base Color dimensions."), &editor);
+        instructions->setWordWrap(true);
+        editorLayout->addWidget(instructions);
+        auto *canvas = new RegionMaskCanvas(source, mask, &editor);
+        editorLayout->addWidget(canvas, 1);
+
+        auto *controls = new QHBoxLayout();
+        controls->addWidget(new QLabel(tr("Brush size"), &editor));
+        auto *brush = new QSlider(Qt::Horizontal, &editor);
+        brush->setRange(1, qMax(2, qMin(source.width(), source.height()) / 4));
+        brush->setValue(qBound(1, qMin(source.width(), source.height()) / 32, brush->maximum()));
+        controls->addWidget(brush, 1);
+        auto *erase = new QCheckBox(tr("Erase / preserve"), &editor);
+        controls->addWidget(erase);
+        editorLayout->addLayout(controls);
+        connect(brush, &QSlider::valueChanged, canvas, &RegionMaskCanvas::setBrushRadius);
+        connect(erase, &QCheckBox::toggled, canvas, &RegionMaskCanvas::setErase);
+
+        auto *buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &editor);
+        editorLayout->addWidget(buttons);
+        connect(buttons, &QDialogButtonBox::rejected, &editor, &QDialog::reject);
+        connect(buttons, &QDialogButtonBox::accepted, &editor, &QDialog::accept);
+        if (editor.exec() != QDialog::Accepted) return;
+
+        QString savePath = QFileInfo(m_regionMask->text()).canonicalFilePath();
+        if (savePath.isEmpty())
+            savePath = QFileInfo(sourcePath).absolutePath() + QLatin1Char('/') +
+                       QFileInfo(sourcePath).completeBaseName() + QStringLiteral("-region-mask.png");
+        savePath = QFileDialog::getSaveFileName(this, tr("Save Region Mask"), savePath,
+                                                tr("PNG Image (*.png)"));
+        if (savePath.isEmpty()) return;
+        if (QFileInfo(savePath).absolutePath() != QFileInfo(sourcePath).absolutePath()) {
+            QMessageBox::warning(this, tr("Mask Location"),
+                tr("Save the mask beside the Base Color image so the material manifest can validate it safely."));
+            return;
+        }
+        QImage saved = canvas->mask().convertToFormat(QImage::Format_Grayscale8);
+        if (!saved.save(savePath, "PNG")) {
+            QMessageBox::warning(this, tr("Mask Save Failed"), tr("The region mask could not be saved."));
+            return;
+        }
+        m_regionMask->setText(QFileInfo(savePath).canonicalFilePath());
+    });
 
     auto *batchRow = new QWidget(this);
     auto *batchLayout = new QHBoxLayout(batchRow);
