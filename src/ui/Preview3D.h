@@ -53,7 +53,8 @@ public:
     bool buildSkeletonSkinningMatrices(makeskin::SkeletonDocument *skeleton,
                                        const QHash<QString, QMatrix4x4> &localPose,
                                        QHash<QString, QMatrix4x4> *boneMatrices,
-                                       QString *error = nullptr) const;
+                                       QString *error = nullptr,
+                                       float rigScaleFactor = 1.0f) const;
     bool loadMorphTarget(const QString &path, QString *error = nullptr);
     bool loadMorphTargetPair(const QString &channelId, const QString &lowPath, const QString &highPath, const QString &label, QString *error = nullptr);
     bool loadMorphTargetOneSided(const QString &channelId, const QString &path, const QString &label, QString *error = nullptr);
