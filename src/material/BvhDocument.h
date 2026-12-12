@@ -3,6 +3,8 @@
 #include <QHash>
 #include <QMatrix4x4>
 #include <QString>
+#include <QStringList>
+#include <QByteArray>
 #include <QVector>
 #include <QVector3D>
 
