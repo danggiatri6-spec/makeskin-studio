@@ -10,6 +10,7 @@
 
 #include <cmath>
 #include <functional>
+#include <limits>
 
 namespace makeskin {
 namespace {
@@ -22,6 +23,21 @@ bool readVector3(const QJsonValue &value, QVector3D *out)
     const double x=a[0].toDouble(), y=a[1].toDouble(), z=a[2].toDouble();
     if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) return false;
     *out = QVector3D(float(x), float(y), float(z));
+    return true;
+}
+
+bool readIndexArray(const QJsonValue &value, QVector<int> *indices)
+{
+    if (!indices || !value.isArray()) return false;
+    QVector<int> parsed;
+    for (const QJsonValue &entry : value.toArray()) {
+        if (!entry.isDouble()) return false;
+        const double n=entry.toDouble();
+        if (!std::isfinite(n) || n<0 || std::floor(n)!=n || n>double(std::numeric_limits<int>::max()))
+            return false;
+        parsed.push_back(int(n));
+    }
+    *indices=std::move(parsed);
     return true;
 }
 
@@ -103,14 +119,39 @@ bool SkeletonDocument::loadFromJson(const QByteArray &json, QString *error)
         Bone bone;
         bone.name=it.key();
         bone.parent=object.value(QStringLiteral("parent")).toString();
-        if (!head.contains(QStringLiteral("default_position")) ||
-            !tail.contains(QStringLiteral("default_position")) ||
-            !readVector3(head.value(QStringLiteral("default_position")),&bone.head) ||
-            !readVector3(tail.value(QStringLiteral("default_position")),&bone.tail)) {
-            if (error) *error = QStringLiteral("Bone '%1' requires finite head/tail default_position vectors.")
-                                    .arg(bone.name);
+        auto parseEndpoint = [&](const QJsonObject &source, Endpoint *endpoint) {
+            if (!endpoint || !readVector3(source.value(QStringLiteral("default_position")),
+                                          &endpoint->defaultPosition)) return false;
+            endpoint->strategy=source.value(QStringLiteral("strategy")).toString(QStringLiteral("DEFAULT")).toUpper();
+            if (endpoint->strategy==QStringLiteral("CUBE")) {
+                endpoint->cubeName=source.value(QStringLiteral("cube_name")).toString();
+                if (endpoint->cubeName.isEmpty()) return false;
+            } else if (endpoint->strategy==QStringLiteral("VERTEX")) {
+                const QJsonValue index=source.value(QStringLiteral("vertex_index"));
+                if (!index.isDouble() || index.toDouble()<0 ||
+                    std::floor(index.toDouble())!=index.toDouble() ||
+                    index.toDouble()>double(std::numeric_limits<int>::max())) return false;
+                endpoint->vertexIndices={int(index.toDouble())};
+            } else if (endpoint->strategy==QStringLiteral("MEAN") ||
+                       endpoint->strategy==QStringLiteral("XYZ")) {
+                if (!readIndexArray(source.value(QStringLiteral("vertex_indices")),
+                                    &endpoint->vertexIndices)) return false;
+                if (endpoint->strategy==QStringLiteral("MEAN") && endpoint->vertexIndices.isEmpty()) return false;
+                if (endpoint->strategy==QStringLiteral("XYZ") && endpoint->vertexIndices.size()!=3) return false;
+            } else if (endpoint->strategy!=QStringLiteral("DEFAULT")) {
+                return false;
+            }
+            if (source.contains(QStringLiteral("offset")) &&
+                !readVector3(source.value(QStringLiteral("offset")),&endpoint->offset)) return false;
+            return true;
+        };
+        if (!parseEndpoint(head,&bone.headEndpoint) || !parseEndpoint(tail,&bone.tailEndpoint)) {
+            if (error) *error=QStringLiteral("Bone '%1' has an invalid head/tail position strategy.")
+                                  .arg(bone.name);
             return false;
         }
+        bone.head=bone.headEndpoint.defaultPosition;
+        bone.tail=bone.tailEndpoint.defaultPosition;
         if ((bone.tail-bone.head).lengthSquared() < 1e-12f) {
             if (error) *error = QStringLiteral("Bone '%1' has zero length.").arg(bone.name);
             return false;
@@ -183,6 +224,74 @@ bool SkeletonDocument::buildBindHierarchy(QString *error)
     };
     for (int i=0;i<m_bones.size();++i)
         if (!visit(i)) return false;
+    return true;
+}
+
+QVector3D SkeletonDocument::resolveEndpoint(
+    const Endpoint &endpoint, const QVector<QVector3D> &baseVertices,
+    const QHash<QString,QVector<int>> &jointVertexGroups, float rigScaleFactor)
+{
+    QVector3D position=endpoint.defaultPosition;
+    auto validVertex = [&](int index) { return index>=0 && index<baseVertices.size(); };
+    if (endpoint.strategy==QStringLiteral("CUBE")) {
+        const QVector<int> group=jointVertexGroups.value(endpoint.cubeName);
+        QVector3D sum;
+        int count=0;
+        for (int index : group) {
+            if (!validVertex(index)) { count=0; break; }
+            sum+=baseVertices[index];
+            ++count;
+        }
+        if (count>0) position=sum/float(count);
+    } else if (endpoint.strategy==QStringLiteral("VERTEX")) {
+        if (endpoint.vertexIndices.size()==1 && validVertex(endpoint.vertexIndices[0]))
+            position=baseVertices[endpoint.vertexIndices[0]];
+    } else if (endpoint.strategy==QStringLiteral("MEAN")) {
+        QVector3D sum;
+        bool valid=!endpoint.vertexIndices.isEmpty();
+        for (int index : endpoint.vertexIndices) {
+            if (!validVertex(index)) { valid=false; break; }
+            sum+=baseVertices[index];
+        }
+        if (valid) position=sum/float(endpoint.vertexIndices.size());
+    } else if (endpoint.strategy==QStringLiteral("XYZ")) {
+        if (endpoint.vertexIndices.size()==3 &&
+            validVertex(endpoint.vertexIndices[0]) && validVertex(endpoint.vertexIndices[1]) &&
+            validVertex(endpoint.vertexIndices[2])) {
+            const QVector3D &x=baseVertices[endpoint.vertexIndices[0]];
+            const QVector3D &y=baseVertices[endpoint.vertexIndices[1]];
+            const QVector3D &z=baseVertices[endpoint.vertexIndices[2]];
+            position=QVector3D(x.x(),y.y(),z.z());
+        }
+    }
+    return position+endpoint.offset*rigScaleFactor;
+}
+
+bool SkeletonDocument::resolveAgainstMesh(
+    const QVector<QVector3D> &baseVertices,
+    const QHash<QString,QVector<int>> &jointVertexGroups,
+    float rigScaleFactor, QString *error)
+{
+    if (baseVertices.isEmpty() || !std::isfinite(rigScaleFactor)) {
+        if (error) *error=QStringLiteral("Base mesh must contain vertices and rig scale must be finite.");
+        return false;
+    }
+    for (const QVector3D &vertex : baseVertices) {
+        if (!std::isfinite(vertex.x()) || !std::isfinite(vertex.y()) || !std::isfinite(vertex.z())) {
+            if (error) *error=QStringLiteral("Base mesh contains a non-finite vertex.");
+            return false;
+        }
+    }
+    for (Bone &bone : m_bones) {
+        bone.head=resolveEndpoint(bone.headEndpoint,baseVertices,jointVertexGroups,rigScaleFactor);
+        bone.tail=resolveEndpoint(bone.tailEndpoint,baseVertices,jointVertexGroups,rigScaleFactor);
+        if ((bone.tail-bone.head).lengthSquared()<1e-12f) {
+            if (error) *error=QStringLiteral("Resolved bone '%1' has zero length.").arg(bone.name);
+            return false;
+        }
+    }
+    if (!buildBindHierarchy(error)) return false;
+    if (error) error->clear();
     return true;
 }
 
