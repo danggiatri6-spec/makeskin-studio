@@ -21,7 +21,7 @@ A split workspace with a 2D UV editor on one side and a real-time 3D avatar prev
 - MakeHuman proxy loader: reads proxy metadata (`obj_file`, `material`, `basemesh`), resolves relative asset paths and loads the referenced static OBJ and diffuse skin map. It does not yet evaluate proxy fitting weights or rigging.
 - Live skin preview: the current 2D composite is uploaded as the mesh Base Color texture whenever it changes; left-drag orbits, right/middle-drag pans vertically and horizontally, and the wheel zooms.
 - File > Export Skin Texture Only: exports the current UV composite as a standalone PNG without a model or MHMAT sidecar; choose original size or 512/1024/2048/4096 px width while preserving the UV aspect ratio.
-- PowerShell staging script for the official MakeHuman CC0 system assets, natural female skins and natural male skins.
+- PowerShell asset staging pipeline that discovers official MakeHuman Asset Packs and indexed third-party MakeHuman 2 CC-BY community packs; writes a license-aware file catalog and download manifest.
 - CMake install rule copies staged assets beside the executable.
 
 **Build status:** Windows CI passed for the photo layer manager and the initial ellipse mask/feather implementation (run `46897718773`). The native morph-target parser, CPU deformation and bundled male/female muscularity slider are newly committed; their Windows build and CTest result are pending. Visual validation on a real desktop is still outstanding. The current reference OBJ is marked hm08 and is not yet certified compatible with the selected system proxy metadata. Advanced PBR material maps and production fusion are not implemented. Camera pan and standalone skin PNG export are implemented; automated resource categorization/loading and facial interpenetration diagnostics remain outstanding. MHMAT import currently inspects metadata; it does not yet bind all referenced maps to a live material. Fusion remains a masked alpha-blend baseline.
@@ -32,7 +32,7 @@ The Body Shape panel now has three independent MakeHuman controls: overall muscu
 
 ## MakeHuman assets
 
-The initial bundle includes:
+The current starter bundle and locally staged assets include:
 - MakeHuman legacy base OBJ reference mesh (compatibility not yet confirmed against the system proxy metadata).
 - MakeHuman system assets (including core skin textures and supporting assets).
 - Natural female skin pack.
@@ -41,16 +41,25 @@ The initial bundle includes:
 - Official CC0 male/female minimum- and maximum-muscle morph targets (young, average-weight, hm08), with their CC0 license text.
 - Official CC0 chest/pectoral and back/latissimus decrease/increase target pairs for hm08.
 
-The selected three official archives are approximately 438 MB in total (publisher-listed archive sizes). They are downloaded locally during packaging and are not committed into this Git repository.
+The previous three-pack setup was approximately 438 MB. The expanded downloader now discovers the complete official Asset Packs index at runtime and the MakeHuman 2 community CC-BY pack index. It prefers maintained community PBR revisions; legacy community archives are opt-in with -IncludeLegacyCommunity. It does not silently classify unknown licenses as CC0.
 
 Run in PowerShell from the repository root:
 
     Set-ExecutionPolicy -Scope Process Bypass
     .\tools\Download-MakeHumanAssets.ps1
 
-The script preserves each archive's internal directory structure under `assets/makehuman/packs/<pack-id>` so relative OBJ/MHMAT/texture references remain intact. It writes `download-manifest.json` with archive SHA-256 hashes and extracted counts, and generates `skin-catalog.json` and `proxy-catalog.json` with candidate compatibility marked `unverified`. The CMake install step copies the staged folder into the application distribution. The app's MakeHuman Assets menu starts browsing in the extracted `packs` directory.
+Useful options:
 
-The selected core assets are explicitly shared under CC0. Other MakeHuman community packs can have CC-BY or other licenses and are excluded until separately reviewed. MakeHuman application source code is AGPL-3.0; this asset bundle does not include or embed that application code.
+    .\tools\Download-MakeHumanAssets.ps1 -SkipOfficial
+    .\tools\Download-MakeHumanAssets.ps1 -SkipCommunity
+    .\tools\Download-MakeHumanAssets.ps1 -IncludeLegacyCommunity
+    .\tools\Download-MakeHumanAssets.ps1 -ForceRefresh
+
+The script preserves each archive's internal directory structure under assets/makehuman/packs/<pack-id>, records archive SHA-256 hashes, download failures, source URLs and per-pack licenses, and generates asset-catalog.json across all extracted files. Asset compatibility remains not-yet-validated until each format and reference chain is tested by MakeSkin Studio. The CMake install step copies the staged folder into the application distribution.
+
+The legacy MakeHuman user asset repository is currently not browseable. The community states that its asset files remain online and that a master metadata JSON can identify them; automated ingestion is deferred until the canonical metadata URL and redistribution terms can be verified. Third-party assets are only bundled when their source documents a redistribution license. The MakeHuman 2 CC-BY repository currently publishes a machine-readable pack index and a CC-BY 4.0 license requiring attribution, a license link and notice of modifications.
+
+The MakeHuman application source code is AGPL-3.0; this asset pipeline does not include or embed that application code. See [Asset Ecosystem Integration](docs/research/ASSET_ECOSYSTEM_INTEGRATION.md) for source and licensing details.
 
 Mesh inspection found 19,158 position vertices, 21,334 UV coordinates, no explicit vertex normals and 18,486 faces. The OBJ header identifies its basemesh as hm08 while the adjacent base.mhclo declares alpha_7, so this file is deliberately marked as a reference mesh until topology compatibility is proven. The app can inspect it but does not yet render it.
 
