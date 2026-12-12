@@ -47,6 +47,8 @@ qt_add_executable(MakeSkinStudio
     src/material/MorphTargetBlend.h
     src/material/MacroTargetStack.cpp
     src/material/MacroTargetStack.h
+    src/material/AvatarStyleProfile.cpp
+    src/material/AvatarStyleProfile.h
 )
 
 target_link_libraries(MakeSkinStudio PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets ZLIB::ZLIB)
@@ -183,8 +185,18 @@ add_custom_command(TARGET MakeSkinStudio POST_BUILD
             "$<TARGET_FILE_DIR:MakeSkinStudio>/assets/makehuman"
 )
 
+add_custom_command(TARGET MakeSkinStudio POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_SOURCE_DIR}/assets/avatar-styles"
+            "$<TARGET_FILE_DIR:MakeSkinStudio>/assets/avatar-styles"
+)
+
 install(DIRECTORY "${CMAKE_SOURCE_DIR}/assets/makehuman/"
         DESTINATION bin/assets/makehuman
+        OPTIONAL)
+
+install(DIRECTORY "${CMAKE_SOURCE_DIR}/assets/avatar-styles/"
+        DESTINATION bin/assets/avatar-styles
         OPTIONAL)
 
 
