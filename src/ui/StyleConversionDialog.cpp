@@ -117,10 +117,10 @@ StyleConversionDialog::StyleConversionDialog(QWidget *parent)
                 return;
             }
         }
-        RegionMaskEditorDialog editor(source, initialMask, this);
+        RegionMaskEditorDialog editor(source, initialMask, sourcePath, this);
         if (editor.exec() == QDialog::Accepted && !editor.savedPath().isEmpty())
             m_regionMask->setText(QFileInfo(editor.savedPath()).canonicalFilePath());
-    });;
+    });
 
     auto *batchRow = new QWidget(this);
     auto *batchLayout = new QHBoxLayout(batchRow);
