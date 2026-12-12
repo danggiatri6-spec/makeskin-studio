@@ -40,7 +40,7 @@ int main(int argc, char **argv)
 
     const QString gzipPath = dir.filePath("shape.target.gz");
     {
-        const QByteArray payload("# basemesh hm08\\n7 0.25 0.5 -0.75\\n");
+        const QByteArray payload("# basemesh hm08\n7 0.25 0.5 -0.75\n");
         gzFile gzip = gzopen(gzipPath.toLocal8Bit().constData(), "wb");
         if (!check(gzip != nullptr, "create gzip morph fixture")) return 1;
         const int written = gzwrite(gzip, payload.constData(), unsigned(payload.size()));
