@@ -56,7 +56,7 @@ int categoryIndex(const QString &path, const QString &suffix,
 
     // Use the official manifest for community packs; filename heuristics are
     // only a fallback for legacy/local assets and cannot classify opaque pack IDs.
-    static const QRegularExpression packPathRx(R"(^community-packs/([^/]+)/)");
+    static const QRegularExpression packPathRx(R"(^(?:community-packs|mh2-community-packs)/([^/]+)/)");
     const auto packMatch = packPathRx.match(p);
     if (packMatch.hasMatch()) {
         const auto it = packCategories.constFind(packMatch.captured(1));
@@ -286,6 +286,26 @@ void AssetLibraryDock::scanAssets()
     QFile packManifest(QDir(m_assetRoot).filePath("asset-packs-manifest.json"));
     if (packManifest.open(QIODevice::ReadOnly)) {
         const QJsonDocument document = QJsonDocument::fromJson(packManifest.readAll());
+        const QJsonArray packs = document.object().value("packs").toArray();
+        for (const QJsonValue &value : packs) {
+            const QJsonObject pack = value.toObject();
+            const QString id = pack.value("id").toString();
+            const QString category = pack.value("category").toString();
+            int index = -1;
+            if (category.compare("Shape", Qt::CaseInsensitive) == 0) index = 0;
+            else if (category.compare("Skin", Qt::CaseInsensitive) == 0) index = 1;
+            else if (category.compare("Cloth", Qt::CaseInsensitive) == 0) index = 2;
+            else if (category.compare("Hair", Qt::CaseInsensitive) == 0) index = 3;
+            else if (category == QString::fromUtf8("鞋子")) index = 4;
+            else if (category == QString::fromUtf8("配饰")) index = 5;
+            if (!id.isEmpty() && index >= 0)
+                packCategories.insert(id, index);
+        }
+    }
+
+    QFile mh2Manifest(QDir(m_assetRoot).filePath("mh2-community-download-manifest.json"));
+    if (mh2Manifest.open(QIODevice::ReadOnly)) {
+        const QJsonDocument document = QJsonDocument::fromJson(mh2Manifest.readAll());
         const QJsonArray packs = document.object().value("packs").toArray();
         for (const QJsonValue &value : packs) {
             const QJsonObject pack = value.toObject();
