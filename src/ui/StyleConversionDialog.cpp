@@ -22,6 +22,8 @@
 #include <QHBoxLayout>
 #include <QImage>
 #include <QJsonDocument>
+#include <QJsonArray>
+#include <QSaveFile>
 #include <QJsonObject>
 #include <QLabel>
 #include <QListWidget>
@@ -129,15 +131,20 @@ StyleConversionDialog::StyleConversionDialog(QWidget *parent)
     m_batchManifest->setReadOnly(true);
     m_batchManifest->setPlaceholderText(tr("Optional asset-level JSON with multiple material slots"));
     auto *batchButton = new QPushButton(tr("Load Batch Manifest..."), batchRow);
+    m_editBatchMask = new QPushButton(tr("Edit Selected Slot Mask..."), batchRow);
+    m_editBatchMask->setEnabled(false);
     auto *clearBatchButton = new QPushButton(tr("Clear"), batchRow);
     batchLayout->addWidget(m_batchManifest, 1);
     batchLayout->addWidget(batchButton);
+    batchLayout->addWidget(m_editBatchMask);
     batchLayout->addWidget(clearBatchButton);
     form->addRow(tr("Multi-material asset"), batchRow);
     connect(batchButton, &QPushButton::clicked, this, &StyleConversionDialog::chooseBatchManifest);
+    connect(m_editBatchMask, &QPushButton::clicked, this, &StyleConversionDialog::editSelectedBatchMask);
     connect(clearBatchButton, &QPushButton::clicked, this, [this] {
         m_batchManifest->clear();
         m_batchQueue->clear();
+        m_editBatchMask->setEnabled(false);
         m_batchInfo->setText(tr("Single-slot mode is used when no batch manifest is loaded."));
     });
     m_batchInfo = new QLabel(tr("Single-slot mode is used when no batch manifest is loaded."), this);
@@ -148,6 +155,7 @@ StyleConversionDialog::StyleConversionDialog(QWidget *parent)
     m_batchQueue->setAlternatingRowColors(true);
     m_batchQueue->setToolTip(tr("Per-material-slot progress for the current batch. Select a row to compare its source and converted texture."));
     connect(m_batchQueue, &QListWidget::currentRowChanged, this, [this](int row) {
+        m_editBatchMask->setEnabled(row >= 0 && !m_batchManifest->text().isEmpty());
         if (row < 0 || !m_batchQueue->item(row)) return;
         QListWidgetItem *item = m_batchQueue->item(row);
         const QImage source(item->data(Qt::UserRole + 1).toString());
