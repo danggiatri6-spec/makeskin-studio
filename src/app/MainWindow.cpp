@@ -570,9 +570,7 @@ void MainWindow::activateLibraryAsset(const QString &path, const QString &kind)
     }
 
     if (kind == "proxy") {
-        QMessageBox::information(this, tr("MakeHuman Proxy"),
-            tr("This proxy or clothing definition is indexed in the library. Automatic proxy fitting and assembly are not implemented yet.\n\n%1")
-                .arg(path));
+        loadMakeHumanProxyFile(path);
         return;
     }
 
@@ -1035,7 +1033,11 @@ void MainWindow::loadMakeHumanProxy()
             ? proxyRoot : QCoreApplication::applicationDirPath(),
         "MakeHuman Proxy Topology (*.proxy);;All Files (*)");
     if (path.isEmpty()) return;
+    loadMakeHumanProxyFile(path);
+}
 
+void MainWindow::loadMakeHumanProxyFile(const QString &path)
+{
     makeskin::MhProxyDocument proxy;
     std::string proxyError;
     if (!proxy.loadFromFile(path.toStdString(), &proxyError)) {
