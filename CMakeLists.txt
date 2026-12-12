@@ -204,16 +204,6 @@ if(BUILD_TESTING)
     target_link_libraries(ComfyUIImageToImageProviderTests PRIVATE Qt6::Core Qt6::Gui Qt6::Network)
     add_test(NAME ComfyUIImageToImageProviderTests COMMAND ComfyUIImageToImageProviderTests)
 
-    add_executable(RegionMaskEditorTests
-        tests/RegionMaskEditorTests.cpp
-        src/ui/RegionMaskEditorDialog.cpp
-        src/ui/RegionMaskEditorDialog.h
-    )
-    target_include_directories(RegionMaskEditorTests PRIVATE src)
-    target_link_libraries(RegionMaskEditorTests PRIVATE Qt6::Widgets)
-    add_test(NAME RegionMaskEditorTests COMMAND RegionMaskEditorTests)
-    set_tests_properties(RegionMaskEditorTests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
-
     add_executable(StyleTextureInputTests
         tests/StyleTextureInputTests.cpp
         src/material/StyleTextureInput.cpp
@@ -225,6 +215,8 @@ if(BUILD_TESTING)
 
     add_executable(StyleTextureProcessorTests
         tests/StyleTextureProcessorTests.cpp
+        src/ui/RegionMaskEditorDialog.cpp
+        src/ui/RegionMaskEditorDialog.h
         src/material/StyleConversionProfile.cpp
         src/material/StyleConversionProfile.h
         src/material/StyleTextureInput.cpp
@@ -241,8 +233,9 @@ if(BUILD_TESTING)
         src/material/StylePromptPolicy.h
     )
     target_include_directories(StyleTextureProcessorTests PRIVATE src)
-    target_link_libraries(StyleTextureProcessorTests PRIVATE Qt6::Core Qt6::Gui)
+    target_link_libraries(StyleTextureProcessorTests PRIVATE Qt6::Widgets Qt6::Gui)
     add_test(NAME StyleTextureProcessorTests COMMAND StyleTextureProcessorTests)
+    set_tests_properties(StyleTextureProcessorTests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
     add_executable(StyleTextureBatchProcessorTests
         tests/StyleTextureBatchProcessorTests.cpp
