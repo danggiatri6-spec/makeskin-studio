@@ -4,6 +4,8 @@
 #include <QImage>
 #include <QRectF>
 #include <QVector>
+#include <QWidget>
+#include <QPoint>
 
 class QLabel;
 class QComboBox;
@@ -68,8 +70,5 @@ private:
     QPushButton *m_undo = nullptr;
     QPushButton *m_redo = nullptr;
     QString m_savedPath;
-    QString m_suggestedPath;
-    QString m_requiredDirectory;
-    QString m_protectedSourcePath;
     QString m_sourcePath;
 };
