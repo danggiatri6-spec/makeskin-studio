@@ -563,10 +563,28 @@ void MainWindow::activateLibraryAsset(const QString &path, const QString &kind)
         return;
     }
 
-    if (kind == "proxy") {
-        QMessageBox::information(this, tr("MakeHuman Proxy"),
-            tr("This proxy or clothing definition is indexed in the library. Automatic proxy fitting and assembly are not implemented yet.\n\n%1")
-                .arg(path));
+    if (kind == "proxy" || kind == "clothing") {
+        makeskin::MhProxyDocument definition;
+        std::string parseError;
+        QString details;
+        if (definition.loadFromFile(path.toStdString(), &parseError)) {
+            details = tr("Name: %1\nBase mesh: %2\nOBJ: %3\nMaterial: %4\nAuthor: %5\nLicense: %6\nFitting data: %7")
+                .arg(QString::fromStdString(definition.name()),
+                     QString::fromStdString(definition.baseMesh()),
+                     QString::fromStdString(definition.objFile()),
+                     QString::fromStdString(definition.materialFile()),
+                     QString::fromStdString(definition.author()),
+                     QString::fromStdString(definition.license()),
+                     definition.hasFittingData() ? tr("present") : tr("not detected"));
+        } else {
+            details = tr("Definition metadata could not be fully parsed: %1")
+                .arg(QString::fromStdString(parseError));
+        }
+        const QString title = kind == "clothing" ? tr("MakeHuman Clothing Definition")
+                                                  : tr("MakeHuman Proxy Definition");
+        QMessageBox::information(this, title,
+            tr("%1\n\nAutomatic fitting, vertex-weight evaluation and garment assembly are not implemented yet. The original asset files remain available in the library.\n\nFile: %2")
+                .arg(details, path));
         return;
     }
 

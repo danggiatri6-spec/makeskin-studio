@@ -13,6 +13,9 @@
 #include <QVBoxLayout>
 #include <QHash>
 #include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 
 namespace {
 enum DataRole { PathRole = Qt::UserRole, KindRole = Qt::UserRole + 1 };
@@ -20,21 +23,34 @@ enum DataRole { PathRole = Qt::UserRole, KindRole = Qt::UserRole + 1 };
 QString categoryFor(const QString &path, const QString &suffix, QString *kind)
 {
     const QString lower = path.toLower();
-    if (suffix == "mhmat") {
+    if (suffix == "mhmat" || suffix == "mtl") {
         if (lower.contains("skin") || lower.contains("skins")) {
             *kind = "skin_material";
             return QCoreApplication::translate("AssetLibraryDock", "Skin Materials");
         }
+        if (lower.contains("hair")) {
+            *kind = "hair_material";
+            return QCoreApplication::translate("AssetLibraryDock", "Hair Materials");
+        }
         *kind = "material";
         return QCoreApplication::translate("AssetLibraryDock", "Other Materials");
     }
-    if (suffix == "obj") {
-        *kind = "model";
-        return QCoreApplication::translate("AssetLibraryDock", "Body and Head Models");
+    if (suffix == "mhclo") {
+        *kind = "clothing";
+        return QCoreApplication::translate("AssetLibraryDock", "Clothes and Wearables");
     }
-    if (suffix == "proxy" || suffix == "mhclo") {
+    if (suffix == "proxy") {
         *kind = "proxy";
-        return QCoreApplication::translate("AssetLibraryDock", "Proxies, Clothes and Parts");
+        return QCoreApplication::translate("AssetLibraryDock", "Proxies and Topologies");
+    }
+    if (suffix == "obj" || suffix == "gltf" || suffix == "glb" ||
+        suffix == "dae" || suffix == "fbx") {
+        *kind = "model";
+        return QCoreApplication::translate("AssetLibraryDock", "Meshes and Models");
+    }
+    if (suffix == "bvh" || suffix == "mhpose") {
+        *kind = "pose";
+        return QCoreApplication::translate("AssetLibraryDock", "Poses and Animations");
     }
     if (suffix == "target") {
         if (lower.contains("muscle") || lower.contains("chest") || lower.contains("back")) {
@@ -53,9 +69,9 @@ QString categoryFor(const QString &path, const QString &suffix, QString *kind)
         *kind = "texture";
         return QCoreApplication::translate("AssetLibraryDock", "Other Textures");
     }
-    if (suffix == "mhpose" || suffix == "json") {
-        *kind = "metadata";
-        return QCoreApplication::translate("AssetLibraryDock", "Poses and Catalogs");
+    if (suffix == "tga" || suffix == "webp" || suffix == "dds" || suffix == "exr") {
+        *kind = "texture";
+        return QCoreApplication::translate("AssetLibraryDock", "Other Textures");
     }
     return {};
 }
@@ -104,8 +120,38 @@ AssetLibraryDock::AssetLibraryDock(const QString &assetRoot, QWidget *parent)
     scanAssets();
 }
 
+void AssetLibraryDock::loadCatalogMetadata()
+{
+    m_licenseByPath.clear();
+    m_authorByPath.clear();
+    m_sourceByPath.clear();
+    m_compatibilityByPath.clear();
+
+    QFile catalog(QDir(m_assetRoot).filePath("asset-catalog.json"));
+    if (!catalog.open(QIODevice::ReadOnly))
+        return;
+
+    QJsonParseError parseError;
+    const QJsonDocument document = QJsonDocument::fromJson(catalog.readAll(), &parseError);
+    if (parseError.error != QJsonParseError::NoError || !document.isObject())
+        return;
+
+    const QJsonArray entries = document.object().value("entries").toArray();
+    for (const QJsonValue &value : entries) {
+        const QJsonObject entry = value.toObject();
+        const QString path = entry.value("relativePath").toString();
+        if (path.isEmpty())
+            continue;
+        m_licenseByPath.insert(path, entry.value("license").toString());
+        m_authorByPath.insert(path, entry.value("author").toString());
+        m_sourceByPath.insert(path, entry.value("sourceUrl").toString());
+        m_compatibilityByPath.insert(path, entry.value("compatibility").toString());
+    }
+}
+
 void AssetLibraryDock::scanAssets()
 {
+    loadCatalogMetadata();
     m_tree->clear();
     QHash<QString, QTreeWidgetItem *> categories;
     QHash<QString, int> counts;
@@ -138,7 +184,16 @@ void AssetLibraryDock::scanAssets()
         auto *item = new QTreeWidgetItem(parent, QStringList(info.fileName()));
         item->setData(0, PathRole, path);
         item->setData(0, KindRole, kind);
-        item->setToolTip(0, relative);
+        QString details = relative;
+        const QString license = m_licenseByPath.value(relative);
+        const QString author = m_authorByPath.value(relative);
+        const QString source = m_sourceByPath.value(relative);
+        const QString compatibility = m_compatibilityByPath.value(relative);
+        if (!license.isEmpty()) details += "\nLicense: " + license;
+        if (!author.isEmpty()) details += "\nAuthor: " + author;
+        if (!source.isEmpty()) details += "\nSource: " + source;
+        if (!compatibility.isEmpty()) details += "\nCompatibility: " + compatibility;
+        item->setToolTip(0, details);
         ++counts[category];
         ++listed;
     }
