@@ -61,7 +61,21 @@ The profile and planner are provider-neutral. A first `StyleTextureInput` valida
 
 The provider adapter must return generated maps plus provenance and validation metadata. It must not receive or mutate the source asset directory.
 
-No AI provider, generative repaint model, or production texture conversion is claimed by this profile/planner milestone. The planner is the validated contract that subsequent deterministic and AI processors will consume.
+## Deterministic local processor milestone
+
+`StyleTextureProcessor` implements the first runnable texture pass for the semi-realistic target:
+
+- Applies a subtle category-specific color grade to Base Color for Shape, Skin, Cloth, Hair, Shoes and Accessories.
+- Uses the profile's 0–100 strength as the blend amount.
+- Accepts an optional same-size grayscale region mask; black leaves a pixel unchanged and white applies the full requested grade.
+- Preserves image dimensions, source alpha and Qt color-space metadata.
+- Copies non-Base-Color maps byte-for-byte rather than corrupting Normal, Roughness, Metallic, AO, Emissive or Opacity data.
+- Writes to a separate `<output-root>/<asset-id>/<style>/<material-slot>` directory and emits a provenance manifest with source map fingerprints, algorithm ID and output Base Color fingerprint.
+- Uses atomic output writes and rejects unsafe asset/material path components.
+
+This pass is a deterministic color-grade baseline, not generative repainting. It does not invent new fabric detail, hair strands, pores, stitching or material maps. It also does not infer UV islands: the caller must supply a validated region mask if only selected UV regions should be changed.
+
+No AI provider or image-to-image repaint model is claimed. The deterministic processor is the local baseline that a later provider-backed implementation can complement.
 
 ## V1 acceptance criteria
 
@@ -69,6 +83,7 @@ No AI provider, generative repaint model, or production texture conversion is cl
 - Invalid style IDs, strengths, duplicate categories and unknown categories are rejected.
 - The plan is deterministic and separates Shape geometry from texture/material processing.
 - Texture manifests are validated against their asset root, map dimensions and SHA-256 fingerprints.
+- The deterministic processor creates a separate variant, preserves alpha/dimensions/color-space metadata, copies non-Base-Color maps unchanged, and emits provenance.
 - Every plan item carries the preservation requirements.
 - Serialization round-trips without losing selected categories or safety flags.
 - Source assets remain immutable; generated variants are separate outputs.
