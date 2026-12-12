@@ -227,7 +227,7 @@ void AssetLibraryDock::scanAssets()
     }
 
     const QStringList supported = {
-        "*.mhclo", "*.proxy", "*.mhmat", "*.target", "*.obj", "*.mhpose",
+        "*.mhclo", "*.proxy", "*.mhmat", "*.target", "*.target.gz", "*.obj", "*.mhpose",
         "*.bvh", "*.png", "*.jpg", "*.jpeg", "*.bmp", "*.tif", "*.tiff", "*.webp"
     };
     QDirIterator it(m_assetRoot, supported, QDir::Files, QDirIterator::Subdirectories);
