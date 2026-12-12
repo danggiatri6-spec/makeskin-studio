@@ -204,6 +204,16 @@ if(BUILD_TESTING)
     target_link_libraries(ComfyUIImageToImageProviderTests PRIVATE Qt6::Core Qt6::Gui Qt6::Network)
     add_test(NAME ComfyUIImageToImageProviderTests COMMAND ComfyUIImageToImageProviderTests)
 
+    add_executable(RegionMaskEditorTests
+        tests/RegionMaskEditorTests.cpp
+        src/ui/RegionMaskEditorDialog.cpp
+        src/ui/RegionMaskEditorDialog.h
+    )
+    target_include_directories(RegionMaskEditorTests PRIVATE src)
+    target_link_libraries(RegionMaskEditorTests PRIVATE Qt6::Widgets)
+    add_test(NAME RegionMaskEditorTests COMMAND RegionMaskEditorTests)
+    set_tests_properties(RegionMaskEditorTests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
     add_executable(StyleTextureInputTests
         tests/StyleTextureInputTests.cpp
         src/material/StyleTextureInput.cpp
