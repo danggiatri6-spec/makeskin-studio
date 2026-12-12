@@ -22,7 +22,7 @@ function Get-Category([string]$Relative, [string]$Extension) {
     $path = $Relative.ToLowerInvariant().Replace("\", "/")
     if ($path -match '(^|/)(shoes?|boots?|sandals?)(/|_|\.)' -or $path -match '(shoe|boot|sandal|footwear)') { return "鞋子" }
     if ($path -match '(hair|eyebrow|eyelash|beard|moustache)') { return "Hair" }
-    if ($path -match '(skin|skins|eye_material|eyematerial|/eyes/|teeth|tongue)') { return "Skin" }
+    if ($path -match '(skin|skins|eye_material|eyematerial|/eyes/|teeth|tongue|mpfb2/textures/|mpfb2/uv_layers/)') { return "Skin" }
     if ($path -match '(bodyparts0[1-6]|equipment0[1-3]|glasses0[1-2]|gloves01|hats0[1-4]|jewelry0[1-2]|masks0[1-2]|nails)') { return "配饰" }
     if ($path -match '(cloth|clothes|dress|shirt|pants|skirt|suit|underwear|sock|costume)') { return "Cloth" }
     if ($Extension -match '^\.target(\.gz)?$' -or $path -match '(target|morph|macrodetails|basemesh|proxy|topolog|pose|viseme|faceunit|3dobjs|rigs|expressions)') { return "Shape" }
