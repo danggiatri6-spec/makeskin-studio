@@ -107,7 +107,14 @@ int categoryIndex(const QString &path, const QString &suffix,
 
 QString kindFor(int index, const QString &suffix)
 {
-    if (suffix == "obj") return "model";
+    // OBJ files in clothing, hair, shoes and accessory packs are not avatar
+    // base meshes. Keep them out of the destructive "load base mesh" path.
+    if (suffix == "obj") {
+        if (index == 0) return "model";
+        if (index == 2 || index == 3 || index == 4) return "garment_mesh";
+        if (index == 5) return "accessory_mesh";
+        return "mesh_asset";
+    }
     if (suffix == "proxy") return "proxy";
     if (suffix == "target" || suffix == "target.gz") return "morph_target";
     if (suffix == "mhpose" || suffix == "bvh") return "pose";
