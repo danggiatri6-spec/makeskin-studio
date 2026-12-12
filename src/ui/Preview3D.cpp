@@ -473,7 +473,7 @@ bool Preview3D::createFittedGarmentComponent(
             mappings.append(mapping);
         }
         makeskin::VertexBoneWeights inheritedWeights;
-        if (!inheritedWeights.remapFromBase(m_baseBoneWeights, mappings, error))
+        if (!inheritedWeights.remapFromBase(m_baseBoneWeights, mappings, error, m_baseMeshVertexCount))
             return false;
         candidate->setBoneWeights(inheritedWeights);
     }
