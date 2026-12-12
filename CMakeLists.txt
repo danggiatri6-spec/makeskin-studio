@@ -9,6 +9,7 @@ set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
 find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets OpenGL OpenGLWidgets LinguistTools)
+find_package(ZLIB REQUIRED)
 
 qt_add_executable(MakeSkinStudio
     src/main.cpp
@@ -28,6 +29,8 @@ qt_add_executable(MakeSkinStudio
     src/ui/SkinAssetBrowserDialog.h
     src/ui/AssetLibraryDock.cpp
     src/ui/AssetLibraryDock.h
+    src/ui/ShapeEditorDock.cpp
+    src/ui/ShapeEditorDock.h
     src/fusion/SkinFusion.cpp
     src/fusion/SkinFusion.h
     src/material/MhMatDocument.cpp
@@ -42,9 +45,13 @@ qt_add_executable(MakeSkinStudio
     src/material/MorphTargetDocument.h
     src/material/MorphTargetBlend.cpp
     src/material/MorphTargetBlend.h
+    src/material/MacroTargetStack.cpp
+    src/material/MacroTargetStack.h
+    src/material/AvatarStyleProfile.cpp
+    src/material/AvatarStyleProfile.h
 )
 
-target_link_libraries(MakeSkinStudio PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets)
+target_link_libraries(MakeSkinStudio PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets ZLIB::ZLIB)
 target_include_directories(MakeSkinStudio PRIVATE src)
 
 if(WIN32)
@@ -93,7 +100,7 @@ if(BUILD_TESTING)
         src/material/MorphTargetDocument.h
     )
     target_include_directories(MorphTargetDocumentTests PRIVATE src)
-    target_link_libraries(MorphTargetDocumentTests PRIVATE Qt6::Widgets)
+    target_link_libraries(MorphTargetDocumentTests PRIVATE Qt6::Widgets ZLIB::ZLIB)
     add_test(NAME MorphTargetDocumentTests COMMAND MorphTargetDocumentTests)
     set_tests_properties(MorphTargetDocumentTests PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 
@@ -105,6 +112,25 @@ if(BUILD_TESTING)
     target_include_directories(MorphTargetBlendTests PRIVATE src)
     target_link_libraries(MorphTargetBlendTests PRIVATE Qt6::Widgets)
     add_test(NAME MorphTargetBlendTests COMMAND MorphTargetBlendTests)
+
+    add_executable(MacroTargetStackTests
+        tests/MacroTargetStackTests.cpp
+        src/material/MacroTargetStack.cpp
+        src/material/MacroTargetStack.h
+    )
+    target_include_directories(MacroTargetStackTests PRIVATE src)
+    target_link_libraries(MacroTargetStackTests PRIVATE Qt6::Core)
+    add_test(NAME MacroTargetStackTests COMMAND MacroTargetStackTests)
+
+    add_executable(AvatarStyleProfileTests
+        tests/AvatarStyleProfileTests.cpp
+        src/material/AvatarStyleProfile.cpp
+        src/material/AvatarStyleProfile.h
+    )
+    target_include_directories(AvatarStyleProfileTests PRIVATE src)
+    target_link_libraries(AvatarStyleProfileTests PRIVATE Qt6::Core)
+    add_test(NAME AvatarStyleProfileTests COMMAND AvatarStyleProfileTests)
+    set_tests_properties(AvatarStyleProfileTests PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 
     add_executable(UVGuideLayerTests
         tests/UVGuideLayerTests.cpp
@@ -146,7 +172,7 @@ if(BUILD_TESTING)
         src/material/MtlDocument.h
     )
     target_include_directories(Preview3DMaterialSlotTests PRIVATE src)
-    target_link_libraries(Preview3DMaterialSlotTests PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets)
+    target_link_libraries(Preview3DMaterialSlotTests PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets ZLIB::ZLIB)
     add_test(NAME Preview3DMaterialSlotTests COMMAND Preview3DMaterialSlotTests)
     set_tests_properties(Preview3DMaterialSlotTests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endif()
@@ -160,8 +186,18 @@ add_custom_command(TARGET MakeSkinStudio POST_BUILD
             "$<TARGET_FILE_DIR:MakeSkinStudio>/assets/makehuman"
 )
 
+add_custom_command(TARGET MakeSkinStudio POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_SOURCE_DIR}/assets/avatar-styles"
+            "$<TARGET_FILE_DIR:MakeSkinStudio>/assets/avatar-styles"
+)
+
 install(DIRECTORY "${CMAKE_SOURCE_DIR}/assets/makehuman/"
         DESTINATION bin/assets/makehuman
+        OPTIONAL)
+
+install(DIRECTORY "${CMAKE_SOURCE_DIR}/assets/avatar-styles/"
+        DESTINATION bin/assets/avatar-styles
         OPTIONAL)
 
 

@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "id": "semi-realistic",
+  "display_name": "Semi-realistic",
+  "family": "semi_realistic",
+  "compatible_base_meshes": [
+    "mpfb2-hm08-v1"
+  ],
+  "topology_fingerprint": "",
+  "semantic_target_bindings": {
+    "head_shape": [
+      "head/head-scale-horiz-decr-incr/unsided",
+      "head/head-scale-vert-decr-incr/unsided",
+      "head/head-scale-depth-decr-incr/unsided",
+      "head/head-oval/unsided",
+      "head/head-round/unsided",
+      "head/head-square/unsided"
+    ],
+    "eye_shape": [
+      "eyes/eye-scale-decr-incr/left",
+      "eyes/eye-scale-decr-incr/right",
+      "eyes/eye-height1-decr-incr/left",
+      "eyes/eye-height1-decr-incr/right",
+      "eyes/eye-trans-in-out/left",
+      "eyes/eye-trans-in-out/right"
+    ],
+    "eyebrow_shape": [
+      "eyebrows/eyebrows-angle-down-up/unsided",
+      "eyebrows/eyebrows-trans-down-up/unsided"
+    ],
+    "nose_shape": [
+      "nose/nose-scale-depth-decr-incr/unsided",
+      "nose/nose-scale-horiz-decr-incr/unsided",
+      "nose/nose-width1-decr-incr/unsided",
+      "nose/nose-point-width-decr-incr/unsided",
+      "nose/nose-point-down-up/unsided"
+    ],
+    "mouth_shape": [
+      "mouth/mouth-scale-horiz-decr-incr/unsided",
+      "mouth/mouth-scale-vert-decr-incr/unsided",
+      "mouth/mouth-upperlip-volume-decr-incr/unsided",
+      "mouth/mouth-lowerlip-volume-decr-incr/unsided"
+    ],
+    "jaw_chin_shape": [
+      "chin/chin-width-decr-incr/unsided",
+      "chin/chin-height-decr-incr/unsided",
+      "chin/chin-prominent-decr-incr/unsided",
+      "chin/chin-jaw-drop-decr-incr/unsided"
+    ],
+    "cheek_shape": [
+      "cheek/cheek-volume-decr-incr/left",
+      "cheek/cheek-volume-decr-incr/right",
+      "cheek/cheek-bones-decr-incr/left",
+      "cheek/cheek-bones-decr-incr/right"
+    ]
+  },
+  "unavailable_controls": [
+    "independent_eye_geometry",
+    "anime_iris_and_pupil_geometry",
+    "style_specific_head_proportions"
+  ],
+  "materials": {
+    "skin_shader": "pbr_skin",
+    "hair_shader": "layered_pbr",
+    "eye_model": "human_cornea",
+    "skin_roughness": {
+      "default": 0.62,
+      "min": 0.35,
+      "max": 0.82
+    },
+    "subsurface_strength": {
+      "default": 0.12,
+      "min": 0,
+      "max": 0.25
+    }
+  }
+}

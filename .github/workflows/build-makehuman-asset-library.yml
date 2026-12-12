@@ -1,0 +1,195 @@
+name: Build fully bundled MakeSkin Studio offline library
+
+on:
+  # Manual full-bundle build. The optional PBR expansion is large, so it is
+  # staged only when this workflow is explicitly dispatched.
+  workflow_dispatch:
+    inputs:
+      include_ccby:
+        description: Include CC-BY asset packs with attribution metadata
+        required: true
+        default: true
+        type: boolean
+      include_mh2_pbr_expansion:
+        description: Include curated MakeHuman 2 PBR community archives (about 2 GB)
+        required: true
+        default: true
+        type: boolean
+      include_agpl:
+        description: Include optional AGPL-licensed community archives
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: makehuman-asset-library-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-full-offline-package:
+    runs-on: windows-latest
+    timeout-minutes: 240
+    steps:
+      - name: Checkout MakeSkin Studio
+        uses: actions/checkout@v4
+
+      - name: Stage MakeHuman Community asset packs
+        shell: pwsh
+        run: |
+          if ("${{ inputs.include_ccby }}" -eq "false") {
+            ./tools/Download-MakeHumanCommunityPacks.ps1 -SkipCCBY
+          } else {
+            # Push builds include CC-BY by default; dispatch builds honor the input.
+            ./tools/Download-MakeHumanCommunityPacks.ps1
+          }
+
+      - name: Stage curated MakeHuman 2 PBR community archives
+        if: inputs.include_mh2_pbr_expansion
+        shell: pwsh
+        run: |
+          $downloadArgs = @()
+          if ("${{ inputs.include_ccby }}" -eq "false") { $downloadArgs += "-SkipCCBY" }
+          if ("${{ inputs.include_agpl }}" -eq "true") { $downloadArgs += "-IncludeAGPL" }
+          ./tools/Download-MH2CommunityPbrPacks.ps1 @downloadArgs
+
+      - name: Import MPFB2 Shape target library
+        shell: pwsh
+        run: ./tools/Import-MPFB2ShapeAssets.ps1
+
+      - name: Build six-category offline catalog
+        shell: pwsh
+        run: ./tools/Build-AssetLibraryCatalog.ps1
+
+      - name: Validate CC-BY attribution metadata
+        if: github.event_name != 'workflow_dispatch' || inputs.include_ccby
+        shell: pwsh
+        run: |
+          $packs = Get-Content assets/makehuman/community-download-manifest.json -Raw | ConvertFrom-Json
+          $metadata = @(Get-Content assets/makehuman/asset-pack-metadata.json -Raw | ConvertFrom-Json)
+          $missingPages = @($packs.packs | Where-Object { $_.license -eq "CC-BY" -and $_.assetMetadataStatus -ne "captured" })
+          $missingAuthors = @($metadata | Where-Object { $_.packLicense -eq "CC-BY" -and [string]::IsNullOrWhiteSpace($_.author) })
+          if ($missingPages.Count -gt 0 -or $missingAuthors.Count -gt 0) {
+            Write-Host "CC-BY pack pages without metadata: $($missingPages.id -join ', ')"
+            Write-Host "CC-BY asset rows without author: $($missingAuthors.name -join ', ')"
+            throw "CC-BY attribution metadata is incomplete; refusing to publish this bundle."
+          }
+
+          $catalog = Get-Content assets/makehuman/asset-library.json -Raw | ConvertFrom-Json
+          $missingPbrAuthors = @($catalog.entries | Where-Object {
+            $_.source -eq "MakeHuman 2 curated PBR community repository" -and
+            $_.license -match '^CC-BY' -and
+            $_.attributionStatus -eq "author-review-required"
+          })
+          if ($missingPbrAuthors.Count -gt 0) {
+            Write-Host "Curated PBR assets with unresolved CC-BY authors: $($missingPbrAuthors.relativePath -join ', ')"
+            throw "Curated PBR CC-BY author metadata is incomplete; refusing to publish this bundle."
+          }
+
+      - name: Write asset bundle summary
+        shell: pwsh
+        run: |
+          $catalog = Get-Content assets/makehuman/asset-library.json -Raw | ConvertFrom-Json
+          $packs = Get-Content assets/makehuman/community-download-manifest.json -Raw | ConvertFrom-Json
+          $metadata = @(Get-Content assets/makehuman/asset-pack-metadata.json -Raw | ConvertFrom-Json)
+          $mpfb = Get-Content assets/makehuman/mpfb2/makeskin-import-manifest.json -Raw | ConvertFrom-Json
+          $mh2Path = "assets/makehuman/mh2-community-download-manifest.json"
+          $mh2 = if (Test-Path $mh2Path) { Get-Content $mh2Path -Raw | ConvertFrom-Json } else { $null }
+          $mh2Size = if ($mh2) { [math]::Round((($mh2.packs | Measure-Object archiveBytes -Sum).Sum / 1GB), 2) } else { 0 }
+          $agplPacks = if ($mh2) { @($mh2.packs | Where-Object license -eq "AGPL-3.0") } else { @() }
+          $ccbyAssets = @($metadata | Where-Object { $_.packLicense -eq "CC-BY" })
+          $includeCCBY = "${{ inputs.include_ccby }}" -ne "false"
+          @(
+            "## MakeHuman asset bundle",
+            "",
+            "- Indexed assets: $($catalog.totalAssets)",
+            "- Downloaded packs: $($packs.includedPackCount)",
+            "- Per-asset attribution records: $($metadata.Count)",
+            "- CC-BY asset rows: $($ccbyAssets.Count)",
+            "- CC-BY included: $includeCCBY",
+            "- Curated MH2 PBR archives: $($mh2.includedPackCount)",
+            "- Curated MH2 PBR archive size: $mh2Size GB",
+            "- Optional AGPL archives: $($agplPacks.Count)",
+            "- MPFB2 target files: $($mpfb.targetFiles)",
+            "- MPFB2 example images: $($mpfb.illustrationFiles)",
+            "",
+            "Original pack folders and native .thumb files are retained."
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+
+      - name: Configure
+        run: cmake -S . -B build -A x64 -DBUILD_TESTING=ON
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Run tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Package full portable Windows x64 application
+        shell: pwsh
+        run: |
+          $exe = "build/Release/MakeSkinStudio.exe"
+          if (!(Test-Path -LiteralPath $exe)) {
+            throw "Expected Release executable was not produced: $exe"
+          }
+
+          $stage = "package/MakeSkinStudio-Windows-x64-FullAssets"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item -LiteralPath $exe -Destination "$stage/MakeSkinStudio.exe"
+
+          $assetSource = "assets/makehuman"
+          if (!(Test-Path -LiteralPath (Join-Path $assetSource "asset-library.json")) -or
+              !(Test-Path -LiteralPath (Join-Path $assetSource "community-download-manifest.json")) -or
+              !(Test-Path -LiteralPath (Join-Path $assetSource "mpfb2/targets/target.json"))) {
+            throw "The complete offline asset catalog, community packs or MPFB2 targets are missing."
+          }
+          $assetFiles = @(Get-ChildItem -LiteralPath $assetSource -File -Recurse)
+          $assetBytes = ($assetFiles | Measure-Object Length -Sum).Sum
+          $builtAssetSource = "build/Release/assets/makehuman"
+          if (!(Test-Path -LiteralPath $builtAssetSource)) {
+            throw "CMake did not stage the MakeHuman resources beside the Release executable."
+          }
+          New-Item -ItemType Directory -Force -Path "$stage/assets" | Out-Null
+          # Move the CMake post-build copy instead of making another multi-GB copy.
+          Move-Item -LiteralPath $builtAssetSource -Destination "$stage/assets/makehuman"
+
+          $windeployqt = Get-Command windeployqt -ErrorAction SilentlyContinue
+          if (!$windeployqt) {
+            throw "windeployqt was not found on PATH after installing Qt."
+          }
+          & $windeployqt.Source --release --compiler-runtime --no-translations "$stage/MakeSkinStudio.exe"
+          if ($LASTEXITCODE -ne 0) {
+            throw "windeployqt failed with exit code $LASTEXITCODE"
+          }
+
+          @(
+            "MakeSkin Studio - Windows x64 full offline package",
+            "",
+            "Run MakeSkinStudio.exe. Qt runtime libraries and platform plugins are bundled.",
+            "The complete MakeHuman Community, MPFB2 and selected MakeHuman 2 PBR asset libraries are under assets/makehuman.",
+            "The asset catalog preserves original paths, source/license metadata, SHA-256 and preview/compatibility status.",
+            "Assets without real source thumbnails are marked model-render-pending; topology compatibility is unverified unless explicitly checked.",
+            "",
+            ("Bundled asset files: {0}" -f $assetFiles.Count),
+            ("Bundled asset data size: {0:N2} GB" -f ($assetBytes / 1GB))
+          ) | Set-Content "$stage/README.txt" -Encoding UTF8
+
+          Compress-Archive -Path "$stage/*" -DestinationPath "package/MakeSkinStudio-Windows-x64-FullAssets.zip" -Force
+
+      - name: Upload full offline Windows package
+        uses: actions/upload-artifact@v4
+        with:
+          name: MakeSkinStudio-Windows-x64-FullAssets
+          path: package/MakeSkinStudio-Windows-x64-FullAssets.zip
+          if-no-files-found: error
+          retention-days: 30

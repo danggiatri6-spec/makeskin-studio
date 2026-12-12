@@ -256,6 +256,7 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
     for (const MaterialRange &range : m_materialRanges)
         m_materialSlotNames.append(range.name);
     m_morphDeltas.clear();
+    m_macroMorphDeltas.clear();
     m_morphChannels.clear();
     m_morphTargetName.clear();
     m_morphWeight = 0.0f;
@@ -273,6 +274,54 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
         }
     }
     update();
+    return true;
+}
+
+bool Preview3D::validateAgainstBaseMesh(const QString &referenceObjPath, QString *error) const
+{
+    if (m_sourcePositions.isEmpty()) {
+        if (error) *error = "No OBJ mesh is loaded.";
+        return false;
+    }
+    QFile reference(referenceObjPath);
+    if (!reference.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        if (error) *error = QString("Cannot open the bundled hm08 reference mesh: %1").arg(referenceObjPath);
+        return false;
+    }
+
+    QVector<QVector3D> referencePositions;
+    while (!reference.atEnd()) {
+        const QByteArray line = reference.readLine().trimmed();
+        if (!line.startsWith("v ")) continue;
+        const QList<QByteArray> fields = line.simplified().split(' ');
+        if (fields.size() < 4) {
+            if (error) *error = "The bundled hm08 reference mesh contains a malformed vertex row.";
+            return false;
+        }
+        bool xOk = false, yOk = false, zOk = false;
+        const float x = fields[1].toFloat(&xOk);
+        const float y = fields[2].toFloat(&yOk);
+        const float z = fields[3].toFloat(&zOk);
+        if (!xOk || !yOk || !zOk || !std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) {
+            if (error) *error = "The bundled hm08 reference mesh contains invalid vertex coordinates.";
+            return false;
+        }
+        referencePositions.append(QVector3D(x, y, z));
+    }
+
+    if (referencePositions.size() != m_sourcePositions.size()) {
+        if (error) *error = QString("hm08 topology mismatch: reference has %1 positions, loaded mesh has %2.")
+                                .arg(referencePositions.size()).arg(m_sourcePositions.size());
+        return false;
+    }
+    constexpr float tolerance = 0.00015f;
+    for (int i = 0; i < referencePositions.size(); ++i) {
+        if ((referencePositions[i] - m_sourcePositions[i]).length() > tolerance) {
+            if (error) *error = QString("hm08 vertex order/position mismatch at vertex %1; refusing to apply MPFB2 targets.")
+                                    .arg(i);
+            return false;
+        }
+    }
     return true;
 }
 
@@ -318,12 +367,8 @@ bool Preview3D::loadMorphTargetPair(const QString &channelId, const QString &low
         if (error) *error = "Load the matching MakeHuman base OBJ mesh first.";
         return false;
     }
-    if (m_meshBaseMesh.compare("hm08", Qt::CaseInsensitive) != 0 ||
-        m_sourcePositions.size() != 19158) {
-        if (error) *error = QString(
-            "This MakeHuman muscle channel requires hm08 with exactly 19,158 source position vertices. "
-            "Loaded OBJ declares '%1' and has %2 position vertices.")
-            .arg(m_meshBaseMesh).arg(m_sourcePositions.size());
+    if (m_meshBaseMesh.isEmpty()) {
+        if (error) *error = "The loaded OBJ does not declare a MakeHuman basemesh identity; refusing to apply topology-bound targets.";
         return false;
     }
 
@@ -338,8 +383,8 @@ bool Preview3D::loadMorphTargetPair(const QString &channelId, const QString &low
         return false;
     }
     if (low.baseMesh().empty() || high.baseMesh().empty() || low.baseMesh() != high.baseMesh() ||
-        QString::fromStdString(low.baseMesh()).compare("hm08", Qt::CaseInsensitive) != 0) {
-        if (error) *error = "Both regional targets must declare the same hm08 basemesh.";
+        QString::fromStdString(low.baseMesh()).compare(m_meshBaseMesh, Qt::CaseInsensitive) != 0) {
+        if (error) *error = QString("Both targets must declare the loaded basemesh '%1'.").arg(m_meshBaseMesh);
         return false;
     }
     if (low.maximumVertexIndex() >= m_sourcePositions.size() ||
@@ -355,6 +400,85 @@ bool Preview3D::loadMorphTargetPair(const QString &channelId, const QString &low
     m_morphChannels.insert(channelId, channel);
     m_morphDeltas.clear();
     m_morphTargetName = "MakeHuman muscle preset";
+    applyMorphWeight();
+    return true;
+}
+
+bool Preview3D::loadMorphTargetOneSided(const QString &channelId, const QString &path,
+                                              const QString &label, QString *error)
+{
+    if (m_sourcePositions.isEmpty() || m_baseVertices.isEmpty()) {
+        if (error) *error = "Load the matching MakeHuman base OBJ mesh first.";
+        return false;
+    }
+    makeskin::MorphTargetDocument target;
+    std::string parseError;
+    if (!target.loadFromFile(path.toStdString(), &parseError)) {
+        if (error) *error = QString::fromStdString(parseError);
+        return false;
+    }
+    if (target.baseMesh().empty() ||
+        QString::fromStdString(target.baseMesh()).compare(m_meshBaseMesh, Qt::CaseInsensitive) != 0) {
+        if (error) *error = QString("Target must declare the loaded basemesh '%1'.").arg(m_meshBaseMesh);
+        return false;
+    }
+    if (target.maximumVertexIndex() >= m_sourcePositions.size()) {
+        if (error) *error = "Morph target vertex indices exceed the loaded OBJ position count.";
+        return false;
+    }
+    makeskin::MorphTargetChannel channel;
+    channel.oneSided = true;
+    channel.weight = 0.0f;
+    for (const auto &delta : target.deltas())
+        channel.increaseDeltas.insert(delta.vertexIndex, delta.offset);
+    m_morphChannels.insert(channelId, channel);
+    m_morphDeltas.clear();
+    m_morphTargetName = label;
+    applyMorphWeight();
+    return true;
+}
+
+bool Preview3D::setMacroTargetStack(const QVector<QPair<QString, float>> &targets,
+                                           QString *error)
+{
+    if (m_sourcePositions.isEmpty() || m_meshBaseMesh.isEmpty()) {
+        if (error) *error = "Load a MakeHuman base mesh with a basemesh marker before applying macro targets.";
+        return false;
+    }
+
+    QHash<int, QVector3D> combined;
+    for (const auto &entry : targets) {
+        if (entry.second <= 0.0001f) continue;
+        const QString cacheKey = QFileInfo(entry.first).absoluteFilePath();
+        if (!m_targetDeltaCache.contains(cacheKey)) {
+            makeskin::MorphTargetDocument target;
+            std::string parseError;
+            if (!target.loadFromFile(entry.first.toStdString(), &parseError)) {
+                if (error) *error = QString("Cannot load macro target %1: %2")
+                                        .arg(entry.first, QString::fromStdString(parseError));
+                return false;
+            }
+            QHash<int, QVector3D> deltas;
+            for (const auto &delta : target.deltas())
+                deltas.insert(delta.vertexIndex, delta.offset);
+            m_targetDeltaCache.insert(cacheKey, deltas);
+            m_targetBaseMeshCache.insert(cacheKey, QString::fromStdString(target.baseMesh()));
+            m_targetMaxVertexCache.insert(cacheKey, target.maximumVertexIndex());
+        }
+
+        if (m_targetBaseMeshCache.value(cacheKey).compare(m_meshBaseMesh, Qt::CaseInsensitive) != 0 ||
+            m_targetMaxVertexCache.value(cacheKey, -1) >= m_sourcePositions.size()) {
+            if (error) *error = QString("Macro target topology does not match loaded basemesh '%1': %2")
+                                    .arg(m_meshBaseMesh, entry.first);
+            return false;
+        }
+        const auto deltas = m_targetDeltaCache.value(cacheKey);
+        for (auto it = deltas.cbegin(); it != deltas.cend(); ++it)
+            combined[it.key()] += it.value() * entry.second;
+    }
+
+    m_macroMorphDeltas = combined;
+    m_morphTargetName = QString("MPFB2 phenotype (%1 targets)").arg(targets.size());
     applyMorphWeight();
     return true;
 }
@@ -391,10 +515,14 @@ void Preview3D::applyMorphWeight()
 {
     if (m_baseVertices.isEmpty()) return;
 
+    QHash<int, QVector3D> combinedDirect = m_macroMorphDeltas;
+    for (auto it = m_morphDeltas.cbegin(); it != m_morphDeltas.cend(); ++it)
+        combinedDirect[it.key()] += it.value() * m_morphWeight;
     const QVector<QVector3D> morphedPositions = makeskin::MorphTargetBlend::apply(
-        m_sourcePositions, m_morphDeltas, m_morphWeight, m_morphChannels);
+        m_sourcePositions, combinedDirect, 1.0f, m_morphChannels);
     m_vertices = m_baseVertices;
-    bool hasActiveMorph = !m_morphDeltas.isEmpty() && m_morphWeight > 0.0001f;
+    bool hasActiveMorph = !m_macroMorphDeltas.isEmpty() ||
+                          (!m_morphDeltas.isEmpty() && m_morphWeight > 0.0001f);
     for (auto it = m_morphChannels.cbegin(); it != m_morphChannels.cend(); ++it) {
         if (qAbs(it->weight - 0.5f) > 0.0001f) {
             hasActiveMorph = true;
@@ -435,6 +563,57 @@ void Preview3D::applyMorphWeight()
         uploadMesh();
         doneCurrent();
     }
+    update();
+}
+
+void Preview3D::frameFace()
+{
+    if (m_sourcePositions.isEmpty()) return;
+    QVector3D minimum(std::numeric_limits<float>::max(),
+                      std::numeric_limits<float>::max(),
+                      std::numeric_limits<float>::max());
+    QVector3D maximum(-std::numeric_limits<float>::max(),
+                      -std::numeric_limits<float>::max(),
+                      -std::numeric_limits<float>::max());
+    for (const QVector3D &p : m_sourcePositions) {
+        minimum.setX(qMin(minimum.x(), p.x()));
+        minimum.setY(qMin(minimum.y(), p.y()));
+        minimum.setZ(qMin(minimum.z(), p.z()));
+        maximum.setX(qMax(maximum.x(), p.x()));
+        maximum.setY(qMax(maximum.y(), p.y()));
+        maximum.setZ(qMax(maximum.z(), p.z()));
+    }
+    const float height = maximum.y() - minimum.y();
+    const QVector3D faceCenter((minimum.x() + maximum.x()) * 0.5f,
+                               maximum.y() - height * 0.13f,
+                               (minimum.z() + maximum.z()) * 0.5f);
+    m_cameraPan = (faceCenter - m_center) * m_modelScale;
+    m_distance = 0.72f;
+    m_yaw = 0.0f;
+    m_pitch = 0.0f;
+    update();
+}
+
+void Preview3D::frameFullBody()
+{
+    m_cameraPan = QVector3D();
+    m_distance = 3.0f;
+    m_yaw = 0.0f;
+    m_pitch = 0.0f;
+    update();
+}
+
+void Preview3D::setFrontView()
+{
+    m_yaw = 0.0f;
+    m_pitch = 0.0f;
+    update();
+}
+
+void Preview3D::setSideView()
+{
+    m_yaw = 90.0f;
+    m_pitch = 0.0f;
     update();
 }
 
@@ -631,8 +810,7 @@ void Preview3D::paintGL()
         overlay.setPen(QColor(185, 195, 205));
         overlay.drawText(rect().adjusted(24, 38, -24, -24),
                          Qt::AlignCenter | Qt::TextWordWrap,
-                         tr("Load a MakeHuman OBJ model to begin.\n\n") +
-                         tr("The preview will display the current UV composite on the mesh."));
+                         tr("Load a MakeHuman OBJ model to begin. The preview will display the current UV composite on the mesh."));
         return;
     }
 

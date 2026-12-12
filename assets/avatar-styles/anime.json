@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "anime",
+  "display_name": "Anime",
+  "family": "anime",
+  "compatible_base_meshes": ["makeskin-anime-human-v1"],
+  "topology_fingerprint": "",
+  "semantic_target_bindings": {},
+  "unavailable_controls": [
+    "head_scale", "eye_scale", "eye_opening", "eye_spacing",
+    "nose_projection", "mouth_scale", "jaw_taper", "head_body_ratio"
+  ],
+  "materials": {
+    "skin_shader": "anime_gradient_toon",
+    "hair_shader": "stylized_clumps",
+    "eye_model": "anime_layered_eye",
+    "toon_ramp_strength": { "default": 0.85, "min": 0.0, "max": 1.0 },
+    "outline_strength": { "default": 0.15, "min": 0.0, "max": 0.4 }
+  }
+}

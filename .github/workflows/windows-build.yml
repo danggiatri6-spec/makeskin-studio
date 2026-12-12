@@ -1,10 +1,47 @@
 name: Windows Build
 
+concurrency:
+  group: windows-build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
 on:
   push:
     branches: [ main ]
+    paths:
+      - "CMakeLists.txt"
+      - "src/**"
+      - "tests/**"
+      - "translations/**"
+      - "tools/Download-MakeHumanAssets.ps1"
+      - "tools/Download-MakeHumanCommunityPacks.ps1"
+      - "tools/Download-MH2CommunityPbrPacks.ps1"
+      - "tools/Import-MPFB2ShapeAssets.ps1"
+      - "tools/Build-AssetLibraryCatalog.ps1"
+      - "assets/makehuman/morphs/**"
+      - "assets/avatar-styles/**"
+      - "assets/avatar-styles/**"
+      - "assets/makehuman/asset-packs-manifest.json"
+      - "assets/makehuman/README.md"
+      - ".github/workflows/windows-build.yml"
+      - ".github/workflows/build-makehuman-asset-library.yml"
+
   pull_request:
     branches: [ main ]
+    paths:
+      - "CMakeLists.txt"
+      - "src/**"
+      - "tests/**"
+      - "translations/**"
+      - "tools/Download-MakeHumanAssets.ps1"
+      - "tools/Download-MakeHumanCommunityPacks.ps1"
+      - "tools/Download-MH2CommunityPbrPacks.ps1"
+      - "tools/Import-MPFB2ShapeAssets.ps1"
+      - "tools/Build-AssetLibraryCatalog.ps1"
+      - "assets/makehuman/morphs/**"
+      - "assets/avatar-styles/**"
+      - "assets/makehuman/asset-packs-manifest.json"
+      - "assets/makehuman/README.md"
+      - ".github/workflows/windows-build.yml"
+      - ".github/workflows/build-makehuman-asset-library.yml"
   workflow_dispatch:
 
 jobs:
@@ -27,46 +64,114 @@ jobs:
         run: |
           $tokens = $null
           $errors = $null
-          [System.Management.Automation.Language.Parser]::ParseFile(
-            (Resolve-Path "tools/Download-MakeHumanAssets.ps1"),
-            [ref]$tokens,
-            [ref]$errors
-          ) | Out-Null
-          if ($errors.Count -gt 0) {
-            $errors | Format-List
-            exit 1
-          }
-
-      - name: Download complete MakeHuman CC0 resource packs
-        shell: pwsh
-        run: |
-          .\\tools\\Download-MakeHumanAssets.ps1
-
-          $assetRoot = "assets/makehuman"
-          $requiredPacks = @(
-            "packs/makehuman-system-assets",
-            "packs/makehuman-skins-female",
-            "packs/makehuman-skins-male"
+          $scripts = @(
+            "tools/Download-MakeHumanAssets.ps1",
+            "tools/Download-MakeHumanCommunityPacks.ps1",
+            "tools/Download-MH2CommunityPbrPacks.ps1",
+            "tools/Import-MPFB2ShapeAssets.ps1",
+            "tools/Build-AssetLibraryCatalog.ps1"
           )
-          foreach ($pack in $requiredPacks) {
-            $path = Join-Path $assetRoot $pack
-            if (!(Test-Path $path)) {
-              throw "Required MakeHuman resource pack is missing: $path"
+          foreach ($script in $scripts) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile(
+              (Resolve-Path $script),
+              [ref]$tokens,
+              [ref]$errors
+            ) | Out-Null
+            if ($errors.Count -gt 0) {
+              $errors | Format-List
+              throw "PowerShell syntax validation failed: $script"
             }
           }
 
-          $files = @(Get-ChildItem -LiteralPath $assetRoot -File -Recurse)
+      - name: Download complete MakeHuman Community asset library
+        shell: pwsh
+        run: |
+          .\tools\Download-MakeHumanCommunityPacks.ps1
+
+          $assetRoot = "assets/makehuman"
+          $packManifest = Get-Content (Join-Path $assetRoot "community-download-manifest.json") -Raw | ConvertFrom-Json
+          if ($packManifest.includedPackCount -ne 78) {
+            throw "Expected all 78 official MakeHuman Community packs; downloaded $($packManifest.includedPackCount)."
+          }
+          $files = @(Get-ChildItem -LiteralPath (Join-Path $assetRoot "community-packs") -File -Recurse)
           $objCount = @($files | Where-Object Extension -eq ".obj").Count
           $mhmatCount = @($files | Where-Object Extension -eq ".mhmat").Count
           $imageCount = @($files | Where-Object Extension -in @(".png", ".jpg", ".jpeg", ".tif", ".tiff")).Count
           if ($objCount -lt 1 -or $mhmatCount -lt 1 -or $imageCount -lt 1) {
             throw "MakeHuman resource validation failed: OBJ=$objCount MHMAT=$mhmatCount images=$imageCount"
           }
+          Write-Host "Validated community packs: packs=$($packManifest.includedPackCount), files=$($files.Count), OBJ=$objCount, MHMAT=$mhmatCount, images=$imageCount"
 
-          Write-Host "Validated MakeHuman resources: files=$($files.Count), OBJ=$objCount, MHMAT=$mhmatCount, images=$imageCount"
+      - name: Import MPFB2 Shape target library
+        shell: pwsh
+        run: |
+          .\tools\Import-MPFB2ShapeAssets.ps1
+          $targetRoot = "assets/makehuman/mpfb2/targets"
+          $targetMetadata = Join-Path $targetRoot "target.json"
+          $macroMetadata = Join-Path $targetRoot "macrodetails/macro.json"
+          $targetFiles = @(Get-ChildItem -LiteralPath $targetRoot -File -Recurse -Include "*.target", "*.target.gz")
+          $baseMesh = "assets/makehuman/mpfb2/3dobjs/base.obj"
+          if (!(Test-Path $targetMetadata) -or !(Test-Path $macroMetadata) -or $targetFiles.Count -lt 100 -or !(Test-Path $baseMesh) -or (Get-Item $baseMesh).Length -lt 1024) {
+            throw "MPFB2 Shape library is incomplete: targets=$($targetFiles.Count), hm08BaseMesh=$(Test-Path $baseMesh)"
+          }
+          Write-Host "Validated MPFB2 Shape library: targets=$($targetFiles.Count), hm08BaseMesh=$baseMesh"
+
+          $targetConfig = Get-Content $targetMetadata -Raw | ConvertFrom-Json -AsHashtable
+          $semiProfile = Get-Content "assets/avatar-styles/semi-realistic.json" -Raw | ConvertFrom-Json -AsHashtable
+          $bindingCount = 0
+          foreach ($channel in $semiProfile.semantic_target_bindings.Keys) {
+            foreach ($binding in $semiProfile.semantic_target_bindings[$channel]) {
+              $parts = $binding.Split("/")
+              if ($parts.Count -ne 3) { throw "Invalid semantic face binding: $binding" }
+              $section = $targetConfig[$parts[0]]
+              $category = @($section.categories | Where-Object { $_.name -eq $parts[1] }) | Select-Object -First 1
+              if (!$category) { throw "Semantic face binding references unknown MPFB2 category: $binding" }
+              if ($category.has_left_and_right -and $parts[2] -notin @("left", "right")) {
+                throw "Bilateral MPFB2 face category requires left/right binding: $binding"
+              }
+              if (!$category.has_left_and_right -and $parts[2] -ne "unsided") {
+                throw "Unilateral MPFB2 face category requires unsided binding: $binding"
+              }
+              $bindingCount++
+            }
+          }
+          if ($bindingCount -lt 20) {
+            throw "Expected at least 20 validated semi-realistic face morph bindings; found $bindingCount."
+          }
+          Write-Host "Validated semantic face morph bindings against MPFB2 metadata: $bindingCount"
+
+      - name: Build offline asset catalog
+        shell: pwsh
+        run: .\tools\Build-AssetLibraryCatalog.ps1
+
+      - name: Validate CC-BY attribution metadata
+        shell: pwsh
+        run: |
+          $packs = Get-Content assets/makehuman/community-download-manifest.json -Raw | ConvertFrom-Json
+          $metadata = @(Get-Content assets/makehuman/asset-pack-metadata.json -Raw | ConvertFrom-Json)
+          $missingPages = @($packs.packs | Where-Object { $_.license -eq "CC-BY" -and $_.assetMetadataStatus -ne "captured" })
+          $missingAuthors = @($metadata | Where-Object { $_.packLicense -eq "CC-BY" -and [string]::IsNullOrWhiteSpace($_.author) })
+          if ($missingPages.Count -gt 0 -or $missingAuthors.Count -gt 0) {
+            Write-Host "CC-BY pack pages without metadata: $($missingPages.id -join ', ')"
+            Write-Host "CC-BY asset rows without author: $($missingAuthors.name -join ', ')"
+            throw "CC-BY attribution metadata is incomplete; refusing to package."
+          }
+
+      - name: Install zlib
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:VCPKG_INSTALLATION_ROOT)) {
+            throw "VCPKG_INSTALLATION_ROOT is not available on this runner."
+          }
+          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install zlib:x64-windows
+          if ($LASTEXITCODE -ne 0) {
+            throw "vcpkg failed to install zlib."
+          }
 
       - name: Configure
-        run: cmake -S . -B build -A x64 -DBUILD_TESTING=ON
+        run: cmake -S . -B build -A x64 -DBUILD_TESTING=ON -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows
 
       - name: Build
         run: cmake --build build --config Release --parallel
@@ -87,20 +192,27 @@ jobs:
           Copy-Item $exe "$stage/MakeSkinStudio.exe"
 
           $assetSource = "build/Release/assets/makehuman"
-          $manifest = Join-Path $assetSource "download-manifest.json"
-          if (!(Test-Path $manifest)) {
-            throw "MakeHuman download manifest is missing from the build output: $manifest"
+          $manifest = Join-Path $assetSource "community-download-manifest.json"
+          $catalog = Join-Path $assetSource "asset-library.json"
+          if (!(Test-Path $manifest) -or !(Test-Path $catalog)) {
+            throw "MakeHuman community download manifest or asset catalog is missing from the build output."
           }
           $assetFiles = @(Get-ChildItem -LiteralPath $assetSource -File -Recurse)
           $objCount = @($assetFiles | Where-Object Extension -eq ".obj").Count
           $mhmatCount = @($assetFiles | Where-Object Extension -eq ".mhmat").Count
           $imageCount = @($assetFiles | Where-Object Extension -in @(".png", ".jpg", ".jpeg", ".tif", ".tiff")).Count
-          if ($objCount -lt 1 -or $mhmatCount -lt 1 -or $imageCount -lt 1) {
-            throw "Packaged MakeHuman resources are incomplete: OBJ=$objCount MHMAT=$mhmatCount images=$imageCount"
+          $mpfbTargets = @(Get-ChildItem -LiteralPath (Join-Path $assetSource "mpfb2/targets") -File -Recurse -Include "*.target", "*.target.gz")
+          if ($objCount -lt 1 -or $mhmatCount -lt 1 -or $imageCount -lt 1 -or $mpfbTargets.Count -lt 100) {
+            throw "Packaged MakeHuman resources are incomplete: OBJ=$objCount MHMAT=$mhmatCount images=$imageCount MPFB2Targets=$($mpfbTargets.Count)"
           }
           New-Item -ItemType Directory -Force -Path "$stage/assets" | Out-Null
-          Copy-Item $assetSource "$stage/assets/makehuman" -Recurse -Force
-          Write-Host "Packaged MakeHuman resources: files=$($assetFiles.Count), OBJ=$objCount, MHMAT=$mhmatCount, images=$imageCount"
+          Move-Item -LiteralPath $assetSource -Destination "$stage/assets/makehuman"
+          $styleSource = "build/Release/assets/avatar-styles"
+          if (!(Test-Path (Join-Path $styleSource "semi-realistic.json")) -or !(Test-Path (Join-Path $styleSource "anime.json"))) {
+            throw "Avatar style profile JSON files are missing from the build output."
+          }
+          Copy-Item -LiteralPath $styleSource -Destination "$stage/assets/avatar-styles" -Recurse
+          Write-Host "Packaged MakeHuman resources: files=$($assetFiles.Count), OBJ=$objCount, MHMAT=$mhmatCount, images=$imageCount, MPFB2Targets=$($mpfbTargets.Count)"
 
           $windeployqt = Get-Command windeployqt -ErrorAction SilentlyContinue
           if (!$windeployqt) {
@@ -116,7 +228,8 @@ jobs:
             ""
             "Run MakeSkinStudio.exe. Qt runtime libraries and platform plugins are bundled."
             "This package does not require Qt, CMake, or a separate MakeHuman asset download."
-            "The complete bundled MakeHuman CC0 system, female skin, male skin, morph and catalog resources are under assets/makehuman."
+            "The complete bundled MakeHuman Community asset packs, CC0 and attributed CC-BY resources, MPFB2 Shape targets, native thumbnails and catalog are under assets/makehuman."
+            "Avatar style presets are under assets/avatar-styles."
           ) | Set-Content "$stage/README.txt" -Encoding UTF8
 
           Compress-Archive -Path "$stage/*" -DestinationPath "package/MakeSkinStudio-Windows-x64.zip" -Force

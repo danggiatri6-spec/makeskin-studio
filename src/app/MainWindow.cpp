@@ -4,6 +4,7 @@
 #include "material/AvatarMaterialProfile.h"
 #include "ui/FusionPanel.h"
 #include "ui/AssetLibraryDock.h"
+#include "ui/ShapeEditorDock.h"
 #include "ui/Preview3D.h"
 #include "ui/SkinAssetBrowserDialog.h"
 #include "ui/UVEditor.h"
@@ -305,6 +306,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     addDockWidget(Qt::RightDockWidgetArea, assetLibrary);
     connect(assetLibrary, &AssetLibraryDock::assetActivated,
             this, &MainWindow::activateLibraryAsset);
+    m_shapeEditor = new ShapeEditorDock(m_preview3D, assetRoot, this);
+    addDockWidget(Qt::RightDockWidgetArea, m_shapeEditor);
+    tabifyDockWidget(assetLibrary, m_shapeEditor);
+    m_shapeEditor->raise();
 
     createMenus();
     connect(loadMorph, &QPushButton::clicked, this, &MainWindow::loadMusclePreset);
@@ -527,6 +532,7 @@ void MainWindow::activateLibraryAsset(const QString &path, const QString &kind)
             QMessageBox::warning(this, tr("Cannot load 3D mesh"), error);
             return;
         }
+        if (m_shapeEditor) m_shapeEditor->setMeshLoaded(true);
         m_morphWeight->setEnabled(false);
         m_chestWeight->setEnabled(false);
         m_backWeight->setEnabled(false);
@@ -564,9 +570,7 @@ void MainWindow::activateLibraryAsset(const QString &path, const QString &kind)
     }
 
     if (kind == "proxy") {
-        QMessageBox::information(this, tr("MakeHuman Proxy"),
-            tr("This proxy or clothing definition is indexed in the library. Automatic proxy fitting and assembly are not implemented yet.\n\n%1")
-                .arg(path));
+        loadMakeHumanProxyFile(path);
         return;
     }
 
@@ -910,6 +914,7 @@ void MainWindow::loadAvatarMesh()
         QMessageBox::warning(this, "Cannot load 3D mesh", error);
         return;
     }
+    if (m_shapeEditor) m_shapeEditor->setMeshLoaded(true);
     m_morphWeight->setEnabled(false);
     m_chestWeight->setEnabled(false);
     m_backWeight->setEnabled(false);
@@ -1028,7 +1033,11 @@ void MainWindow::loadMakeHumanProxy()
             ? proxyRoot : QCoreApplication::applicationDirPath(),
         "MakeHuman Proxy Topology (*.proxy);;All Files (*)");
     if (path.isEmpty()) return;
+    loadMakeHumanProxyFile(path);
+}
 
+void MainWindow::loadMakeHumanProxyFile(const QString &path)
+{
     makeskin::MhProxyDocument proxy;
     std::string proxyError;
     if (!proxy.loadFromFile(path.toStdString(), &proxyError)) {
@@ -1051,6 +1060,7 @@ void MainWindow::loadMakeHumanProxy()
         QMessageBox::warning(this, "Cannot load proxy mesh", error);
         return;
     }
+    if (m_shapeEditor) m_shapeEditor->setMeshLoaded(false);
     refreshMaterialSlotSelectors();
     updatePreviewMaterialTextures();
 
