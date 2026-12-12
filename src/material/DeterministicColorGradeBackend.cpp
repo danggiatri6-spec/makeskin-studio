@@ -1,6 +1,7 @@
 #include "DeterministicColorGradeBackend.h"
 
 #include <algorithm>
+#include <QColorSpace>
 #include <cmath>
 
 namespace makeskin {
