@@ -34,11 +34,11 @@ int main(int argc, char **argv)
     bool hasProportions = false;
     bool hasRace = false;
     for (const auto &entry : stack) {
-        hasUniversal |= entry.name == "macrodetails/universal-low-low-low-low";
-        hasHeight |= entry.name == "macrodetails/height/low-low-low-low-low";
+        hasUniversal |= entry.name == "macrodetails/universal-female-low-low-low";
+        hasHeight |= entry.name == "macrodetails/height/female-low-low-low-low";
         hasBreast |= entry.name == "breast/female-low-low-low-low-low";
-        hasProportions |= entry.name == "macrodetails/proportions/low-low-low-low-low";
-        hasRace |= entry.name == "macrodetails/asian-low-low";
+        hasProportions |= entry.name == "macrodetails/proportions/female-low-low-low-low";
+        hasRace |= entry.name == "macrodetails/asian-female-low";
     }
     if (!check(hasUniversal, "universal gender-age-muscle-weight target")) return 1;
     if (!check(hasHeight, "height combination target")) return 1;
