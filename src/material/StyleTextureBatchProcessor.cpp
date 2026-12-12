@@ -129,7 +129,8 @@ bool matchesExistingVariant(const StyleTextureProcessRequest &request,
 bool StyleTextureBatchProcessor::process(const StyleTextureBatchRequest &request,
                                          StyleTextureBatchResult *result,
                                          const IStyleTextureBackend *backend,
-                                         const StyleTextureBatchProcessor::ProgressCallback &progress)
+                                         const StyleTextureBatchProcessor::ProgressCallback &progress,
+                                         const StyleTextureBatchProcessor::CancelCallback &cancel)
 {
     if (!result) return false;
     *result = StyleTextureBatchResult{};
@@ -203,6 +204,11 @@ bool StyleTextureBatchProcessor::process(const StyleTextureBatchRequest &request
     result->items.reserve(request.materials.size());
     int currentIndex = 0;
     for (const StyleTextureProcessRequest &material : request.materials) {
+        if (cancel && cancel()) {
+            result->cancelled = true;
+            result->error = QStringLiteral("Batch cancelled between material slots; completed variants were retained.");
+            return false;
+        }
         ++currentIndex;
         StyleTextureBatchItemResult item;
         item.materialSlot = material.input.materialSlot;
