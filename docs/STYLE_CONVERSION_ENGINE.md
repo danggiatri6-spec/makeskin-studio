@@ -129,7 +129,12 @@ SaveImage output. The KSampler `denoise` input receives the requested strength
 as a 0.0–1.0 value; fixed or generated seeds are supported.
 
 The workflow template is intentionally supplied by the operator because model
-chains and custom nodes vary. Configure node IDs for LoadImage, positive and
+chains and custom nodes vary.
+A starter API workflow is provided at
+`assets/style-conversion/comfyui/makeskin-img2img-api.json`, with node bindings
+and setup notes in the adjacent README. It is a checkpoint-based baseline;
+operators must select a model installed in their own ComfyUI instance.
+ Configure node IDs for LoadImage, positive and
 negative CLIPTextEncode, KSampler, SaveImage, and optionally a mask LoadImage.
 The provider validates these bindings at runtime and reports missing nodes or
 inputs instead of silently submitting a broken workflow.
