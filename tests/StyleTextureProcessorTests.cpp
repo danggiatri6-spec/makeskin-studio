@@ -1,6 +1,7 @@
 #include "material/StyleConversionProfile.h"
 #include "material/StyleTextureInput.h"
 #include "material/StyleTextureProcessor.h"
+#include "material/IStyleTextureBackend.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -18,6 +19,24 @@
         return 1; \
     } \
 } while (false)
+
+class PassThroughTestBackend final : public makeskin::IStyleTextureBackend {
+public:
+    QString backendId() const override { return QStringLiteral("test.pass-through.v1"); }
+    bool supports(const QString &styleId, makeskin::StyleAssetCategory) const override
+    {
+        return styleId == QStringLiteral("anime");
+    }
+    bool transform(const makeskin::StyleTextureTransformRequest &request,
+                   makeskin::StyleTextureTransformResult *result) const override
+    {
+        if (!result || request.sourceBaseColor.isNull()) return false;
+        result->success = true;
+        result->image = request.sourceBaseColor;
+        result->algorithmId = backendId();
+        return true;
+    }
+};
 
 static QByteArray makeManifest()
 {
@@ -94,6 +113,15 @@ int main(int argc, char **argv)
 
     request.profile.styleId = QStringLiteral("anime");
     CHECK(!makeskin::StyleTextureProcessor::process(request, &result));
+
+    // Provider injection allows a future AI/image-to-image backend without
+    // coupling orchestration, source validation or provenance to that vendor.
+    PassThroughTestBackend testBackend;
+    request.outputRoot = QDir(root).filePath(QStringLiteral("variants-injected"));
+    CHECK(makeskin::StyleTextureProcessor::process(request, &result, &testBackend));
+    CHECK(result.algorithmId == QStringLiteral("test.pass-through.v1"));
+    CHECK(QImage(result.outputBaseColorPath).size() == base.size());
+
     request.profile = profile;
     request.input.assetId = QStringLiteral("../escape");
     CHECK(!makeskin::StyleTextureProcessor::process(request, &result));
