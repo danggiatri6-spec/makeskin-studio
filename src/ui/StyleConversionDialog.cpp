@@ -12,6 +12,7 @@
 #include <QCoreApplication>
 #include <QComboBox>
 #include <QDir>
+#include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFormLayout>
@@ -237,6 +238,113 @@ void StyleConversionDialog::chooseOutput()
 {
     const QString path = QFileDialog::getExistingDirectory(this, tr("Choose Output Folder"), m_output->text());
     if (!path.isEmpty()) m_output->setText(path);
+}
+
+void StyleConversionDialog::startBatchConversion()
+{
+    if (m_worker && m_worker->isRunning()) return;
+
+    const QString manifestPath = QFileInfo(m_batchManifest->text()).canonicalFilePath();
+    QFile manifestFile(manifestPath);
+    if (manifestPath.isEmpty() || !manifestFile.open(QIODevice::ReadOnly)) {
+        QMessageBox::warning(this, tr("Batch Manifest Required"),
+                             tr("Choose a readable asset-level batch manifest."));
+        return;
+    }
+    const QByteArray manifestBytes = manifestFile.readAll();
+    if (manifestFile.error() != QFileDevice::NoError) {
+        QMessageBox::warning(this, tr("Manifest Read Failed"),
+                             tr("The batch manifest could not be read completely."));
+        return;
+    }
+
+    const QString assetRoot = QFileInfo(manifestPath).absolutePath();
+    makeskin::StyleTextureBatchManifest parsedManifest;
+    QString error;
+    if (!makeskin::StyleTextureBatchManifest::fromJson(
+            manifestBytes, assetRoot, &parsedManifest, &error)) {
+        QMessageBox::warning(this, tr("Invalid Batch Manifest"), error);
+        return;
+    }
+
+    const QString workflowPath = QFileInfo(m_workflow->text()).canonicalFilePath();
+    const QString outputRoot = QDir::cleanPath(m_output->text());
+    if (workflowPath.isEmpty() || outputRoot.isEmpty() ||
+        m_model->text().trimmed().isEmpty()) {
+        QMessageBox::warning(this, tr("Configuration Required"),
+            tr("Choose a valid ComfyUI workflow, checkpoint filename and output folder."));
+        return;
+    }
+
+    makeskin::StyleTextureBatchRequest batch;
+    for (const makeskin::StyleTextureInput &input : parsedManifest.materials) {
+        makeskin::StyleTextureProcessRequest request;
+        request.input = input;
+        request.profile = makeskin::StyleConversionProfile::defaults();
+        request.profile.strength = m_strength->value();
+        request.profile.preserveOriginalDesign = m_preserve->isChecked();
+        request.category = parsedManifest.category;
+        request.outputRoot = outputRoot;
+        batch.materials.append(request);
+    }
+
+    makeskin::ComfyUIImageToImageConfig config;
+    config.baseUrl = m_server->text().trimmed();
+    config.workflowTemplatePath = workflowPath;
+    config.loadImageNodeId = QStringLiteral("2");
+    config.positivePromptNodeId = QStringLiteral("3");
+    config.negativePromptNodeId = QStringLiteral("4");
+    config.samplerNodeId = QStringLiteral("6");
+    config.saveImageNodeId = QStringLiteral("8");
+    const QString modelId = m_model->text().trimmed();
+    const int slotCount = batch.materials.size();
+
+    m_run->setEnabled(false);
+    m_batchInfo->setText(tr("Validated %1 material slots. Processing sequentially; completed slots are kept if a later slot fails.")
+                             .arg(slotCount));
+    m_status->setText(tr("Submitting multi-material batch to ComfyUI. Keep MakeSkin Studio open..."));
+
+    QPointer<StyleConversionDialog> guard(this);
+    m_worker = QThread::create([guard, batch, config, modelId, slotCount] {
+        makeskin::ComfyUIImageToImageProvider provider(config);
+        makeskin::AIStyleTextureBackend backend(
+            &provider, makeskin::AIStyleTextureBackendConfig{modelId, 0, false});
+        makeskin::StyleTextureBatchResult result;
+        makeskin::StyleTextureBatchProcessor::process(batch, &result, &backend);
+        if (guard) {
+            QMetaObject::invokeMethod(guard, [guard, result, slotCount] {
+                if (!guard) return;
+                guard->m_run->setEnabled(true);
+                QStringList summary;
+                for (const makeskin::StyleTextureBatchItemResult &item : result.items) {
+                    summary.append(QStringLiteral("%1: %2")
+                        .arg(item.materialSlot,
+                             item.result.success ? guard->tr("complete") : item.result.error));
+                }
+                if (!result.success) {
+                    const QString message = guard->tr("Batch stopped after %1 of %2 slots.\n%3\n%4")
+                        .arg(result.completedCount).arg(slotCount)
+                        .arg(result.error, summary.join(QLatin1Char('\n')));
+                    guard->m_batchInfo->setText(message);
+                    guard->m_status->setText(guard->tr("Batch incomplete; successful slots were retained."));
+                    QMessageBox::warning(guard, guard->tr("Batch Conversion Incomplete"), message);
+                    return;
+                }
+                const QString message = guard->tr("Converted %1 material slots.\n%2")
+                    .arg(result.completedCount).arg(summary.join(QLatin1Char('\n')));
+                guard->m_batchInfo->setText(message);
+                guard->m_status->setText(guard->tr("Multi-material batch conversion complete."));
+                QMessageBox::information(guard, guard->tr("Batch Conversion Complete"), message);
+            }, Qt::QueuedConnection);
+        }
+    });
+    connect(m_worker, &QThread::finished, this, [this] {
+        if (m_worker) {
+            m_worker->deleteLater();
+            m_worker = nullptr;
+        }
+    });
+    m_worker->start();
 }
 
 void StyleConversionDialog::startConversion()
