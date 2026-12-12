@@ -33,9 +33,11 @@ int main(int argc, char **argv)
       "1":{"class_type":"LoadImage","inputs":{"image":"input.png"}},
       "2":{"class_type":"CLIPTextEncode","inputs":{"text":"positive"}},
       "3":{"class_type":"CLIPTextEncode","inputs":{"text":"negative"}},
-      "4":{"class_type":"KSampler","inputs":{"seed":1,"denoise":0.65}},
+      "4":{"class_type":"KSampler","inputs":{"seed":1,"denoise":0.65,"latent_image":["8",0]}},
       "5":{"class_type":"SaveImage","inputs":{"filename_prefix":"makeskin","images":["4",0]}},
-      "6":{"class_type":"LoadImage","inputs":{"image":"mask.png"}}
+      "6":{"class_type":"LoadImage","inputs":{"image":"mask.png"}},
+      "7":{"class_type":"ImageToMask","inputs":{"image":["6",0],"channel":"red"}},
+      "8":{"class_type":"VAEEncodeForInpaint","inputs":{"pixels":["1",0],"vae":["0",2],"mask":["7",0],"grow_mask_by":6}}
     })";
     CHECK(workflow.write(templateJson) == templateJson.size());
     workflow.flush();
@@ -54,6 +56,21 @@ int main(int argc, char **argv)
     config.maskImageNodeId = QStringLiteral("6");
     ComfyUIImageToImageProvider maskConfigured(config);
     CHECK(maskConfigured.isAvailable(&reason));
+
+    // A LoadImage node alone is not enough: reject a mask disconnected from
+    // VAEEncodeForInpaint even though the configured node and image input exist.
+    QByteArray disconnected = templateJson;
+    disconnected.replace("\"image\":[\"6\",0]", "\"image\":[\"1\",0]");
+    CHECK(workflow.resize(0));
+    CHECK(workflow.write(disconnected) == disconnected.size());
+    workflow.flush();
+    ComfyUIImageToImageProvider disconnectedMask(config);
+    CHECK(!disconnectedMask.isAvailable(&reason));
+    CHECK(reason.contains(QStringLiteral("VAEEncodeForInpaint")));
+    CHECK(workflow.resize(0));
+    CHECK(workflow.write(templateJson) == templateJson.size());
+    workflow.flush();
+
     config.maskImageNodeId = QStringLiteral("missing-mask-node");
     ComfyUIImageToImageProvider missingMaskBinding(config);
     CHECK(!missingMaskBinding.isAvailable(&reason));
