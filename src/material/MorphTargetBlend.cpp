@@ -25,10 +25,13 @@ QVector<QVector3D> MorphTargetBlend::apply(
 
     for (auto it = channels.cbegin(); it != channels.cend(); ++it) {
         const float weight = qBound(0.0f, it->weight, 1.0f);
-        if (weight < 0.5f)
+        if (it->oneSided) {
+            applyDeltas(it->increaseDeltas, weight);
+        } else if (weight < 0.5f) {
             applyDeltas(it->decreaseDeltas, 1.0f - 2.0f * weight);
-        else
+        } else {
             applyDeltas(it->increaseDeltas, 2.0f * weight - 1.0f);
+        }
     }
 
     return result;
