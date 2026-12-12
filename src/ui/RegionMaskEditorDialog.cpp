@@ -2,6 +2,8 @@
 
 #include <QComboBox>
 #include <QFileDialog>
+#include <QFileInfo>
+#include <QDir>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMessageBox>
@@ -20,20 +22,12 @@ RegionMaskCanvas::RegionMaskCanvas(const QImage &source, const QImage &mask,
     : QWidget(parent),
       m_source(source.convertToFormat(QImage::Format_RGB32)),
       m_mask(mask.isNull()
-          ? QImage(source.size(), QImage::Format_Grayscale8)
-          : mask.convertToFormat(QImage::Format_Grayscale8))
+          ? QImage(source.size(), QImage::Format_ARGB32)
+          : mask.convertToFormat(QImage::Format_ARGB32))
 {
-    if (mask.isNull()) {
-        m_mask = QImage(source.size(), QImage::Format_Grayscale8);
-        m_mask.fill(0);
-    }
-    if (m_mask.size() != m_source.size()) {
-        m_mask = QImage(m_source.size(), QImage::Format_Grayscale8);
-        m_mask.fill(0);
-    }
-    if (m_mask.isNull()) {
-        m_mask = QImage(m_source.size(), QImage::Format_Grayscale8);
-        m_mask.fill(0);
+    if (mask.isNull() || m_mask.isNull() || m_mask.size() != m_source.size()) {
+        m_mask = QImage(m_source.size(), QImage::Format_ARGB32);
+        m_mask.fill(Qt::black);
     }
     m_mask.detach();
     setMinimumSize(520, 360);
@@ -43,7 +37,7 @@ RegionMaskCanvas::RegionMaskCanvas(const QImage &source, const QImage &mask,
 
 QImage RegionMaskCanvas::maskImage() const
 {
-    return m_mask;
+    return m_mask.convertToFormat(QImage::Format_Grayscale8);
 }
 
 void RegionMaskCanvas::setBrushSize(int pixels)
@@ -84,16 +78,20 @@ void RegionMaskCanvas::paintEvent(QPaintEvent *)
     painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
     painter.drawImage(target, m_source);
 
-    QImage overlay(m_mask.size(), QImage::Format_ARGB32);
-    for (int y = 0; y < m_mask.height(); ++y) {
-        const uchar *maskLine = m_mask.constScanLine(y);
+    const QSize previewSize = target.size().toSize();
+    const QImage scaledMask = m_mask.scaled(previewSize, Qt::IgnoreAspectRatio,
+                                            Qt::FastTransformation)
+                                  .convertToFormat(QImage::Format_ARGB32);
+    QImage overlay(previewSize, QImage::Format_ARGB32);
+    for (int y = 0; y < overlay.height(); ++y) {
+        const QRgb *maskLine = reinterpret_cast<const QRgb *>(scaledMask.constScanLine(y));
         QRgb *overlayLine = reinterpret_cast<QRgb *>(overlay.scanLine(y));
-        for (int x = 0; x < m_mask.width(); ++x) {
-            const int alpha = (int(maskLine[x]) * 150) / 255;
+        for (int x = 0; x < overlay.width(); ++x) {
+            const int alpha = (qGray(maskLine[x]) * 150) / 255;
             overlayLine[x] = qRgba(255, 48, 48, alpha);
         }
     }
-    painter.drawImage(target, overlay);
+    painter.drawImage(target.topLeft(), overlay);
     painter.setPen(QPen(palette().mid().color(), 1));
     painter.drawRect(target);
 }
@@ -144,14 +142,15 @@ void RegionMaskCanvas::mousePressEvent(QMouseEvent *event)
 
 void RegionMaskCanvas::mouseMoveEvent(QMouseEvent *event)
 {
-    if (m_drawing)
+    if (m_drawing && imageRect().contains(event->position()))
         continueStroke(imagePoint(event->position().toPoint()));
 }
 
 void RegionMaskCanvas::mouseReleaseEvent(QMouseEvent *event)
 {
     if (event->button() == Qt::LeftButton && m_drawing) {
-        continueStroke(imagePoint(event->position().toPoint()));
+        if (imageRect().contains(event->position()))
+            continueStroke(imagePoint(event->position().toPoint()));
         m_drawing = false;
         event->accept();
     }
@@ -178,8 +177,9 @@ void RegionMaskCanvas::redo()
 
 RegionMaskEditorDialog::RegionMaskEditorDialog(const QImage &source,
                                                const QImage &initialMask,
+                                               const QString &sourcePath,
                                                QWidget *parent)
-    : QDialog(parent)
+    : QDialog(parent), m_sourcePath(QFileInfo(sourcePath).canonicalFilePath())
 {
     setWindowTitle(tr("Material Region Mask Editor"));
     resize(820, 620);
@@ -238,10 +238,24 @@ QString RegionMaskEditorDialog::savedPath() const
 
 void RegionMaskEditorDialog::saveMask()
 {
-    const QString path = QFileDialog::getSaveFileName(
-        this, tr("Save Region Mask"), QStringLiteral("region-mask.png"),
-        tr("PNG Image (*.png)"));
+    const QString defaultPath = QFileInfo(m_sourcePath).absolutePath() + QLatin1Char('/') +
+        QFileInfo(m_sourcePath).completeBaseName() + QStringLiteral("-region-mask.png");
+    QString path = QFileDialog::getSaveFileName(
+        this, tr("Save Region Mask"), defaultPath, tr("PNG Image (*.png)"));
     if (path.isEmpty()) return;
+    if (QFileInfo(path).suffix().compare(QStringLiteral("png"), Qt::CaseInsensitive) != 0)
+        path += QStringLiteral(".png");
+    const QString sourceDirectory = QFileInfo(m_sourcePath).absolutePath();
+    const QString targetDirectory = QFileInfo(QFileInfo(path).absolutePath()).canonicalFilePath();
+    const QString canonicalTarget = QFileInfo(path).canonicalFilePath();
+    if (m_sourcePath.isEmpty() || targetDirectory.isEmpty() ||
+        targetDirectory != sourceDirectory ||
+        QFileInfo(path).fileName().compare(QFileInfo(m_sourcePath).fileName(), Qt::CaseInsensitive) == 0 ||
+        (!canonicalTarget.isEmpty() && canonicalTarget == m_sourcePath)) {
+        QMessageBox::warning(this, tr("Unsafe Mask Destination"),
+            tr("Save a new PNG mask beside the Base Color image. The source texture must never be overwritten."));
+        return;
+    }
     if (!m_canvas->maskImage().save(path, "PNG")) {
         QMessageBox::warning(this, tr("Save Failed"),
                              tr("The region mask could not be saved as PNG."));
