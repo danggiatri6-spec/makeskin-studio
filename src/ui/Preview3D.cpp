@@ -401,22 +401,33 @@ bool Preview3D::setMacroTargetStack(const QVector<QPair<QString, float>> &target
     QHash<int, QVector3D> combined;
     for (const auto &entry : targets) {
         if (entry.second <= 0.0001f) continue;
-        makeskin::MorphTargetDocument target;
-        std::string parseError;
-        if (!target.loadFromFile(entry.first.toStdString(), &parseError)) {
-            if (error) *error = QString("Cannot load macro target %1: %2")
-                                    .arg(entry.first, QString::fromStdString(parseError));
-            return false;
+        const QString cacheKey = QFileInfo(entry.first).absoluteFilePath();
+        if (!m_targetDeltaCache.contains(cacheKey)) {
+            makeskin::MorphTargetDocument target;
+            std::string parseError;
+            if (!target.loadFromFile(entry.first.toStdString(), &parseError)) {
+                if (error) *error = QString("Cannot load macro target %1: %2")
+                                        .arg(entry.first, QString::fromStdString(parseError));
+                return false;
+            }
+            m_targetDeltaCache.insert(cacheKey, {});
+            QHash<int, QVector3D> deltas;
+            for (const auto &delta : target.deltas())
+                deltas.insert(delta.vertexIndex, delta.offset);
+            m_targetDeltaCache[cacheKey] = deltas;
+            m_targetBaseMeshCache.insert(cacheKey, QString::fromStdString(target.baseMesh()));
+            m_targetMaxVertexCache.insert(cacheKey, target.maximumVertexIndex());
         }
-        if (target.baseMesh().empty() ||
-            QString::fromStdString(target.baseMesh()).compare(m_meshBaseMesh, Qt::CaseInsensitive) != 0 ||
-            target.maximumVertexIndex() >= m_sourcePositions.size()) {
+
+        if (m_targetBaseMeshCache.value(cacheKey).compare(m_meshBaseMesh, Qt::CaseInsensitive) != 0 ||
+            m_targetMaxVertexCache.value(cacheKey, -1) >= m_sourcePositions.size()) {
             if (error) *error = QString("Macro target topology does not match loaded basemesh '%1': %2")
                                     .arg(m_meshBaseMesh, entry.first);
             return false;
         }
-        for (const auto &delta : target.deltas())
-            combined[delta.vertexIndex] += delta.offset * entry.second;
+        const auto deltas = m_targetDeltaCache.value(cacheKey);
+        for (auto it = deltas.cbegin(); it != deltas.cend(); ++it)
+            combined[it.key()] += it.value() * entry.second;
     }
 
     m_macroMorphDeltas = combined;
