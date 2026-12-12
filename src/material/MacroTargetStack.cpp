@@ -33,7 +33,7 @@ QVector<Component> interpolate(const QJsonObject &config,
         const QJsonObject part = partValue.toObject();
         const float lowest = float(part.value("lowest").toDouble());
         const float highest = float(part.value("highest").toDouble());
-        if (highest <= lowest || value < lowest || value > highest)
+        if (!(value > lowest && value < highest) || highest <= lowest)
             continue;
         const float pct = (value - lowest) / (highest - lowest);
         const float lowWeight = rounded4(1.0f - pct);
