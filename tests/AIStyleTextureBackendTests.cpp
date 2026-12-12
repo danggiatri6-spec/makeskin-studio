@@ -70,7 +70,12 @@ int main(int argc, char **argv)
     CHECK(provider.captured.useFixedSeed);
     CHECK(provider.captured.seed == 1234);
     CHECK(provider.captured.positivePrompt.contains(QStringLiteral("garment fabric")));
+    CHECK(provider.captured.positivePrompt.contains(QStringLiteral("Preserve source identity")));
     CHECK(provider.captured.negativePrompt.contains(QStringLiteral("UV layout")));
+
+    request.preserveOriginalDesign = false;
+    CHECK(backend.transform(request, &result));
+    CHECK(!provider.captured.positivePrompt.contains(QStringLiteral("Preserve source identity")));
 
     provider.available = false;
     CHECK(!backend.transform(request, &result));
