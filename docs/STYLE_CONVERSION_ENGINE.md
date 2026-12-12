@@ -1,0 +1,73 @@
+# MakeSkin Style Conversion Engine
+
+## Product defaults
+
+The V1 default profile is stored at `assets/style-conversion/default-semi-realistic.json`:
+
+- Target style: `semi_realistic`
+- Strength: `65` on a 0–100 scale
+- Preserve original design: enabled
+- Preserve source assets: enabled
+- Preserve UV layout: enabled
+- Preserve topology: enabled
+- Preserve rig and weights: enabled
+- Categories: Shape, Skin, Cloth, Hair, Shoes and Accessories
+
+Strength is a requested style-intensity control. It is not a claim that 65% of pixels or vertices must change. Each category-specific processor must interpret it according to its own domain.
+
+## Category processing contract
+
+| Category | V1 processing stages | Required invariants |
+| --- | --- | --- |
+| Shape | Geometry, Material | Base topology and vertex order; compatible morph namespace; preserve rig and weights |
+| Skin | Texture, Material | UV layout, region alignment, source maps and head/body seam correspondence |
+| Cloth | Texture, Material | UV layout, print/logo placement, garment mesh, fit metadata, rig weights |
+| Hair | Texture, Material | UV layout, alpha coverage, strand/card identity, mesh and rig |
+| Shoes | Texture, Material | UV layout, shoe silhouette, sole/upper material boundaries |
+| Accessories | Texture, Material | UV layout, material slots, transparency, metallic and emissive semantics |
+
+The profile builder emits a deterministic plan in the category order shown above. An invalid profile produces no plan.
+
+## Non-destructive asset policy
+
+1. Never overwrite an imported source asset.
+2. Every generated variant records the source asset ID and source content hash.
+3. Generated outputs live in a separate style-variant namespace.
+4. Preserve UV coordinates and material-region boundaries unless a future explicit migration tool is used.
+5. Preserve garment and hair rig weights. A texture-only pass must never rewrite geometry or skinning data.
+6. Shape conversion may change vertex positions only through targets compatible with the exact base-mesh topology. It must not reorder or add vertices in this phase.
+7. If the source map set, UV layout, topology or rig cannot be validated, mark the asset as review-required and do not apply the conversion.
+
+## Texture processor requirements
+
+A texture processor must be UV-aware and must preserve image dimensions, color-space metadata, alpha, and material-region boundaries. It should support Base Color first, then optional Normal, Roughness, Metallic, AO and Emissive maps.
+
+For preserve-design mode:
+- Keep logos, text, embroidery, patterns, seams and garment panel boundaries spatially anchored.
+- Do not invent or move graphic elements across UV islands.
+- Use region masks and edge-aware processing to avoid bleeding across unrelated UV islands.
+- Keep original maps available for comparison and rollback.
+
+Hair processing must preserve alpha coverage and avoid filling transparent card regions. Skin processing must keep face, neck, hands and body color relationships coherent. Footwear and accessories require material-aware processing rather than one global color filter.
+
+## AI integration boundary
+
+The profile and planner are provider-neutral. An AI image-to-image provider must be introduced behind a separate adapter and must receive:
+- source map(s) and their hashes;
+- UV/material-region masks;
+- target style and strength;
+- preserve-design constraints;
+- output dimensions and color-space expectations.
+
+The provider adapter must return generated maps plus provenance and validation metadata. It must not receive or mutate the source asset directory.
+
+No AI provider, generative repaint model, or production texture conversion is claimed by this profile/planner milestone. The planner is the validated contract that subsequent deterministic and AI processors will consume.
+
+## V1 acceptance criteria
+
+- Defaults load as semi-realistic / 65 / preserve design / all six categories.
+- Invalid style IDs, strengths, duplicate categories and unknown categories are rejected.
+- The plan is deterministic and separates Shape geometry from texture/material processing.
+- Every plan item carries the preservation requirements.
+- Serialization round-trips without losing selected categories or safety flags.
+- Source assets remain immutable; generated variants are separate outputs.
