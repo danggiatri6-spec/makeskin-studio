@@ -96,7 +96,7 @@ jobs:
             "- Curated MH2 PBR archives: $($mh2.includedPackCount)",
             "- Curated MH2 PBR archive size: $mh2Size GB",
             "- MPFB2 target files: $($mpfb.targetFiles)",
-            "- MPFB2 example images: $($mpfb.exampleImages)",
+            "- MPFB2 example images: $($mpfb.illustrationFiles)",
             "",
             "Original pack folders and native .thumb files are retained."
           ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
