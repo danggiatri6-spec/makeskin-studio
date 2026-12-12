@@ -45,6 +45,8 @@ qt_add_executable(MakeSkinStudio
     src/material/MorphTargetDocument.h
     src/material/MorphTargetBlend.cpp
     src/material/MorphTargetBlend.h
+    src/material/MacroTargetStack.cpp
+    src/material/MacroTargetStack.h
 )
 
 target_link_libraries(MakeSkinStudio PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets ZLIB::ZLIB)
@@ -108,6 +110,15 @@ if(BUILD_TESTING)
     target_include_directories(MorphTargetBlendTests PRIVATE src)
     target_link_libraries(MorphTargetBlendTests PRIVATE Qt6::Widgets)
     add_test(NAME MorphTargetBlendTests COMMAND MorphTargetBlendTests)
+
+    add_executable(MacroTargetStackTests
+        tests/MacroTargetStackTests.cpp
+        src/material/MacroTargetStack.cpp
+        src/material/MacroTargetStack.h
+    )
+    target_include_directories(MacroTargetStackTests PRIVATE src)
+    target_link_libraries(MacroTargetStackTests PRIVATE Qt6::Core)
+    add_test(NAME MacroTargetStackTests COMMAND MacroTargetStackTests)
 
     add_executable(UVGuideLayerTests
         tests/UVGuideLayerTests.cpp
