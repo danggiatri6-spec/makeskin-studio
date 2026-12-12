@@ -14,11 +14,13 @@
 #include <QJsonObject>
 #include <QLabel>
 #include <QPixmap>
+#include <QPushButton>
 #include <QScrollArea>
 #include <QSlider>
 #include <QVBoxLayout>
 #include <QSignalBlocker>
 #include <algorithm>
+#include <functional>
 
 ShapeEditorDock::ShapeEditorDock(Preview3D *preview, const QString &assetRoot,
                                  QWidget *parent)
@@ -75,6 +77,23 @@ bool ShapeEditorDock::buildFromMetadata()
     QJsonParseError parseError;
     const auto doc = QJsonDocument::fromJson(file.readAll(), &parseError);
     if (parseError.error != QJsonParseError::NoError || !doc.isObject()) return false;
+
+    auto *cameraRow = new QWidget(this);
+    auto *cameraLayout = new QHBoxLayout(cameraRow);
+    cameraLayout->setContentsMargins(2, 2, 2, 2);
+    const auto addCameraButton = [this, cameraRow, cameraLayout](const QString &label,
+                                                                 const std::function<void()> &action) {
+        auto *button = new QPushButton(label, cameraRow);
+        button->setEnabled(false);
+        cameraLayout->addWidget(button);
+        m_cameraButtons.append(button);
+        connect(button, &QPushButton::clicked, this, action);
+    };
+    addCameraButton(tr("Face"), [this] { if (m_preview) m_preview->frameFace(); });
+    addCameraButton(tr("Front"), [this] { if (m_preview) m_preview->setFrontView(); });
+    addCameraButton(tr("Side"), [this] { if (m_preview) m_preview->setSideView(); });
+    addCameraButton(tr("Full Body"), [this] { if (m_preview) m_preview->frameFullBody(); });
+    m_layout->addWidget(cameraRow);
 
     const QString macroPath = QDir(m_targetRoot).filePath("macrodetails/macro.json");
     QFile macroFile(macroPath);
@@ -291,6 +310,8 @@ void ShapeEditorDock::setMeshLoaded(bool loaded)
                    m_preview->meshBaseMeshName().compare("hm08", Qt::CaseInsensitive) == 0;
     for (auto it = m_macroSliders.begin(); it != m_macroSliders.end(); ++it)
         if (it.value()) it.value()->setEnabled(m_meshLoaded);
+    for (QPushButton *button : m_cameraButtons)
+        if (button) button->setEnabled(m_meshLoaded);
     for (Control &control : m_controls) {
         control.loaded = false;
         if (control.slider) control.slider->setEnabled(m_meshLoaded);
