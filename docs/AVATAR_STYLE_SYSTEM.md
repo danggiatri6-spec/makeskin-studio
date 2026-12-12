@@ -103,6 +103,14 @@ Then show shared semantic groups (Face, Eyes, Nose, Mouth, Body, Hands/Feet, Asy
 
 Changing style must keep compatible anatomical values where mappings exist, preserve user values and report unmappable controls, switch material profile and compatible style targets, and never silently change base topology or discard an incompatible mesh.
 
+## Current implementation status (2026-12-12)
+
+- Added a versioned C++ `AvatarStyleProfile` loader with schema/family validation, compatible base-mesh identity checks and optional topology-fingerprint enforcement.
+- Added initial Semi-realistic and Anime JSON profile files. Their semantic target binding maps are intentionally empty; unavailable controls are explicitly listed rather than exposing fake morph sliders.
+- Added a Style Profile selector to Shape Editor. It reports that Semi-realistic currently uses the validated hm08 anatomical controls, while Anime requires the not-yet-created MakeSkin Anime Human base mesh and its own morph/eye assets.
+- Added profile source files and JSON assets to the desktop build/package, plus unit tests for valid/invalid profiles and topology/base-mesh mismatch.
+- **Not implemented yet:** style-specific geometry morphs, eye geometry, shader/material switching, semantic bindings, profile value migration and actual visual conversion. Selecting a profile currently selects configuration and displays compatibility status; it does not yet transform the avatar's appearance.
+
 ## Implementation phases
 
 ### Phase 1 — profile/data model
