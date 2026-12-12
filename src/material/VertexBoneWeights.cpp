@@ -8,6 +8,7 @@
 
 #include <cmath>
 #include <limits>
+#include <utility>
 
 namespace makeskin {
 
@@ -83,7 +84,7 @@ bool VertexBoneWeights::loadFromFile(const QString &path, int expectedVertexCoun
 
 bool VertexBoneWeights::remapFromBase(const Groups &baseWeights,
                                       const QVector<ProxyVertexMapping> &mappings,
-                                      QString *error)
+                                      QString *error, int baseVertexCount)
 {
     if (mappings.isEmpty()) {
         if (error) *error = QStringLiteral("Cannot transfer bone weights without proxy vertex mappings.");
@@ -98,7 +99,8 @@ bool VertexBoneWeights::remapFromBase(const Groups &baseWeights,
             double value = 0.0;
             for (int corner = 0; corner < cornerCount; ++corner) {
                 const std::size_t baseIndex = mapping.baseVertex[std::size_t(corner)];
-                if (baseIndex > std::size_t(std::numeric_limits<int>::max())) {
+                if (baseIndex > std::size_t(std::numeric_limits<int>::max()) ||
+                    (baseVertexCount >= 0 && baseIndex >= std::size_t(baseVertexCount))) {
                     if (error) *error = QStringLiteral("Proxy mapping contains an out-of-range base vertex.");
                     return false;
                 }
