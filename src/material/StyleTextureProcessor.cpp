@@ -215,8 +215,26 @@ bool StyleTextureProcessor::process(const StyleTextureProcessRequest &request,
         return false;
     }
 
-    QImage source(baseColor->canonicalPath);
-    if (source.isNull() || source.size() != request.input.dimensions) {
+    // Decode from a single byte snapshot and fingerprint that exact snapshot.
+    // This prevents a source-file change between hashing and image decoding.
+    QFile baseColorFile(baseColor->canonicalPath);
+    if (!baseColorFile.open(QIODevice::ReadOnly)) {
+        result->error = QStringLiteral("Cannot open source Base Color map.");
+        return false;
+    }
+    const QByteArray baseColorBytes = baseColorFile.readAll();
+    if (baseColorFile.error() != QFileDevice::NoError) {
+        result->error = QStringLiteral("Failed while reading source Base Color map.");
+        return false;
+    }
+    const QString baseColorSnapshotHash = QString::fromLatin1(
+        QCryptographicHash::hash(baseColorBytes, QCryptographicHash::Sha256).toHex());
+    if (baseColorSnapshotHash != baseColor->sha256) {
+        result->error = QStringLiteral("Source Base Color changed after input validation; rebuild the input manifest.");
+        return false;
+    }
+    QImage source;
+    if (!source.loadFromData(baseColorBytes) || source.size() != request.input.dimensions) {
         result->error = QStringLiteral("Base-color image could not be decoded at its declared dimensions.");
         return false;
     }
@@ -266,15 +284,6 @@ bool StyleTextureProcessor::process(const StyleTextureProcessRequest &request,
     QJsonObject outputMaps;
     QJsonObject outputMapHashes;
     for (const StyleTextureMapInput &map : request.input.maps) {
-        QString currentSourceHash;
-        if (!hashFile(map.canonicalPath, &currentSourceHash, &error)) {
-            result->error = error;
-            return false;
-        }
-        if (currentSourceHash != map.sha256) {
-            result->error = QStringLiteral("Source texture changed after validation; rebuild the input manifest before processing.");
-            return false;
-        }
         const QString channel = QString::fromLatin1(styleTextureChannelName(map.channel));
         if (map.channel == StyleTextureChannel::BaseColor) {
             QString digest;
@@ -282,10 +291,10 @@ bool StyleTextureProcessor::process(const StyleTextureProcessRequest &request,
                 result->error = error;
                 return false;
             }
-            mapHashes.insert(channel, map.sha256);
+            mapHashes.insert(channel, baseColorSnapshotHash);
             outputMaps.insert(channel, QStringLiteral("base_color.png"));
             outputMapHashes.insert(channel, digest);
-            result->sourceBaseColorSha256 = map.sha256;
+            result->sourceBaseColorSha256 = baseColorSnapshotHash;
             result->outputBaseColorSha256 = digest;
             continue;
         }
@@ -299,9 +308,18 @@ bool StyleTextureProcessor::process(const StyleTextureProcessRequest &request,
             result->error = error;
             return false;
         }
+        QString copiedHash;
+        if (!hashFile(outputPath, &copiedHash, &error)) {
+            result->error = error;
+            return false;
+        }
+        if (copiedHash != map.sha256) {
+            result->error = QStringLiteral("A source texture changed while it was being copied; rebuild the input manifest.");
+            return false;
+        }
         mapHashes.insert(channel, map.sha256);
         outputMaps.insert(channel, outputName);
-        outputMapHashes.insert(channel, currentSourceHash);
+        outputMapHashes.insert(channel, copiedHash);
     }
 
     QJsonObject manifest;
