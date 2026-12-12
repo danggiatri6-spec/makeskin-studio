@@ -9,6 +9,8 @@
 #include "material/StyleTextureProcessor.h"
 
 #include <QCheckBox>
+#include <atomic>
+#include <memory>
 #include <QCoreApplication>
 #include <QComboBox>
 #include <QDir>
@@ -247,11 +249,21 @@ StyleConversionDialog::StyleConversionDialog(QWidget *parent)
     auto *close = new QPushButton(tr("Close"), this);
     m_run = new QPushButton(tr("Run AI Conversion"), this);
     m_run->setDefault(true);
+    m_cancelBatch = new QPushButton(tr("Cancel Batch"), this);
+    m_cancelBatch->setEnabled(false);
     buttons->addWidget(close);
+    buttons->addWidget(m_cancelBatch);
     buttons->addWidget(m_run);
     layout->addLayout(buttons);
     connect(close, &QPushButton::clicked, this, &QDialog::reject);
     connect(m_run, &QPushButton::clicked, this, &StyleConversionDialog::startConversion);
+    connect(m_cancelBatch, &QPushButton::clicked, this, [this] {
+        if (m_batchCancel) {
+            m_batchCancel->store(true);
+            m_cancelBatch->setEnabled(false);
+            m_status->setText(tr("Cancellation requested. The current material slot will finish before the batch stops."));
+        }
+    });
 }
 
 StyleConversionDialog::~StyleConversionDialog()
@@ -381,12 +393,15 @@ void StyleConversionDialog::startBatchConversion()
         row->setData(Qt::UserRole, item.input.materialSlot);
     }
     m_run->setEnabled(false);
+    m_cancelBatch->setEnabled(true);
+    m_batchCancel = std::make_shared<std::atomic_bool>(false);
     m_batchInfo->setText(tr("Validated %1 material slots. Processing sequentially; completed slots are kept if a later slot fails.")
                              .arg(slotCount));
     m_status->setText(tr("Submitting multi-material batch to ComfyUI. Keep MakeSkin Studio open..."));
 
     QPointer<StyleConversionDialog> guard(this);
-    m_worker = QThread::create([guard, batch, config, modelId, slotCount] {
+    const auto cancelFlag = m_batchCancel;
+    m_worker = QThread::create([guard, batch, config, modelId, slotCount, cancelFlag] {
         makeskin::ComfyUIImageToImageProvider provider(config);
         makeskin::AIStyleTextureBackend backend(
             &provider, makeskin::AIStyleTextureBackendConfig{modelId, 0, false});
@@ -412,11 +427,13 @@ void StyleConversionDialog::startBatchConversion()
                     .arg(current).arg(total).arg(slot));
             }, Qt::QueuedConnection);
         };
-        makeskin::StyleTextureBatchProcessor::process(batch, &result, &backend, progress);
+        makeskin::StyleTextureBatchProcessor::process(batch, &result, &backend, progress, [cancelFlag] { return cancelFlag && cancelFlag->load(); });
         if (guard) {
             QMetaObject::invokeMethod(guard, [guard, result, slotCount] {
                 if (!guard) return;
                 guard->m_run->setEnabled(true);
+                guard->m_cancelBatch->setEnabled(false);
+                guard->m_batchCancel.reset();
                 QStringList summary;
                 for (const makeskin::StyleTextureBatchItemResult &item : result.items) {
                     summary.append(QStringLiteral("%1: %2")
@@ -429,7 +446,13 @@ void StyleConversionDialog::startBatchConversion()
                         .arg(result.completedCount).arg(slotCount)
                         .arg(result.error, summary.join(QLatin1Char('\n')));
                     guard->m_batchInfo->setText(message);
-                    guard->m_status->setText(guard->tr("Batch incomplete; successful slots were retained."));
+                    guard->m_status->setText(result.cancelled
+                        ? guard->tr("Batch cancelled; successful slots were retained.")
+                        : guard->tr("Batch incomplete; successful slots were retained."));
+                    if (result.cancelled) {
+                        QMessageBox::information(guard, guard->tr("Batch Cancelled"), message);
+                        return;
+                    }
                     QMessageBox::warning(guard, guard->tr("Batch Conversion Incomplete"), message);
                     return;
                 }
