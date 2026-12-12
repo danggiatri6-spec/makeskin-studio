@@ -122,6 +122,15 @@ if(BUILD_TESTING)
     target_link_libraries(MacroTargetStackTests PRIVATE Qt6::Core)
     add_test(NAME MacroTargetStackTests COMMAND MacroTargetStackTests)
 
+    add_executable(ShapeEditorHistoryTests
+        tests/ShapeEditorHistoryTests.cpp
+        src/material/ShapeEditorHistory.cpp
+        src/material/ShapeEditorHistory.h
+    )
+    target_include_directories(ShapeEditorHistoryTests PRIVATE src)
+    target_link_libraries(ShapeEditorHistoryTests PRIVATE Qt6::Core)
+    add_test(NAME ShapeEditorHistoryTests COMMAND ShapeEditorHistoryTests)
+
     add_executable(AvatarStyleProfileTests
         tests/AvatarStyleProfileTests.cpp
         src/material/AvatarStyleProfile.cpp
