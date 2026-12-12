@@ -60,6 +60,8 @@ int main(int argc, char **argv)
     CHECK(!makeskin::StyleTextureInput::fromJson(
         manifest(QStringLiteral("missing.png")), root, &input, &error));
     CHECK(!makeskin::StyleTextureInput::fromJson(
+        manifest(QStringLiteral("textures/base.png")), QStringLiteral("missing-root"), &input, &error));
+    CHECK(!makeskin::StyleTextureInput::fromJson(
         manifest(QStringLiteral("textures/base.png"), QStringLiteral("textures/normal.png")),
         root, nullptr, &error));
     CHECK(!makeskin::StyleTextureInput::fromJson("{broken", root, &input, &error));
