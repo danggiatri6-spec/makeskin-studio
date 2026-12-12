@@ -1,5 +1,5 @@
 {
-  "catalogVersion": 6,
+  "catalogVersion": 7,
   "provider": "MakeHuman Community",
   "sourceIndex": "https://static.makehumancommunity.org/assets/assetpacks/",
   "sourceLicensePolicy": "Pack license is recorded per pack; CC-BY packs retain upstream pack pages and author metadata for attribution. Do not remove per-asset metadata.",
@@ -719,5 +719,6 @@
       "downloadType": "functional"
     }
   ],
-  "officialIndex": "https://static.makehumancommunity.org/assets/assetpacks/index.html"
+  "officialIndex": "https://static.makehumancommunity.org/assets/assetpacks/index.html",
+  "downloadEndpointPolicy": "Regular packs use asset_packs/<slug>/<slug>_cc0.zip or _ccby.zip; functional packs use functional/<slug>.zip."
 }
