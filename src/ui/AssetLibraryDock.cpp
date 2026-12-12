@@ -66,6 +66,7 @@ int categoryIndex(const QString &path, const QString &suffix)
     // (notably horns and body parts), so use their pack identity first.
     if (p.contains("/bodyparts01/") || p.contains("/bodyparts02/") ||
         p.contains("/bodyparts03/") || p.contains("/bodyparts04/") ||
+        p.contains("/bodyparts05/") || p.contains("/bodyparts06/") ||
         p.contains("/equipment") || p.contains("/glasses") || p.contains("/gloves") ||
         p.contains("/hats") || p.contains("/jewelry") || p.contains("/masks"))
         return 5;
@@ -122,6 +123,19 @@ QString referencedPreview(const QString &assetPath)
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
         return {};
     const QString text = QString::fromUtf8(file.read(128 * 1024));
+    // MakeHuman clothing/proxy definitions can carry their own thumbnail
+    // reference. Resolve it before material texture fallbacks.
+    static const QRegularExpression thumbnailRx(
+        R"(^\s*(?:thumbnail|thumbnail_file)\s+["']?([^\r\n"']+)\s*$)",
+        QRegularExpression::CaseInsensitiveOption | QRegularExpression::MultilineOption);
+    const auto thumbnailMatch = thumbnailRx.match(text);
+    if (thumbnailMatch.hasMatch()) {
+        const QString thumbnail = QDir(info.absolutePath()).filePath(
+            thumbnailMatch.captured(1).trimmed());
+        if (QFileInfo::exists(thumbnail))
+            return thumbnail;
+    }
+
     static const QRegularExpression refRx(
         R"((?:diffuseTexture|texture|material|map_Kd)\s+["']?([^\r\n"']+))",
         QRegularExpression::CaseInsensitiveOption);
