@@ -670,12 +670,12 @@
       "status": "catalogued-not-downloaded"
     },
     {
-      "id": "hair_editor",
+      "id": "haireditor",
       "name": "Hair editor functional assets",
       "license": "CC0-1.0",
       "category": "Hair",
-      "page": "https://static.makehumancommunity.org/assets/assetpacks/hair_editor.html",
-      "download": "https://files.makehumancommunity.org/asset_packs/hair_editor/hair_editor_cc0.zip",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/haireditor.html",
+      "download": "https://files.makehumancommunity.org/asset_packs/haireditor/haireditor_cc0.zip",
       "status": "catalogued-not-downloaded"
     },
     {
