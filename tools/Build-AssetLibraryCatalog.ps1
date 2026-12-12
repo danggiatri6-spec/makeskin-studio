@@ -57,7 +57,7 @@ function Get-Preview([IO.FileInfo]$File) {
     return ""
 }
 
-$allowedExtensions = @(".mhclo", ".proxy", ".mhmat", ".target", ".obj", ".mhpose", ".bvh")
+$allowedExtensions = @(".mhclo", ".proxy", ".mhmat", ".target", ".obj", ".mhpose", ".bvh", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff")
 $files = @(Get-ChildItem -LiteralPath $AssetRoot -File -Recurse | Where-Object {
     $extension = $_.Extension.ToLowerInvariant()
     $allowedExtensions -contains $extension -or $_.Name.ToLowerInvariant().EndsWith(".target.gz")
@@ -192,7 +192,9 @@ foreach ($file in $files) {
     if ($assetLicense) { $license = $assetLicense }
     if ($license -match '^CC-BY' -and -not $author) { $attributionStatus = "author-review-required" }
 
-    $previewPath = Get-Preview $file
+    $imageExtensions = @(".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff")
+    $isImageAsset = $imageExtensions -contains $extension
+    $previewPath = if ($isImageAsset) { $relative } else { Get-Preview $file }
     $displayName = $file.Name
     if ($displayName.ToLowerInvariant().EndsWith(".target.gz")) {
         $displayName = $displayName.Substring(0, $displayName.Length - ".target.gz".Length)
@@ -217,7 +219,7 @@ foreach ($file in $files) {
         sha256 = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
         bytes = $file.Length
         thumbnailPath = $previewPath
-        previewStatus = if ($previewPath) { "source-thumbnail" } else { "model-render-pending" }
+        previewStatus = if ($isImageAsset) { "source-image" } elseif ($previewPath) { "source-thumbnail" } else { "model-render-pending" }
         compatibility = "unverified"
     }
 }
