@@ -6,6 +6,7 @@
 #include <QVector2D>
 #include <QVector3D>
 #include "VertexBoneWeights.h"
+#include "SkinningDeformer.h"
 namespace makeskin {
 class GarmentComponent {
 public:
@@ -13,6 +14,7 @@ public:
  struct MaterialRange { QString name; int firstIndex=0; int indexCount=0; };
  bool loadObj(const QString &path, QString *error=nullptr);
  bool applyFittedPositions(const QVector<QVector3D>& positions, QString *error=nullptr);
+ bool applyBonePose(const QHash<QString, QMatrix4x4> &boneMatrices, QString *error=nullptr);
  QString name() const { return m_name; }
  const QVector<QVector3D>& sourcePositions() const { return m_sourcePositions; }
  const QVector<Vertex>& vertices() const { return m_vertices; }
@@ -27,7 +29,7 @@ public:
 private:
  void rebuildNormals();
  QString m_name;
- QVector<QVector3D> m_sourcePositions, m_sourceNormals;
+ QVector<QVector3D> m_sourcePositions, m_bindSourcePositions, m_sourceNormals;
  QVector<Vertex> m_vertices;
  QVector<quint32> m_indices;
  QVector<MaterialRange> m_ranges;
