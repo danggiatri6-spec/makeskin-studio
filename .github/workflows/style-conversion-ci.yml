@@ -59,6 +59,10 @@ on:
       - "tests/ComfyUIImageToImageProviderTests.cpp"
       - ".github/workflows/style-conversion-ci.yml"
 
+concurrency:
+  group: style-conversion-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
