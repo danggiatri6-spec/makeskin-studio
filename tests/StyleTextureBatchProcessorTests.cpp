@@ -65,6 +65,14 @@ int main(int argc, char **argv)
     CHECK(QFileInfo::exists(QDir(result.items.at(0).result.outputDirectory).filePath(QStringLiteral("base_color.png"))));
     CHECK(QFileInfo::exists(QDir(result.items.at(1).result.outputDirectory).filePath(QStringLiteral("base_color.png"))));
 
+    makeskin::StyleTextureBatchResult resumedResult;
+    CHECK(makeskin::StyleTextureBatchProcessor::process(batch, &resumedResult));
+    CHECK(resumedResult.success);
+    CHECK(resumedResult.completedCount == 0);
+    CHECK(resumedResult.skippedCount == 2);
+    CHECK(resumedResult.items.at(0).skipped);
+    CHECK(resumedResult.items.at(1).skipped);
+
     makeskin::StyleTextureBatchRequest duplicate = batch;
     duplicate.materials[1].input.materialSlot = QStringLiteral("outer_fabric");
     makeskin::StyleTextureBatchResult duplicateResult;
