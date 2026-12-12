@@ -27,14 +27,22 @@ jobs:
         run: |
           $tokens = $null
           $errors = $null
-          [System.Management.Automation.Language.Parser]::ParseFile(
-            (Resolve-Path "tools/Download-MakeHumanAssets.ps1"),
-            [ref]$tokens,
-            [ref]$errors
-          ) | Out-Null
-          if ($errors.Count -gt 0) {
-            $errors | Format-List
-            exit 1
+          $scripts = @(
+            "tools/Download-MakeHumanAssets.ps1",
+            "tools/Import-MPFB2ShapeAssets.ps1"
+          )
+          foreach ($script in $scripts) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile(
+              (Resolve-Path $script),
+              [ref]$tokens,
+              [ref]$errors
+            ) | Out-Null
+            if ($errors.Count -gt 0) {
+              $errors | Format-List
+              throw "PowerShell syntax validation failed: $script"
+            }
           }
 
       - name: Download complete MakeHuman CC0 resource packs
@@ -64,6 +72,19 @@ jobs:
           }
 
           Write-Host "Validated MakeHuman resources: files=$($files.Count), OBJ=$objCount, MHMAT=$mhmatCount, images=$imageCount"
+
+      - name: Import MPFB2 Shape target library
+        shell: pwsh
+        run: |
+          .\tools\Import-MPFB2ShapeAssets.ps1
+          $targetRoot = "assets/makehuman/mpfb2/targets"
+          $targetMetadata = Join-Path $targetRoot "target.json"
+          $macroMetadata = Join-Path $targetRoot "macrodetails/macro.json"
+          $targetFiles = @(Get-ChildItem -LiteralPath $targetRoot -File -Recurse -Include "*.target", "*.target.gz")
+          if (!(Test-Path $targetMetadata) -or !(Test-Path $macroMetadata) -or $targetFiles.Count -lt 100) {
+            throw "MPFB2 Shape library is incomplete: targets=$($targetFiles.Count)"
+          }
+          Write-Host "Validated MPFB2 Shape library: targets=$($targetFiles.Count)"
 
       - name: Configure
         run: cmake -S . -B build -A x64 -DBUILD_TESTING=ON
@@ -95,12 +116,13 @@ jobs:
           $objCount = @($assetFiles | Where-Object Extension -eq ".obj").Count
           $mhmatCount = @($assetFiles | Where-Object Extension -eq ".mhmat").Count
           $imageCount = @($assetFiles | Where-Object Extension -in @(".png", ".jpg", ".jpeg", ".tif", ".tiff")).Count
-          if ($objCount -lt 1 -or $mhmatCount -lt 1 -or $imageCount -lt 1) {
-            throw "Packaged MakeHuman resources are incomplete: OBJ=$objCount MHMAT=$mhmatCount images=$imageCount"
+          $mpfbTargets = @(Get-ChildItem -LiteralPath (Join-Path $assetSource "mpfb2/targets") -File -Recurse -Include "*.target", "*.target.gz")
+          if ($objCount -lt 1 -or $mhmatCount -lt 1 -or $imageCount -lt 1 -or $mpfbTargets.Count -lt 100) {
+            throw "Packaged MakeHuman resources are incomplete: OBJ=$objCount MHMAT=$mhmatCount images=$imageCount MPFB2Targets=$($mpfbTargets.Count)"
           }
           New-Item -ItemType Directory -Force -Path "$stage/assets" | Out-Null
           Copy-Item $assetSource "$stage/assets/makehuman" -Recurse -Force
-          Write-Host "Packaged MakeHuman resources: files=$($assetFiles.Count), OBJ=$objCount, MHMAT=$mhmatCount, images=$imageCount"
+          Write-Host "Packaged MakeHuman resources: files=$($assetFiles.Count), OBJ=$objCount, MHMAT=$mhmatCount, images=$imageCount, MPFB2Targets=$($mpfbTargets.Count)"
 
           $windeployqt = Get-Command windeployqt -ErrorAction SilentlyContinue
           if (!$windeployqt) {
