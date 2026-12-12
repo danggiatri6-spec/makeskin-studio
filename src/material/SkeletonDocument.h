@@ -8,9 +8,8 @@
 
 namespace makeskin {
 
-// Runtime-ready subset of the MPFB2 rig definition. Endpoint strategies are
-// retained as metadata only through their default_position; resolving CUBE,
-// VERTEX or MEAN requires fitting against the actual MakeHuman base mesh.
+// Runtime-ready subset of the MPFB2 rig definition, including mesh-relative
+// endpoint strategies and the hierarchy/bind matrices needed by CPU skinning.
 class SkeletonDocument {
 public:
     struct Endpoint {
