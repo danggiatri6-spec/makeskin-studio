@@ -1,6 +1,15 @@
 name: Build offline MakeHuman asset library
 
 on:
+  push:
+    branches:
+      - feature/six-category-asset-library
+    paths:
+      - ".github/workflows/build-makehuman-asset-library.yml"
+      - "assets/makehuman/asset-packs-manifest.json"
+      - "tools/Download-MakeHumanCommunityPacks.ps1"
+      - "tools/Import-MPFB2ShapeAssets.ps1"
+      - "tools/Build-AssetLibraryCatalog.ps1"
   workflow_dispatch:
     inputs:
       include_ccby:
