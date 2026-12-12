@@ -8,7 +8,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets OpenGL OpenGLWidgets LinguistTools)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets OpenGL OpenGLWidgets LinguistTools Network)
 find_package(ZLIB REQUIRED)
 
 qt_add_executable(MakeSkinStudio
@@ -63,9 +63,11 @@ qt_add_executable(MakeSkinStudio
     src/material/IImageToImageProvider.h
     src/material/AIStyleTextureBackend.cpp
     src/material/AIStyleTextureBackend.h
+    src/material/ComfyUIImageToImageProvider.cpp
+    src/material/ComfyUIImageToImageProvider.h
 )
 
-target_link_libraries(MakeSkinStudio PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets ZLIB::ZLIB)
+target_link_libraries(MakeSkinStudio PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets Qt6::Network ZLIB::ZLIB)
 target_include_directories(MakeSkinStudio PRIVATE src)
 
 if(WIN32)
@@ -180,6 +182,16 @@ if(BUILD_TESTING)
     target_include_directories(AIStyleTextureBackendTests PRIVATE src)
     target_link_libraries(AIStyleTextureBackendTests PRIVATE Qt6::Core Qt6::Gui)
     add_test(NAME AIStyleTextureBackendTests COMMAND AIStyleTextureBackendTests)
+
+    add_executable(ComfyUIImageToImageProviderTests
+        tests/ComfyUIImageToImageProviderTests.cpp
+        src/material/ComfyUIImageToImageProvider.cpp
+        src/material/ComfyUIImageToImageProvider.h
+        src/material/IImageToImageProvider.h
+    )
+    target_include_directories(ComfyUIImageToImageProviderTests PRIVATE src)
+    target_link_libraries(ComfyUIImageToImageProviderTests PRIVATE Qt6::Core Qt6::Gui Qt6::Network)
+    add_test(NAME ComfyUIImageToImageProviderTests COMMAND ComfyUIImageToImageProviderTests)
 
     add_executable(StyleTextureInputTests
         tests/StyleTextureInputTests.cpp
