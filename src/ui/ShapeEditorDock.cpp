@@ -188,7 +188,11 @@ bool ShapeEditorDock::buildFromMetadata()
                 if (lowPath.isEmpty() || highPath.isEmpty()) {
                     if (sided) continue;
                     const auto targetNames = category.value("targets").toArray();
-                    if (targetNames.isEmpty()) continue;
+                    // Only expose a standalone one-sided slider when metadata
+                    // explicitly defines exactly one target for this category.
+                    // Picking the first of several variants would silently
+                    // bind an unrelated morph to the UI control.
+                    if (targetNames.size() != 1) continue;
                     const QString onlyName = targetNames.first().toString();
                     highPath = findTarget(onlyName);
                     if (highPath.isEmpty()) continue;
