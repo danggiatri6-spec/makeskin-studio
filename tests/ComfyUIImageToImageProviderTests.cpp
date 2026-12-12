@@ -1,5 +1,7 @@
 #include "material/ComfyUIImageToImageProvider.h"
 
+// Configuration validation is isolated from a live ComfyUI server.
+
 #include <QCoreApplication>
 #include <QFile>
 #include <QTemporaryFile>
