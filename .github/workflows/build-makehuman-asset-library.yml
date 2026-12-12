@@ -171,11 +171,3 @@ jobs:
           path: package/MakeSkinStudio-Windows-x64-FullAssets.zip
           if-no-files-found: error
           retention-days: 30
-
-      - name: Upload offline asset library
-        uses: actions/upload-artifact@v4
-        with:
-          name: makeskin-makehuman-asset-library
-          path: assets/makehuman/
-          if-no-files-found: error
-          retention-days: 30
