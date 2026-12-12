@@ -4,6 +4,7 @@ param(
     [switch]$SkipOfficial,
     [switch]$SkipCommunity,
     [switch]$ForceRefresh,
+    [switch]$IncludeLegacyCommunity,
     [int]$RetryCount = 3
 )
 $ErrorActionPreference = "Stop"
@@ -95,6 +96,9 @@ function Get-CommunityPacks {
     $result = @()
     foreach ($property in $index.packs.PSObject.Properties) {
         $filename = $property.Name; $meta = $property.Value
+        # Prefer community-maintained HM08/PBR revisions. Legacy originals remain
+        # opt-in because many have superseding PBR packs and older material setups.
+        if (-not $IncludeLegacyCommunity -and $filename -match '^legacy[-_]') { continue }
         $url = [string]$meta.url
         if ($url -notmatch '^https?://') { $url = "https://github.com/$url" }
         $result += [pscustomobject]@{
