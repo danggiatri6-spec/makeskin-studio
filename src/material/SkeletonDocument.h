@@ -13,11 +13,21 @@ namespace makeskin {
 // VERTEX or MEAN requires fitting against the actual MakeHuman base mesh.
 class SkeletonDocument {
 public:
+    struct Endpoint {
+        QString strategy = QStringLiteral("DEFAULT");
+        QString cubeName;
+        QVector<int> vertexIndices;
+        QVector3D defaultPosition;
+        QVector3D offset;
+    };
+
     struct Bone {
         QString name;
         QString parent;
         QVector3D head;
         QVector3D tail;
+        Endpoint headEndpoint;
+        Endpoint tailEndpoint;
         float roll = 0.0f;
         QMatrix4x4 bindLocal;
         QMatrix4x4 bindGlobal;
@@ -38,7 +48,18 @@ public:
                                QHash<QString, QMatrix4x4> *matrices,
                                QString *error = nullptr) const;
 
+    // Resolve CUBE/VERTEX/MEAN/XYZ endpoints against the shaped base mesh.
+    // Missing source groups/vertices use MPFB's default_position fallback.
+    bool resolveAgainstMesh(const QVector<QVector3D> &baseVertices,
+                            const QHash<QString, QVector<int>> &jointVertexGroups,
+                            float rigScaleFactor = 1.0f,
+                            QString *error = nullptr);
+
 private:
+    static QVector3D resolveEndpoint(const Endpoint &endpoint,
+                                     const QVector<QVector3D> &baseVertices,
+                                     const QHash<QString, QVector<int>> &jointVertexGroups,
+                                     float rigScaleFactor);
     bool buildBindHierarchy(QString *error);
     QVector<Bone> m_bones;
     QHash<QString, int> m_indices;
