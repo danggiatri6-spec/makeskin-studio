@@ -1,4 +1,5 @@
 #include "StyleTextureProcessor.h"
+#include "DeterministicColorGradeBackend.h"
 
 #include <QCryptographicHash>
 #include <QColorSpace>
@@ -44,83 +45,6 @@ bool hashFile(const QString &path, QString *digest, QString *error)
     }
     *digest = QString::fromLatin1(hash.result().toHex());
     return true;
-}
-
-struct LookParameters {
-    double saturation = 1.0;
-    double contrast = 1.0;
-    double warmth = 0.0;
-    double lift = 0.0;
-};
-
-LookParameters parametersFor(StyleAssetCategory category)
-{
-    switch (category) {
-    case StyleAssetCategory::Shape:
-        return {1.015, 1.025, 0.008, 0.004};
-    case StyleAssetCategory::Skin:
-        return {0.965, 0.985, 0.018, 0.006};
-    case StyleAssetCategory::Cloth:
-        return {0.975, 1.025, 0.002, 0.0};
-    case StyleAssetCategory::Hair:
-        return {0.955, 1.045, 0.004, 0.0};
-    case StyleAssetCategory::Shoes:
-        return {0.965, 1.035, 0.0, 0.0};
-    case StyleAssetCategory::Accessories:
-        return {0.985, 1.035, 0.0, 0.0};
-    }
-    return {};
-}
-
-double clamp01(double value)
-{
-    return std::max(0.0, std::min(1.0, value));
-}
-
-double blend(double original, double styled, double amount)
-{
-    return original + (styled - original) * amount;
-}
-
-QImage applyLook(const QImage &source, const QImage *mask,
-                 StyleAssetCategory category, int strength)
-{
-    QImage output = source.convertToFormat(QImage::Format_RGBA8888);
-    const LookParameters parameters = parametersFor(category);
-    const double amount = static_cast<double>(strength) / 100.0;
-
-    for (int y = 0; y < output.height(); ++y) {
-        auto *line = output.scanLine(y);
-        const auto *maskLine = mask ? mask->constScanLine(y) : nullptr;
-        for (int x = 0; x < output.width(); ++x) {
-            uchar *pixel = line + x * 4;
-            const double region = maskLine
-                ? static_cast<double>(maskLine[x]) / 255.0 : 1.0;
-            const double a = amount * region;
-            if (a <= 0.0) continue;
-
-            const double red = pixel[0] / 255.0;
-            const double green = pixel[1] / 255.0;
-            const double blue = pixel[2] / 255.0;
-            const double luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-
-            const double saturation = parameters.saturation;
-            const double contrast = parameters.contrast;
-            const double targetR = clamp01((luminance + (red - luminance) * saturation - 0.5)
-                                           * contrast + 0.5 + parameters.warmth + parameters.lift);
-            const double targetG = clamp01((luminance + (green - luminance) * saturation - 0.5)
-                                           * contrast + 0.5 + parameters.lift * 0.35);
-            const double targetB = clamp01((luminance + (blue - luminance) * saturation - 0.5)
-                                           * contrast + 0.5 - parameters.warmth * 0.45 + parameters.lift * 0.15);
-
-            pixel[0] = static_cast<uchar>(std::lround(blend(red, targetR, a) * 255.0));
-            pixel[1] = static_cast<uchar>(std::lround(blend(green, targetG, a) * 255.0));
-            pixel[2] = static_cast<uchar>(std::lround(blend(blue, targetB, a) * 255.0));
-            // Alpha is intentionally untouched, especially for hair cards.
-        }
-    }
-    output.setColorSpace(source.colorSpace());
-    return output;
 }
 
 bool writeBytesAtomically(const QString &path, const QByteArray &bytes, QString *error)
@@ -176,7 +100,8 @@ QString StyleTextureProcessor::algorithmId()
 }
 
 bool StyleTextureProcessor::process(const StyleTextureProcessRequest &request,
-                                    StyleTextureProcessResult *result)
+                                    StyleTextureProcessResult *result,
+                                    const IStyleTextureBackend *backend)
 {
     if (!result) return false;
     *result = StyleTextureProcessResult{};
@@ -186,8 +111,10 @@ bool StyleTextureProcessor::process(const StyleTextureProcessRequest &request,
         result->error = error;
         return false;
     }
-    if (request.profile.styleId != QStringLiteral("semi_realistic")) {
-        result->error = QStringLiteral("This deterministic processor currently supports semi_realistic only.");
+    DeterministicColorGradeBackend defaultBackend;
+    const IStyleTextureBackend *selectedBackend = backend ? backend : &defaultBackend;
+    if (!selectedBackend->supports(request.profile.styleId, request.category)) {
+        result->error = QStringLiteral("No selected texture backend supports this style and asset category.");
         return false;
     }
     if (!request.profile.categories.contains(
@@ -270,8 +197,26 @@ bool StyleTextureProcessor::process(const StyleTextureProcessRequest &request,
     const QString stagingDirectory = staging.path();
 
     const QString baseOutput = QDir(stagingDirectory).filePath(QStringLiteral("base_color.png"));
-    const QImage converted = applyLook(source, request.regionMaskPath.isEmpty()
-        ? nullptr : &mask, request.category, request.profile.strength);
+    StyleTextureTransformRequest transformRequest;
+    transformRequest.sourceBaseColor = source;
+    transformRequest.regionMask = mask;
+    transformRequest.hasRegionMask = !request.regionMaskPath.isEmpty();
+    transformRequest.category = request.category;
+    transformRequest.styleId = request.profile.styleId;
+    transformRequest.strength = request.profile.strength;
+    StyleTextureTransformResult transformResult;
+    if (!selectedBackend->transform(transformRequest, &transformResult) ||
+        !transformResult.success || transformResult.image.isNull()) {
+        result->error = transformResult.error.isEmpty()
+            ? QStringLiteral("Texture backend failed to produce a valid Base Color image.")
+            : transformResult.error;
+        return false;
+    }
+    const QImage converted = transformResult.image;
+    if (converted.size() != source.size()) {
+        result->error = QStringLiteral("Texture backend changed the source image dimensions.");
+        return false;
+    }
 
     QSaveFile imageFile(baseOutput);
     if (!imageFile.open(QIODevice::WriteOnly) ||
@@ -359,8 +304,9 @@ bool StyleTextureProcessor::process(const StyleTextureProcessRequest &request,
     result->outputDirectory = outputDirectory;
     result->outputManifestPath = QDir(outputDirectory).filePath(QStringLiteral("variant.json"));
     result->outputBaseColorPath = QDir(outputDirectory).filePath(QStringLiteral("base_color.png"));
-    result->algorithmId = algorithmId();
-    result->warnings.append(QStringLiteral("This is a deterministic color-grade pass, not generative AI repainting."));
+    result->algorithmId = transformResult.algorithmId.isEmpty()
+        ? selectedBackend->backendId() : transformResult.algorithmId;
+    result->warnings.append(transformResult.warnings);
     result->warnings.append(QStringLiteral("Non-Base-Color maps are copied unchanged; category-specific map synthesis is not implemented."));
     return true;
 }
