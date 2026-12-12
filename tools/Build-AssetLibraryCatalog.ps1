@@ -56,6 +56,11 @@ $packManifest=$null
 if (Test-Path -LiteralPath $packManifestPath) {
     $packManifest=Get-Content -LiteralPath $packManifestPath -Raw | ConvertFrom-Json
 }
+$mh2Manifest=$null
+$mh2ManifestPath=Join-Path $AssetRoot "mh2-community-download-manifest.json"
+if (Test-Path -LiteralPath $mh2ManifestPath) {
+    $mh2Manifest=Get-Content -LiteralPath $mh2ManifestPath -Raw | ConvertFrom-Json
+}
 $legacyManifest=$null
 $legacyManifestPath=Join-Path $AssetRoot "download-manifest.json"
 if (Test-Path -LiteralPath $legacyManifestPath) {
@@ -78,6 +83,7 @@ foreach ($file in $files) {
     $packId=""
     if ($relative -match '^community-packs/([^/]+)/') { $packId=$Matches[1] }
     elseif ($relative -match '^packs/([^/]+)/') { $packId=$Matches[1] }
+    elseif ($relative -match '^mh2-community-packs/([^/]+)/') { $packId=$Matches[1] }
     elseif ($relative -match '^mpfb2/') { $packId="mpfb2-shape-targets" }
     $license="unknown"
     $source="Unverified local asset"
@@ -93,6 +99,17 @@ foreach ($file in $files) {
                 # The official pack manifest is authoritative. Filename-only
                 # heuristics misclassify target packs such as animal01 as Accessories.
                 $category=$packRecord.category
+            }
+        }
+    } elseif ($relative -match '^mh2-community-packs/([^/]+)/') {
+        if ($mh2Manifest) {
+            $mh2Pack=$mh2Manifest.packs | Where-Object id -eq $packId | Select-Object -First 1
+            if ($mh2Pack) {
+                $license=$mh2Pack.license
+                $source="MakeHuman 2 curated PBR community repository"
+                $sourcePage=$mh2Pack.repository
+                $author=$mh2Pack.author
+                $category=$mh2Pack.category
             }
         }
     } elseif ($relative -match '^packs/([^/]+)/') {
