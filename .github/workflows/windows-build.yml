@@ -101,10 +101,11 @@ jobs:
           $targetMetadata = Join-Path $targetRoot "target.json"
           $macroMetadata = Join-Path $targetRoot "macrodetails/macro.json"
           $targetFiles = @(Get-ChildItem -LiteralPath $targetRoot -File -Recurse -Include "*.target", "*.target.gz")
-          if (!(Test-Path $targetMetadata) -or !(Test-Path $macroMetadata) -or $targetFiles.Count -lt 100) {
-            throw "MPFB2 Shape library is incomplete: targets=$($targetFiles.Count)"
+          $baseMesh = "assets/makehuman/mpfb2/3dobjs/base.obj"
+          if (!(Test-Path $targetMetadata) -or !(Test-Path $macroMetadata) -or $targetFiles.Count -lt 100 -or !(Test-Path $baseMesh) -or (Get-Item $baseMesh).Length -lt 1024) {
+            throw "MPFB2 Shape library is incomplete: targets=$($targetFiles.Count), hm08BaseMesh=$(Test-Path $baseMesh)"
           }
-          Write-Host "Validated MPFB2 Shape library: targets=$($targetFiles.Count)"
+          Write-Host "Validated MPFB2 Shape library: targets=$($targetFiles.Count), hm08BaseMesh=$baseMesh"
 
       - name: Build offline asset catalog
         shell: pwsh
