@@ -249,9 +249,10 @@ bool ComfyUIImageToImageProvider::generate(const ImageToImageProviderRequest &re
         return qMax(1, totalTimeout - int(elapsed.elapsed()));
     };
 
+    const QString requestId = QUuid::createUuid().toString(QUuid::WithoutBraces);
     QString sourceName;
     if (!uploadImage(manager, m_config.baseUrl, request.referenceImage,
-                     QStringLiteral("makeskin_reference.png"), remaining(), &sourceName, &error)) {
+                     QStringLiteral("makeskin_reference_%1.png").arg(requestId), remaining(), &sourceName, &error)) {
         result->error = error;
         return false;
     }
@@ -272,7 +273,7 @@ bool ComfyUIImageToImageProvider::generate(const ImageToImageProviderRequest &re
         }
         QString maskName;
         if (!uploadImage(manager, m_config.baseUrl, request.regionMask,
-                         QStringLiteral("makeskin_region_mask.png"), remaining(), &maskName, &error) ||
+                         QStringLiteral("makeskin_region_mask_%1.png").arg(requestId), remaining(), &maskName, &error) ||
             !setNodeInput(&workflow, m_config.maskImageNodeId, QStringLiteral("image"),
                           maskName, &error)) {
             result->error = error;
@@ -290,7 +291,7 @@ bool ComfyUIImageToImageProvider::generate(const ImageToImageProviderRequest &re
         return false;
     }
 
-    const QString clientId = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    const QString clientId = requestId;
     QJsonObject submitResponse;
     if (!postJson(manager, endpoint(m_config.baseUrl, QStringLiteral("/prompt")),
                   QJsonObject{{QStringLiteral("prompt"), workflow},
@@ -330,6 +331,11 @@ bool ComfyUIImageToImageProvider::generate(const ImageToImageProviderRequest &re
         return false;
     }
 
+    const QJsonObject status = historyEntry.value(QStringLiteral("status")).toObject();
+    if (status.value(QStringLiteral("status_str")).toString() == QStringLiteral("error")) {
+        result->error = QStringLiteral("ComfyUI workflow execution failed.");
+        return false;
+    }
     const QJsonObject outputs = historyEntry.value(QStringLiteral("outputs")).toObject();
     const QJsonArray images = outputs.value(m_config.saveImageNodeId).toObject()
         .value(QStringLiteral("images")).toArray();
