@@ -98,5 +98,18 @@ int main(int argc, char **argv)
     request.input.assetId = QStringLiteral("../escape");
     CHECK(!makeskin::StyleTextureProcessor::process(request, &result));
 
+    // A map modified after manifest validation must never be published as a
+    // variant whose provenance claims the previous source fingerprint.
+    request.input = input;
+    request.profile = profile;
+    request.category = makeskin::StyleAssetCategory::Skin;
+    request.regionMaskPath.clear();
+    request.outputRoot = QDir(root).filePath(QStringLiteral("variants-tampered"));
+    QFile tamperedNormal(QDir(root).filePath(QStringLiteral("normal.png")));
+    CHECK(tamperedNormal.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    CHECK(tamperedNormal.write("changed-after-validation") > 0);
+    tamperedNormal.close();
+    CHECK(!makeskin::StyleTextureProcessor::process(request, &result));
+
     return 0;
 }
