@@ -518,6 +518,57 @@ void Preview3D::applyMorphWeight()
     update();
 }
 
+void Preview3D::frameFace()
+{
+    if (m_sourcePositions.isEmpty()) return;
+    QVector3D minimum(std::numeric_limits<float>::max(),
+                      std::numeric_limits<float>::max(),
+                      std::numeric_limits<float>::max());
+    QVector3D maximum(-std::numeric_limits<float>::max(),
+                      -std::numeric_limits<float>::max(),
+                      -std::numeric_limits<float>::max());
+    for (const QVector3D &p : m_sourcePositions) {
+        minimum.setX(qMin(minimum.x(), p.x()));
+        minimum.setY(qMin(minimum.y(), p.y()));
+        minimum.setZ(qMin(minimum.z(), p.z()));
+        maximum.setX(qMax(maximum.x(), p.x()));
+        maximum.setY(qMax(maximum.y(), p.y()));
+        maximum.setZ(qMax(maximum.z(), p.z()));
+    }
+    const float height = maximum.y() - minimum.y();
+    const QVector3D faceCenter((minimum.x() + maximum.x()) * 0.5f,
+                               maximum.y() - height * 0.13f,
+                               (minimum.z() + maximum.z()) * 0.5f);
+    m_cameraPan = (faceCenter - m_center) * m_modelScale;
+    m_distance = 0.72f;
+    m_yaw = 0.0f;
+    m_pitch = 0.0f;
+    update();
+}
+
+void Preview3D::frameFullBody()
+{
+    m_cameraPan = QVector3D();
+    m_distance = 3.0f;
+    m_yaw = 0.0f;
+    m_pitch = 0.0f;
+    update();
+}
+
+void Preview3D::setFrontView()
+{
+    m_yaw = 0.0f;
+    m_pitch = 0.0f;
+    update();
+}
+
+void Preview3D::setSideView()
+{
+    m_yaw = 90.0f;
+    m_pitch = 0.0f;
+    update();
+}
+
 void Preview3D::setPreviewImage(const QImage &image)
 {
     m_previewImage = image;
