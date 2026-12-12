@@ -172,9 +172,9 @@ int main(int argc, char **argv)
     compositeMask.fill(0);
     for (int y = 0; y < compositeMask.height(); ++y) {
         for (int x = 16; x < 24; ++x)
-            compositeMask.setPixel(x, y, qRgb(128, 128, 128));
+            compositeMask.setPixel(x, y, 128);
         for (int x = 24; x < compositeMask.width(); ++x)
-            compositeMask.setPixel(x, y, qRgb(255, 255, 255));
+            compositeMask.setPixel(x, y, 255);
     }
     const QString compositeMaskPath = QDir(root).filePath(QStringLiteral("composite-mask.png"));
     CHECK(compositeMask.save(compositeMaskPath));
