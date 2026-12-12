@@ -5,6 +5,8 @@
 #include <cmath>
 #include <limits>
 #include <QSet>
+#include <QStringList>
+#include <algorithm>
 
 namespace makeskin {
 
