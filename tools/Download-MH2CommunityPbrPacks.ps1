@@ -40,6 +40,7 @@ function Get-AssetCategory([string]$Name,$Metadata) {
     $types=@()
     if ($null -ne $Metadata -and $null -ne $Metadata.type) { $types=@($Metadata.type) }
     if ($n -match '(shoe|footwear|boot|sandal)') { return "鞋子" }
+    if ($types.Count -gt 1) { return "Mixed" }
     if ($n -match '(hair|eyebrow|eyelash|beard|moustache)') { return "Hair" }
     if ($n -match '(skin|eye|target|morph|pose|rig|expression|proxy)') {
         if ($n -match '(skin|eye)') { return "Skin" }
