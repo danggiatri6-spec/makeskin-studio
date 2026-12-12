@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QCryptographicHash>
 #include <QImage>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -75,8 +76,12 @@ int main(int argc, char **argv)
     const QByteArray originalBytes = sourceFile.readAll();
     sourceFile.close();
     CHECK(!originalBytes.isEmpty());
+    CHECK(QString::fromLatin1(QCryptographicHash::hash(
+        originalBytes, QCryptographicHash::Sha256).toHex()) == input.find(
+            makeskin::StyleTextureChannel::BaseColor)->sha256);
 
     request.category = makeskin::StyleAssetCategory::Cloth;
+    request.outputRoot = QDir(root).filePath(QStringLiteral("variants-second"));
     request.regionMaskPath = QDir(root).filePath(QStringLiteral("mask.png"));
     QImage mask(32, 32, QImage::Format_Grayscale8);
     mask.fill(0);
@@ -84,6 +89,8 @@ int main(int argc, char **argv)
     CHECK(makeskin::StyleTextureProcessor::process(request, &result));
     QImage maskedOutput(result.outputBaseColorPath);
     CHECK(maskedOutput.pixelColor(0, 0) == base.pixelColor(0, 0));
+    request.outputRoot = QDir(root).filePath(QStringLiteral("variants"));
+    CHECK(!makeskin::StyleTextureProcessor::process(request, &result));
 
     request.profile.styleId = QStringLiteral("anime");
     CHECK(!makeskin::StyleTextureProcessor::process(request, &result));
