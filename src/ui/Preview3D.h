@@ -16,6 +16,7 @@
 #include <QHash>
 #include <QPair>
 #include <memory>
+#include <vector>
 
 class QMouseEvent;
 class QWheelEvent;
@@ -36,6 +37,9 @@ public:
     bool createFittedGarmentComponent(const QString &proxyPath, const QString &referenceBaseMeshPath,
                                       std::unique_ptr<makeskin::GarmentComponent> *component,
                                       QString *error = nullptr) const;
+    bool addFittedGarmentProxy(const QString &proxyPath, const QString &referenceBaseMeshPath,
+                               QString *error = nullptr);
+    int fittedGarmentCount() const { return int(m_garments.size()); }
     bool loadMorphTarget(const QString &path, QString *error = nullptr);
     bool loadMorphTargetPair(const QString &channelId, const QString &lowPath, const QString &highPath, const QString &label, QString *error = nullptr);
     bool loadMorphTargetOneSided(const QString &channelId, const QString &path, const QString &label, QString *error = nullptr);
@@ -78,7 +82,19 @@ private:
         int sourcePosition = -1;
     };
 
+    struct GarmentGpuResource {
+        std::unique_ptr<makeskin::GarmentComponent> component;
+        QString proxyPath;
+        QString referenceBaseMeshPath;
+        GLuint vao = 0;
+        GLuint vertexBuffer = 0;
+        GLuint indexBuffer = 0;
+        QHash<QString, GLuint> textures;
+    };
     bool uploadMesh();
+    bool uploadGarmentResource(GarmentGpuResource *resource, bool uploadIndices);
+    void releaseGarmentResource(GarmentGpuResource *resource);
+    void refreshGarmentFits();
     void applyMorphWeight();
     void uploadTexture();
     void uploadMaterialTextures();
@@ -103,6 +119,7 @@ private:
     QHash<QString, QImage> m_importedMaterialImages;
     bool m_importedMaterialTexturesEnabled = true;
     QHash<QString, GLuint> m_materialTextures;
+    std::vector<std::unique_ptr<GarmentGpuResource>> m_garments;
     QString m_meshName;
     QString m_meshBaseMesh;
     QOpenGLShaderProgram m_program;
