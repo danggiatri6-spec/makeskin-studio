@@ -2,6 +2,9 @@
 
 #include <QDockWidget>
 #include <QString>
+#include <QList>
+
+class QSlider;
 
 class QLabel;
 class Preview3D;
@@ -29,7 +32,7 @@ private:
         QString lowPath;
         QString highPath;
         QString label;
-        class QSlider *slider = nullptr;
+        QSlider *slider = nullptr;
         bool loaded = false;
     };
     QList<Control> m_controls;
