@@ -28,6 +28,7 @@ private:
     void startConversion();
 
     QLineEdit *m_source = nullptr;
+    QLineEdit *m_regionMask = nullptr;
     QLineEdit *m_batchManifest = nullptr;
     QLabel *m_batchInfo = nullptr;
     QLineEdit *m_assetId = nullptr;
