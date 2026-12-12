@@ -10,6 +10,11 @@ on:
         required: true
         default: true
         type: boolean
+      include_mh2_pbr_expansion:
+        description: Include curated MakeHuman 2 PBR community archives (about 2 GB)
+        required: true
+        default: true
+        type: boolean
 
 permissions:
   contents: read
@@ -34,6 +39,16 @@ jobs:
           } else {
             # Push builds include CC-BY by default; dispatch builds honor the input.
             ./tools/Download-MakeHumanCommunityPacks.ps1
+          }
+
+      - name: Stage curated MakeHuman 2 PBR community archives
+        if: inputs.include_mh2_pbr_expansion
+        shell: pwsh
+        run: |
+          if ("${{ inputs.include_ccby }}" -eq "false") {
+            ./tools/Download-MH2CommunityPbrPacks.ps1 -SkipCCBY
+          } else {
+            ./tools/Download-MH2CommunityPbrPacks.ps1
           }
 
       - name: Import MPFB2 Shape target library
@@ -64,7 +79,10 @@ jobs:
           $catalog = Get-Content assets/makehuman/asset-library.json -Raw | ConvertFrom-Json
           $packs = Get-Content assets/makehuman/community-download-manifest.json -Raw | ConvertFrom-Json
           $metadata = @(Get-Content assets/makehuman/asset-pack-metadata.json -Raw | ConvertFrom-Json)
-          $mpfb = Get-Content assets/makehuman/mpfb2/targets/makeskin-import-manifest.json -Raw | ConvertFrom-Json
+          $mpfb = Get-Content assets/makehuman/mpfb2/makeskin-import-manifest.json -Raw | ConvertFrom-Json
+          $mh2Path = "assets/makehuman/mh2-community-download-manifest.json"
+          $mh2 = if (Test-Path $mh2Path) { Get-Content $mh2Path -Raw | ConvertFrom-Json } else { $null }
+          $mh2Size = if ($mh2) { [math]::Round((($mh2.packs | Measure-Object archiveBytes -Sum).Sum / 1GB), 2) } else { 0 }
           $ccbyAssets = @($metadata | Where-Object { $_.packLicense -eq "CC-BY" })
           $includeCCBY = "${{ inputs.include_ccby }}" -ne "false"
           @(
@@ -75,6 +93,8 @@ jobs:
             "- Per-asset attribution records: $($metadata.Count)",
             "- CC-BY asset rows: $($ccbyAssets.Count)",
             "- CC-BY included: $includeCCBY",
+            "- Curated MH2 PBR archives: $($mh2.includedPackCount)",
+            "- Curated MH2 PBR archive size: $mh2Size GB",
             "- MPFB2 target files: $($mpfb.targetFiles)",
             "- MPFB2 example images: $($mpfb.exampleImages)",
             "",
