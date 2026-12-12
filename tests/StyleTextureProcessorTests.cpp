@@ -1,0 +1,94 @@
+#include "material/StyleConversionProfile.h"
+#include "material/StyleTextureInput.h"
+#include "material/StyleTextureProcessor.h"
+
+#include <QCoreApplication>
+#include <QDir>
+#include <QFile>
+#include <QImage>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QTemporaryDir>
+
+#define CHECK(condition) do { \
+    if (!(condition)) { \
+        qCritical() << "CHECK failed at" << __FILE__ << __LINE__ << #condition; \
+        return 1; \
+    } \
+} while (false)
+
+static QByteArray makeManifest()
+{
+    QJsonObject maps;
+    maps.insert(QStringLiteral("base_color"), QStringLiteral("base.png"));
+    maps.insert(QStringLiteral("normal"), QStringLiteral("normal.png"));
+    QJsonObject root;
+    root.insert(QStringLiteral("asset_id"), QStringLiteral("shirt-01"));
+    root.insert(QStringLiteral("uv_layout_id"), QStringLiteral("shirt-uv-v1"));
+    root.insert(QStringLiteral("material_slot"), QStringLiteral("shirt"));
+    root.insert(QStringLiteral("maps"), maps);
+    return QJsonDocument(root).toJson(QJsonDocument::Compact);
+}
+
+int main(int argc, char **argv)
+{
+    QCoreApplication app(argc, argv);
+    QTemporaryDir temp;
+    CHECK(temp.isValid());
+    const QString root = temp.path();
+    QImage base(32, 32, QImage::Format_ARGB32);
+    base.fill(QColor(180, 120, 90, 127));
+    CHECK(base.save(QDir(root).filePath(QStringLiteral("base.png"))));
+    QImage normal(32, 32, QImage::Format_RGB32);
+    normal.fill(QColor(128, 128, 255));
+    CHECK(normal.save(QDir(root).filePath(QStringLiteral("normal.png"))));
+
+    makeskin::StyleTextureInput input;
+    QString error;
+    CHECK(makeskin::StyleTextureInput::fromJson(makeManifest(), root, &input, &error));
+
+    auto profile = makeskin::StyleConversionProfile::defaults();
+    makeskin::StyleTextureProcessRequest request;
+    request.input = input;
+    request.profile = profile;
+    request.category = makeskin::StyleAssetCategory::Skin;
+    request.outputRoot = QDir(root).filePath(QStringLiteral("variants"));
+
+    makeskin::StyleTextureProcessResult result;
+    CHECK(makeskin::StyleTextureProcessor::process(request, &result));
+    CHECK(result.success);
+    CHECK(QFileInfo::exists(result.outputManifestPath));
+    CHECK(QFileInfo::exists(result.outputBaseColorPath));
+    CHECK(result.sourceBaseColorSha256.size() == 64);
+    CHECK(result.outputBaseColorSha256.size() == 64);
+    CHECK(result.sourceBaseColorSha256 != result.outputBaseColorSha256);
+
+    QImage output(result.outputBaseColorPath);
+    CHECK(!output.isNull());
+    CHECK(output.size() == base.size());
+    CHECK(qAbs(output.pixelColor(0, 0).alpha() - base.pixelColor(0, 0).alpha()) <= 1);
+    CHECK(QFileInfo::exists(QDir(result.outputDirectory).filePath(QStringLiteral("normal.png"))));
+
+    QFile sourceFile(QDir(root).filePath(QStringLiteral("base.png")));
+    CHECK(sourceFile.open(QIODevice::ReadOnly));
+    const QByteArray originalBytes = sourceFile.readAll();
+    sourceFile.close();
+    CHECK(!originalBytes.isEmpty());
+
+    request.category = makeskin::StyleAssetCategory::Cloth;
+    request.regionMaskPath = QDir(root).filePath(QStringLiteral("mask.png"));
+    QImage mask(32, 32, QImage::Format_Grayscale8);
+    mask.fill(0);
+    CHECK(mask.save(request.regionMaskPath));
+    CHECK(makeskin::StyleTextureProcessor::process(request, &result));
+    QImage maskedOutput(result.outputBaseColorPath);
+    CHECK(maskedOutput.pixelColor(0, 0) == base.pixelColor(0, 0));
+
+    request.profile.styleId = QStringLiteral("anime");
+    CHECK(!makeskin::StyleTextureProcessor::process(request, &result));
+    request.profile = profile;
+    request.input.assetId = QStringLiteral("../escape");
+    CHECK(!makeskin::StyleTextureProcessor::process(request, &result));
+
+    return 0;
+}
