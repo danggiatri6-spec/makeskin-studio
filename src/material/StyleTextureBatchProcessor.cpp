@@ -128,7 +128,8 @@ bool matchesExistingVariant(const StyleTextureProcessRequest &request,
 
 bool StyleTextureBatchProcessor::process(const StyleTextureBatchRequest &request,
                                          StyleTextureBatchResult *result,
-                                         const IStyleTextureBackend *backend)
+                                         const IStyleTextureBackend *backend,
+                                         const StyleTextureBatchProcessor::ProgressCallback &progress)
 {
     if (!result) return false;
     *result = StyleTextureBatchResult{};
@@ -200,9 +201,13 @@ bool StyleTextureBatchProcessor::process(const StyleTextureBatchRequest &request
     }
 
     result->items.reserve(request.materials.size());
+    int currentIndex = 0;
     for (const StyleTextureProcessRequest &material : request.materials) {
+        ++currentIndex;
         StyleTextureBatchItemResult item;
         item.materialSlot = material.input.materialSlot;
+        if (progress) progress(item.materialSlot, QStringLiteral("processing"),
+                               currentIndex, request.materials.size());
         const QString outputDirectory = QDir(material.outputRoot).filePath(
             material.input.assetId + QLatin1Char('/') + material.profile.styleId +
             QLatin1Char('/') + material.input.materialSlot);
@@ -213,11 +218,15 @@ bool StyleTextureBatchProcessor::process(const StyleTextureBatchRequest &request
                 result->items.append(item);
                 result->error = QStringLiteral("Batch stopped at material slot '%1': %2")
                     .arg(item.materialSlot, existingError);
+                if (progress) progress(item.materialSlot, QStringLiteral("failed"),
+                                       currentIndex, request.materials.size());
                 return false;
             }
             item.skipped = true;
             result->items.append(item);
             ++result->skippedCount;
+            if (progress) progress(item.materialSlot, QStringLiteral("skipped"),
+                                   currentIndex, request.materials.size());
             continue;
         }
 
@@ -226,9 +235,13 @@ bool StyleTextureBatchProcessor::process(const StyleTextureBatchRequest &request
         if (!item.result.success) {
             result->error = QStringLiteral("Batch stopped at material slot '%1': %2")
                 .arg(item.materialSlot, item.result.error);
+            if (progress) progress(item.materialSlot, QStringLiteral("failed"),
+                                   currentIndex, request.materials.size());
             return false;
         }
         ++result->completedCount;
+        if (progress) progress(item.materialSlot, QStringLiteral("completed"),
+                               currentIndex, request.materials.size());
     }
 
     result->success = true;
