@@ -11,6 +11,8 @@ set(CMAKE_AUTORCC ON)
 find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets OpenGL OpenGLWidgets LinguistTools Network)
 find_package(ZLIB REQUIRED)
 
+# Local AI texture provider integration (ComfyUI) uses Qt Network.
+
 qt_add_executable(MakeSkinStudio
     src/main.cpp
     src/app/MainWindow.cpp
