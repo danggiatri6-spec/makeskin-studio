@@ -684,6 +684,7 @@ void Preview3D::applyMorphWeight()
         uploadMesh();
         doneCurrent();
     }
+    refreshGarmentFits();
     update();
 }
 
@@ -1154,6 +1155,8 @@ void Preview3D::wheelEvent(QWheelEvent *event)
 
 void Preview3D::releaseGLResources()
 {
+    for (auto &garment : m_garments)
+        releaseGarmentResource(garment.get());
     if (m_texture) glDeleteTextures(1, &m_texture);
     m_texture = 0;
     for (auto it = m_materialTextures.begin(); it != m_materialTextures.end(); ++it) {
