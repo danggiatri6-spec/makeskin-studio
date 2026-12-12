@@ -58,6 +58,7 @@ on:
       - "tests/StylePromptPolicyTests.cpp"
       - "tests/AIStyleTextureBackendTests.cpp"
       - "tests/ComfyUIImageToImageProviderTests.cpp"
+      - "tests/RegionMaskEditorTests.cpp"
       - ".github/workflows/style-conversion-ci.yml"
 
 permissions:
