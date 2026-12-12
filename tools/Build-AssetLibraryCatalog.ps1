@@ -19,7 +19,8 @@ function Get-Category([string]$Relative,[string]$Extension) {
     if ($p -match '(^|/)(shoes?|boots?|sandals?)(/|_|\.)' -or $p -match '(shoe|boot|sandal)') { return "鞋子" }
     if ($p -match '(hair|eyebrow|eyelash|beard|moustache)') { return "Hair" }
     if ($p -match '(skin|skins|eye_material|eyematerial|teeth|tongue)') { return "Skin" }
-    if ($p -match '(cloth|clothes|dress|shirt|pants|skirt|suit|underwear|glove|sock)') { return "Cloth" }
+    if ($p -match 'community-packs/(bodyparts0[1-4]|equipment0[1-3]|glasses0[1-2]|gloves01|hats0[1-4]|jewelry0[1-2]|masks0[1-2])/') { return "配饰" }
+    if ($p -match '(cloth|clothes|dress|shirt|pants|skirt|suit|underwear|sock)') { return "Cloth" }
     if ($Extension -match '^\.target(\.gz)?$' -or $p -match '(target|morph|macrodetails|basemesh|proxy|topolog|pose|viseme|faceunit|3dobjs)') { return "Shape" }
     return "配饰"
 }
