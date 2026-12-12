@@ -1,5 +1,6 @@
 #include "material/StyleTextureBatchManifest.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QImage>
 #include <QJsonArray>
@@ -43,8 +44,9 @@ QJsonObject material(const QString &slot, const QString &texture)
 
 } // namespace
 
-int main()
+int main(int argc, char **argv)
 {
+    QCoreApplication app(argc, argv);
     QTemporaryDir temporary;
     require(temporary.isValid(), "temporary directory must be available");
 
