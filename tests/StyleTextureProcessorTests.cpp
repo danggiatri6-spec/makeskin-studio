@@ -25,6 +25,7 @@
 
 class PassThroughTestBackend final : public makeskin::IStyleTextureBackend {
 public:
+    mutable bool receivedRegionMask = false;
     QString backendId() const override { return QStringLiteral("test.pass-through.v1"); }
     bool supports(const QString &styleId, makeskin::StyleAssetCategory) const override
     {
@@ -34,6 +35,7 @@ public:
                    makeskin::StyleTextureTransformResult *result) const override
     {
         if (!result || request.sourceBaseColor.isNull()) return false;
+        receivedRegionMask = request.hasRegionMask && !request.regionMask.isNull();
         result->success = true;
         result->image = request.sourceBaseColor.convertToFormat(QImage::Format_RGBA8888);
         result->image.fill(QColor(200, 180, 160, 255));
@@ -154,6 +156,12 @@ int main(int argc, char **argv)
     CHECK(variantManifest.value(QStringLiteral("region_mask_applied")).toBool());
     CHECK(variantManifest.value(QStringLiteral("region_mask_sha256")).toString()
           == maskedInput.regionMaskSha256);
+
+    PassThroughTestBackend manifestMaskBackend;
+    request.outputRoot = QDir(root).filePath(QStringLiteral("variants-ai-manifest-mask"));
+    CHECK(makeskin::StyleTextureProcessor::process(request, &result, &manifestMaskBackend));
+    CHECK(manifestMaskBackend.receivedRegionMask);
+
     validatedMask.fill(255);
     CHECK(validatedMask.save(validatedMaskPath));
     request.outputRoot = QDir(root).filePath(QStringLiteral("variants-tampered-mask"));
