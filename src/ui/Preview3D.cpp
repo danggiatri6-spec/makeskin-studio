@@ -355,6 +355,40 @@ bool Preview3D::loadMorphTargetPair(const QString &channelId, const QString &low
     return true;
 }
 
+bool Preview3D::loadMorphTargetOneSided(const QString &channelId, const QString &path,
+                                              const QString &label, QString *error)
+{
+    if (m_sourcePositions.isEmpty() || m_baseVertices.isEmpty()) {
+        if (error) *error = "Load the matching MakeHuman base OBJ mesh first.";
+        return false;
+    }
+    makeskin::MorphTargetDocument target;
+    std::string parseError;
+    if (!target.loadFromFile(path.toStdString(), &parseError)) {
+        if (error) *error = QString::fromStdString(parseError);
+        return false;
+    }
+    if (target.baseMesh().empty() ||
+        QString::fromStdString(target.baseMesh()).compare(m_meshBaseMesh, Qt::CaseInsensitive) != 0) {
+        if (error) *error = QString("Target must declare the loaded basemesh '%1'.").arg(m_meshBaseMesh);
+        return false;
+    }
+    if (target.maximumVertexIndex() >= m_sourcePositions.size()) {
+        if (error) *error = "Morph target vertex indices exceed the loaded OBJ position count.";
+        return false;
+    }
+    makeskin::MorphTargetChannel channel;
+    channel.oneSided = true;
+    channel.weight = 0.0f;
+    for (const auto &delta : target.deltas())
+        channel.increaseDeltas.insert(delta.vertexIndex, delta.offset);
+    m_morphChannels.insert(channelId, channel);
+    m_morphDeltas.clear();
+    m_morphTargetName = label;
+    applyMorphWeight();
+    return true;
+}
+
 bool Preview3D::loadMuscleTargetPair(const QString &lowPath, const QString &highPath,
                                      const QString &label, QString *error)
 {
