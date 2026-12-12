@@ -74,7 +74,15 @@ int categoryIndex(const QString &path, const QString &suffix)
 
 QString kindFor(int index, const QString &suffix)
 {
-    if (index == 0) return suffix == "target" ? "morph" : "shape";
+    if (suffix == "obj") return "model";
+    if (suffix == "proxy") return "proxy";
+    if (suffix == "target" || suffix == "target.gz") return "morph_target";
+    if (suffix == "mhpose" || suffix == "bvh") return "pose";
+    if (index == 1 && suffix == "mhmat") return "skin_material";
+    if (index == 1 && (suffix == "png" || suffix == "jpg" || suffix == "jpeg" ||
+                       suffix == "bmp" || suffix == "tif" || suffix == "tiff" ||
+                       suffix == "webp")) return "skin_texture";
+    if (index == 0) return "shape";
     if (index == 1) return "skin";
     if (index == 2) return "cloth";
     if (index == 3) return "hair";
@@ -98,6 +106,8 @@ QString referencedPreview(const QString &assetPath)
         return nativeThumb;
 
     QFile file(assetPath);
+    if (suffix == "target.gz")
+        return {};
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
         return {};
     const QString text = QString::fromUtf8(file.read(128 * 1024));
@@ -240,7 +250,9 @@ void AssetLibraryDock::scanAssets()
     while (it.hasNext()) {
         const QString path = it.next();
         const QFileInfo info(path);
-        const QString suffix = info.suffix().toLower();
+        QString suffix = info.suffix().toLower();
+        if (info.fileName().endsWith(".target.gz", Qt::CaseInsensitive))
+            suffix = "target.gz";
         ++scanned;
 
         const QString relative = QDir(m_assetRoot).relativeFilePath(path);
