@@ -203,6 +203,35 @@ bool ComfyUIImageToImageProvider::isAvailable(QString *reason) const
         if (reason) *reason = QStringLiteral("ComfyUI timeout must be at least one second.");
         return false;
     }
+
+    QFile workflowFile(m_config.workflowTemplatePath);
+    if (!workflowFile.open(QIODevice::ReadOnly)) {
+        if (reason) *reason = QStringLiteral("Cannot read ComfyUI workflow template.");
+        return false;
+    }
+    QJsonParseError parseError;
+    const QJsonDocument workflowDocument =
+        QJsonDocument::fromJson(workflowFile.readAll(), &parseError);
+    if (parseError.error != QJsonParseError::NoError || !workflowDocument.isObject()) {
+        if (reason) *reason = QStringLiteral("ComfyUI workflow template must be an API-format JSON object.");
+        return false;
+    }
+    const QJsonObject workflow = workflowDocument.object();
+    const auto hasInput = [&workflow](const QString &nodeId, const QString &inputName) {
+        const QJsonValue nodeValue = workflow.value(nodeId);
+        return nodeValue.isObject() &&
+               nodeValue.toObject().value(QStringLiteral("inputs")).toObject().contains(inputName);
+    };
+    if (!hasInput(m_config.checkpointLoaderNodeId, m_config.checkpointInputName) ||
+        !hasInput(m_config.loadImageNodeId, QStringLiteral("image")) ||
+        !hasInput(m_config.positivePromptNodeId, QStringLiteral("text")) ||
+        !hasInput(m_config.negativePromptNodeId, QStringLiteral("text")) ||
+        !hasInput(m_config.samplerNodeId, QStringLiteral("seed")) ||
+        !hasInput(m_config.samplerNodeId, QStringLiteral("denoise")) ||
+        !hasInput(m_config.saveImageNodeId, QStringLiteral("images"))) {
+        if (reason) *reason = QStringLiteral("ComfyUI workflow is missing one or more configured nodes or required inputs.");
+        return false;
+    }
     return true;
 }
 
