@@ -123,6 +123,16 @@ int main(int argc, char **argv)
     if (garmentObj.write(garmentData) != garmentData.size()) return 1;
     garmentObj.close();
 
+    const QString weightsPath = directory.filePath("garment.mhw");
+    QFile weightsFile(weightsPath);
+    if (!weightsFile.open(QIODevice::WriteOnly | QIODevice::Text)) return 1;
+    const QByteArray weightsData =
+        "{\\"name\\":\\"Test garment weights\\",\\"weights\\":{"
+        "\\"upper_arm.L\\":[[0,0.75],[1,0.5],[2,0.25],[3,0.1]],"
+        "\\"mhmask-preserve-volume\\":[]}}";
+    if (weightsFile.write(weightsData) != weightsData.size()) return 1;
+    weightsFile.close();
+
     const QString proxyPath = directory.filePath("garment.proxy");
     QFile proxyFile(proxyPath);
     if (!proxyFile.open(QIODevice::WriteOnly | QIODevice::Text)) return 1;
@@ -142,6 +152,12 @@ int main(int argc, char **argv)
     }
     if (!garment || !garment->isValid() || garment->sourcePositions().size() != 4) {
         std::cerr << "Proxy assembly did not create a separate valid garment component.\\n";
+        return 1;
+    }
+    if (!garment->hasBoneWeights() ||
+        !garment->boneWeights().hasGroup("upper_arm.L") ||
+        !garment->boneWeights().hasGroup("mhmask-preserve-volume")) {
+        std::cerr << "Custom MakeHuman .mhw weights were not attached to the garment.\\n";
         return 1;
     }
     if (qAbs(garment->sourcePositions()[1].x() - 1.5f) > 0.0001f) {
