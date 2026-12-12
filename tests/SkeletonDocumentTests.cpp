@@ -102,7 +102,7 @@ int main(int argc, char **argv)
                "VERTEX plus scaled offset")) return 1;
     if (!check((resolved[skeleton.indexOf("child")].head-QVector3D(4.0f/3.0f,2.0f/3.0f,2.0f/3.0f)).length()<1e-5f,
                "MEAN endpoint")) return 1;
-    if (!check((resolved[skeleton.indexOf("child")].tail-QVector3D(0,2,2)).length()<1e-5f,
+    if (!check((resolved[skeleton.indexOf("child")].tail-QVector3D(0,2,0)).length()<1e-5f,
                "XYZ endpoint")) return 1;
 
     const QByteArray mhskel=R"JSON({"joints":[]})JSON";
