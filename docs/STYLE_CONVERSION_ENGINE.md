@@ -172,3 +172,20 @@ No AI provider or image-to-image repaint model is claimed. The deterministic pro
 - Every plan item carries the preservation requirements.
 - Serialization round-trips without losing selected categories or safety flags.
 - Source assets remain immutable; generated variants are separate outputs.
+
+
+## Native application entry point
+
+The desktop application exposes the first conversion workflow under
+**Style Conversion → AI Texture Style Conversion**. The dialog selects one
+Base Color image, one of the five texture categories (Skin, Cloth, Hair,
+Shoes or Accessories), strength, design-preservation preference, ComfyUI
+server, API workflow, model label and output folder. The conversion runs on a
+worker thread so the UV editor remains responsive.
+
+This first UI pass deliberately handles one Base Color map per run. The
+processor copies any additional maps unchanged and preserves the source alpha
+coverage and color-space metadata. Shape remains outside this dialog because
+it needs a separate geometry/morph conversion pipeline. The UI has not yet
+added a material-set browser, region-mask editor, multi-asset queue, or
+interactive before/after preview.
