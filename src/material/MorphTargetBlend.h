@@ -11,6 +11,7 @@ struct MorphTargetChannel {
     QHash<int, QVector3D> decreaseDeltas;
     QHash<int, QVector3D> increaseDeltas;
     float weight = 0.5f;
+    bool oneSided = false;
 };
 
 class MorphTargetBlend
