@@ -265,7 +265,8 @@ void ShapeEditorDock::setControlsEnabled(bool enabled)
 
 void ShapeEditorDock::setMeshLoaded(bool loaded)
 {
-    m_meshLoaded = loaded && m_preview && m_preview->hasMesh();
+    m_meshLoaded = loaded && m_preview && m_preview->hasMesh() &&
+                   m_preview->meshBaseMeshName().compare("hm08", Qt::CaseInsensitive) == 0;
     for (auto it = m_macroSliders.begin(); it != m_macroSliders.end(); ++it)
         if (it.value()) it.value()->setEnabled(m_meshLoaded);
     if (!m_meshLoaded) {
@@ -273,7 +274,7 @@ void ShapeEditorDock::setMeshLoaded(bool loaded)
             control.loaded = false;
             if (control.slider) control.slider->setEnabled(false);
         }
-        m_status->setText(tr("Load a compatible MakeHuman hm08 base mesh to enable MPFB2 shape controls."));
+        m_status->setText(tr("MPFB2 bundled targets require a MakeHuman hm08 base mesh with its basemesh marker."));
         return;
     }
 
