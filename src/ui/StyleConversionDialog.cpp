@@ -77,10 +77,16 @@ StyleConversionDialog::StyleConversionDialog(QWidget *parent)
     m_batchManifest->setReadOnly(true);
     m_batchManifest->setPlaceholderText(tr("Optional asset-level JSON with multiple material slots"));
     auto *batchButton = new QPushButton(tr("Load Batch Manifest..."), batchRow);
+    auto *clearBatchButton = new QPushButton(tr("Clear"), batchRow);
     batchLayout->addWidget(m_batchManifest, 1);
     batchLayout->addWidget(batchButton);
+    batchLayout->addWidget(clearBatchButton);
     form->addRow(tr("Multi-material asset"), batchRow);
     connect(batchButton, &QPushButton::clicked, this, &StyleConversionDialog::chooseBatchManifest);
+    connect(clearBatchButton, &QPushButton::clicked, this, [this] {
+        m_batchManifest->clear();
+        m_batchInfo->setText(tr("Single-slot mode is used when no batch manifest is loaded."));
+    });
     m_batchInfo = new QLabel(tr("Single-slot mode is used when no batch manifest is loaded."), this);
     m_batchInfo->setWordWrap(true);
     form->addRow(tr("Batch queue"), m_batchInfo);
