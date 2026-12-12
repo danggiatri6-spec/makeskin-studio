@@ -272,8 +272,8 @@ bool SkeletonDocument::resolveAgainstMesh(
     const QHash<QString,QVector<int>> &jointVertexGroups,
     float rigScaleFactor, QString *error)
 {
-    if (baseVertices.isEmpty() || !std::isfinite(rigScaleFactor)) {
-        if (error) *error=QStringLiteral("Base mesh must contain vertices and rig scale must be finite.");
+    if (baseVertices.isEmpty() || !std::isfinite(rigScaleFactor) || rigScaleFactor<=0.0f) {
+        if (error) *error=QStringLiteral("Base mesh must contain vertices and rig scale must be finite and positive.");
         return false;
     }
     for (const QVector3D &vertex : baseVertices) {
@@ -282,15 +282,36 @@ bool SkeletonDocument::resolveAgainstMesh(
             return false;
         }
     }
-    for (Bone &bone : m_bones) {
-        bone.head=resolveEndpoint(bone.headEndpoint,baseVertices,jointVertexGroups,rigScaleFactor);
-        bone.tail=resolveEndpoint(bone.tailEndpoint,baseVertices,jointVertexGroups,rigScaleFactor);
-        if ((bone.tail-bone.head).lengthSquared()<1e-12f) {
+    QVector<QVector3D> resolvedHeads, resolvedTails;
+    resolvedHeads.reserve(m_bones.size());
+    resolvedTails.reserve(m_bones.size());
+    for (const Bone &bone : m_bones) {
+        const QVector3D head=resolveEndpoint(bone.headEndpoint,baseVertices,jointVertexGroups,rigScaleFactor);
+        const QVector3D tail=resolveEndpoint(bone.tailEndpoint,baseVertices,jointVertexGroups,rigScaleFactor);
+        if ((tail-head).lengthSquared()<1e-12f) {
             if (error) *error=QStringLiteral("Resolved bone '%1' has zero length.").arg(bone.name);
             return false;
         }
+        resolvedHeads.push_back(head);
+        resolvedTails.push_back(tail);
     }
-    if (!buildBindHierarchy(error)) return false;
+    QVector<QVector3D> previousHeads, previousTails;
+    previousHeads.reserve(m_bones.size());
+    previousTails.reserve(m_bones.size());
+    for (int i=0;i<m_bones.size();++i) {
+        previousHeads.push_back(m_bones[i].head);
+        previousTails.push_back(m_bones[i].tail);
+        m_bones[i].head=resolvedHeads[i];
+        m_bones[i].tail=resolvedTails[i];
+    }
+    if (!buildBindHierarchy(error)) {
+        for (int i=0;i<m_bones.size();++i) {
+            m_bones[i].head=previousHeads[i];
+            m_bones[i].tail=previousTails[i];
+        }
+        buildBindHierarchy(nullptr);
+        return false;
+    }
     if (error) error->clear();
     return true;
 }
