@@ -3,6 +3,7 @@
 #include "MhProxyDocument.h"
 
 #include <QHash>
+#include <QVector>
 #include <QString>
 
 namespace makeskin {
