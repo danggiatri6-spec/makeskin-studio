@@ -27,6 +27,11 @@ struct StyleTextureBatchResult {
 
 class StyleTextureBatchProcessor {
 public:
+    using ProgressCallback = std::function<void(const QString &materialSlot,
+                                                const QString &state,
+                                                int currentIndex,
+                                                int totalCount)>;
+
     // Processes material slots sequentially. Each slot is published atomically by
     // StyleTextureProcessor; a later failure does not roll back already published
     // slots and is reported with completedCount and per-slot results.
