@@ -182,7 +182,20 @@ bool ShapeEditorDock::buildFromMetadata()
 
     const auto root = doc.object();
     QStringList sections = root.keys();
-    sections.sort(Qt::CaseInsensitive);
+    const auto faceSectionRank = [](const QString &section) {
+        static const QStringList faceSections{
+            "head", "eyes", "eyebrows", "forehead", "nose",
+            "mouth", "chin", "cheek", "ears"
+        };
+        const int index = faceSections.indexOf(section, 0, Qt::CaseInsensitive);
+        return index < 0 ? 100 : index;
+    };
+    std::sort(sections.begin(), sections.end(), [&](const QString &a, const QString &b) {
+        const int rankA = faceSectionRank(a);
+        const int rankB = faceSectionRank(b);
+        if (rankA != rankB) return rankA < rankB;
+        return QString::compare(a, b, Qt::CaseInsensitive) < 0;
+    });
     int total = 0;
     for (const QString &sectionName : sections) {
         const auto section = root.value(sectionName).toObject();
@@ -342,9 +355,21 @@ void ShapeEditorDock::updateStyleStatus()
         return;
     }
     if (m_meshLoaded && profile.isCompatible(QStringLiteral("mpfb2-hm08-v1"))) {
+        int availableFaceBindings = 0;
+        int totalFaceBindings = 0;
+        for (auto it = profile.semanticTargetBindings.cbegin();
+             it != profile.semanticTargetBindings.cend(); ++it) {
+            totalFaceBindings += it.value().size();
+            for (const QString &controlId : it.value()) {
+                const bool found = std::any_of(m_controls.cbegin(), m_controls.cend(),
+                    [&controlId](const Control &control) { return control.id == controlId; });
+                if (found) ++availableFaceBindings;
+            }
+        }
         m_styleStatus->setText(
-            tr("Semi-realistic profile: MPFB2 hm08 anatomical and phenotype controls are available. "
-               "Dedicated semi-realistic facial stylization targets and material rendering are still pending."));
+            tr("Semi-realistic profile: %1 of %2 mapped face morph controls are present in the loaded hm08 library. "
+               "Face sections are listed first in Shape Editor. Independent eye geometry and dedicated style materials remain pending.")
+                .arg(availableFaceBindings).arg(totalFaceBindings));
     } else {
         m_styleStatus->setText(
             tr("Semi-realistic profile supports the validated MPFB2 hm08 base mesh. "
