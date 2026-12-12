@@ -10,6 +10,7 @@
 #include <QJsonObject>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QTemporaryDir>
 
 #include <algorithm>
 #include <cmath>
@@ -229,22 +230,27 @@ bool StyleTextureProcessor::process(const StyleTextureProcessRequest &request,
         mask = mask.convertToFormat(QImage::Format_Grayscale8);
     }
 
-    // Refuse to overwrite a previous variant. Re-runs must use a new output root
-    // or a future explicit variant revision identifier.
-    const QString outputDirectory = QDir(request.outputRoot).filePath(
-        request.input.assetId + QLatin1Char('/') +
-        request.profile.styleId + QLatin1Char('/') +
-        request.input.materialSlot);
+    // Refuse to overwrite a previous variant. Build into a temporary sibling
+    // directory and publish it with a directory rename only after every file is ready.
+    const QString parentDirectory = QDir(request.outputRoot).filePath(
+        request.input.assetId + QLatin1Char('/') + request.profile.styleId);
+    const QString outputDirectory = QDir(parentDirectory).filePath(request.input.materialSlot);
     if (QFileInfo::exists(outputDirectory)) {
         result->error = QStringLiteral("Style variant already exists; refusing to overwrite it.");
         return false;
     }
-    if (!QDir().mkpath(outputDirectory)) {
-        result->error = QStringLiteral("Cannot create style-variant output directory.");
+    if (!QDir().mkpath(parentDirectory)) {
+        result->error = QStringLiteral("Cannot create style-variant parent directory.");
         return false;
     }
+    QTemporaryDir staging(QDir(parentDirectory).filePath(QStringLiteral(".makeskin-style-XXXXXX")));
+    if (!staging.isValid()) {
+        result->error = QStringLiteral("Cannot create temporary style-variant staging directory.");
+        return false;
+    }
+    const QString stagingDirectory = staging.path();
 
-    const QString baseOutput = QDir(outputDirectory).filePath(QStringLiteral("base_color.png"));
+    const QString baseOutput = QDir(stagingDirectory).filePath(QStringLiteral("base_color.png"));
     const QImage converted = applyLook(source, request.regionMaskPath.isEmpty()
         ? nullptr : &mask, request.category, request.profile.strength);
 
@@ -287,7 +293,7 @@ bool StyleTextureProcessor::process(const StyleTextureProcessRequest &request,
         const QString suffix = sourceInfo.suffix().isEmpty()
             ? QStringLiteral("bin") : sourceInfo.suffix().toLower();
         const QString outputName = channel + QLatin1Char('.') + suffix;
-        const QString outputPath = QDir(outputDirectory).filePath(outputName);
+        const QString outputPath = QDir(stagingDirectory).filePath(outputName);
         if (!copyFileAtomically(map.canonicalPath, outputPath, &error)) {
             result->error = error;
             return false;
@@ -316,17 +322,24 @@ bool StyleTextureProcessor::process(const StyleTextureProcessRequest &request,
         request.input.dimensions.width(), request.input.dimensions.height()});
     manifest.insert(QStringLiteral("region_mask_applied"), !request.regionMaskPath.isEmpty());
 
-    const QString manifestPath = QDir(outputDirectory).filePath(QStringLiteral("variant.json"));
+    const QString manifestPath = QDir(stagingDirectory).filePath(QStringLiteral("variant.json"));
     const QByteArray manifestBytes = QJsonDocument(manifest).toJson(QJsonDocument::Indented);
     if (!writeBytesAtomically(manifestPath, manifestBytes, &error)) {
         result->error = error;
         return false;
     }
 
+    QDir parentDir(parentDirectory);
+    if (!parentDir.rename(QFileInfo(stagingDirectory).fileName(),
+                          request.input.materialSlot)) {
+        result->error = QStringLiteral("Failed to publish completed style variant directory.");
+        return false;
+    }
+
     result->success = true;
     result->outputDirectory = outputDirectory;
-    result->outputManifestPath = manifestPath;
-    result->outputBaseColorPath = baseOutput;
+    result->outputManifestPath = QDir(outputDirectory).filePath(QStringLiteral("variant.json"));
+    result->outputBaseColorPath = QDir(outputDirectory).filePath(QStringLiteral("base_color.png"));
     result->algorithmId = algorithmId();
     result->warnings.append(QStringLiteral("This is a deterministic color-grade pass, not generative AI repainting."));
     result->warnings.append(QStringLiteral("Non-Base-Color maps are copied unchanged; category-specific map synthesis is not implemented."));
