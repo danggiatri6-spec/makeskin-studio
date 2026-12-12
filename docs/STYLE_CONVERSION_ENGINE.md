@@ -52,7 +52,7 @@ Hair processing must preserve alpha coverage and avoid filling transparent card 
 
 ## AI integration boundary
 
-The profile and planner are provider-neutral. An AI image-to-image provider must be introduced behind a separate adapter and must receive:
+The profile and planner are provider-neutral. A first `StyleTextureInput` validator now reads material manifests, resolves every map beneath an explicit asset root, rejects path traversal and missing/unsupported maps, checks that all maps share dimensions (up to 8192 px per side), and records SHA-256 fingerprints. It does not modify or decode/repaint source pixels. An AI image-to-image provider must be introduced behind a separate adapter and must receive:
 - source map(s) and their hashes;
 - UV/material-region masks;
 - target style and strength;
@@ -68,6 +68,7 @@ No AI provider, generative repaint model, or production texture conversion is cl
 - Defaults load as semi-realistic / 65 / preserve design / all six categories.
 - Invalid style IDs, strengths, duplicate categories and unknown categories are rejected.
 - The plan is deterministic and separates Shape geometry from texture/material processing.
+- Texture manifests are validated against their asset root, map dimensions and SHA-256 fingerprints.
 - Every plan item carries the preservation requirements.
 - Serialization round-trips without losing selected categories or safety flags.
 - Source assets remain immutable; generated variants are separate outputs.
