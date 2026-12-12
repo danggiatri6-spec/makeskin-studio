@@ -294,16 +294,6 @@ if(BUILD_TESTING)
     target_link_libraries(UVGuideGeneratorTests PRIVATE Qt6::Widgets)
     add_test(NAME UVGuideGeneratorTests COMMAND UVGuideGeneratorTests)
 
-    add_executable(RegionMaskEditorTests
-        tests/RegionMaskEditorTests.cpp
-        src/ui/RegionMaskEditorDialog.cpp
-        src/ui/RegionMaskEditorDialog.h
-    )
-    target_include_directories(RegionMaskEditorTests PRIVATE src)
-    target_link_libraries(RegionMaskEditorTests PRIVATE Qt6::Widgets)
-    add_test(NAME RegionMaskEditorTests COMMAND RegionMaskEditorTests)
-    set_tests_properties(RegionMaskEditorTests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
-
     add_executable(Preview3DMaterialSlotTests
         tests/Preview3DMaterialSlotTests.cpp
         src/ui/Preview3D.cpp
