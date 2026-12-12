@@ -79,7 +79,9 @@ bool ObjJointGroupDocument::loadFromFile(const QString &path, QString *error)
 
     QHash<QString,QVector<int>> parsed;
     for (auto it=groups.cbegin();it!=groups.cend();++it) {
-        QVector<int> indices=it.value().values().toVector();
+        QVector<int> indices;
+        indices.reserve(it.value().size());
+        for (int index : it.value()) indices.push_back(index);
         std::sort(indices.begin(),indices.end());
         if (!indices.isEmpty()) parsed.insert(it.key(),std::move(indices));
     }
