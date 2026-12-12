@@ -325,6 +325,11 @@ void StyleConversionDialog::startBatchConversion()
 {
     if (m_worker && m_worker->isRunning()) return;
 
+    if (!m_regionMask->text().trimmed().isEmpty()) {
+        QMessageBox::warning(this, tr("Per-Slot Masks Required"),
+            tr("The single-slot mask picker is not used for asset batches. Add a separate region_mask path to each material entry in the batch JSON, or clear this picker."));
+        return;
+    }
     const QString manifestPath = QFileInfo(m_batchManifest->text()).canonicalFilePath();
     QFile manifestFile(manifestPath);
     if (manifestPath.isEmpty() || !manifestFile.open(QIODevice::ReadOnly)) {
