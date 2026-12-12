@@ -51,18 +51,19 @@ QString normalized(const QString &value)
 int categoryIndex(const QString &path, const QString &suffix,
                   const QHash<QString, int> &packCategories)
 {
-    const QString p = normalized(path);
-    const QString name = QFileInfo(p).completeBaseName();
+    QString p = normalized(path);
 
-    // Use the official manifest for community packs; filename heuristics are
-    // only a fallback for legacy/local assets and cannot classify opaque pack IDs.
+    // Use official pack manifests when a pack has one primary category. For
+    // mixed packs, classify each asset using its own path inside the archive.
     static const QRegularExpression packPathRx(R"(^(?:community-packs|mh2-community-packs)/([^/]+)/)");
     const auto packMatch = packPathRx.match(p);
     if (packMatch.hasMatch()) {
         const auto it = packCategories.constFind(packMatch.captured(1));
         if (it != packCategories.cend())
             return it.value();
+        p = p.mid(packMatch.capturedLength());
     }
+    const QString name = QFileInfo(p).completeBaseName();
 
     if (p.contains("/shoe") || p.contains("/shoes") || p.contains("/boot") ||
         p.contains("/sandal") || name.contains("shoe") || name.contains("boot"))
