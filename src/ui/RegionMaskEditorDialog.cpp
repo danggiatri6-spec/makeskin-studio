@@ -132,10 +132,11 @@ void RegionMaskCanvas::paintDab(const QPointF &point)
     const qreal hardness = m_brushHardness / 100.0;
     const QColor color = m_paintWhite ? Qt::white : Qt::black;
     QRadialGradient gradient(point, radius);
-    gradient.setColorAt(0.0, QColor(color.red(), color.green(), color.blue(),
-                                    qRound(255.0 * m_brushOpacity / 100.0)));
-    gradient.setColorAt(hardness, QColor(color.red(), color.green(), color.blue(),
-                                         qRound(255.0 * m_brushOpacity / 100.0)));
+    const QColor opaqueColor(color.red(), color.green(), color.blue(),
+                              qRound(255.0 * m_brushOpacity / 100.0));
+    gradient.setColorAt(0.0, opaqueColor);
+    if (hardness > 0.0)
+        gradient.setColorAt(qMin(0.999, hardness), opaqueColor);
     gradient.setColorAt(1.0, QColor(color.red(), color.green(), color.blue(), 0));
     QPainter painter(&m_mask);
     painter.setRenderHint(QPainter::Antialiasing, true);
