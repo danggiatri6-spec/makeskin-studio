@@ -131,7 +131,10 @@ void RegionMaskCanvas::paintDab(const QPointF &point)
     const qreal radius = qMax(0.5, m_brushSize / 2.0);
     const qreal hardness = m_brushHardness / 100.0;
     const QColor color = m_paintWhite ? Qt::white : Qt::black;
-    QRadialGradient gradient(point, radius);
+    // imagePoint() returns integer pixel indices; QPainter coordinates address
+    // pixel boundaries, so shift to the pixel center to keep a 1px brush visible.
+    const QPointF pixelCenter = point + QPointF(0.5, 0.5);
+    QRadialGradient gradient(pixelCenter, radius);
     const QColor opaqueColor(color.red(), color.green(), color.blue(),
                               qRound(255.0 * m_brushOpacity / 100.0));
     gradient.setColorAt(0.0, opaqueColor);
