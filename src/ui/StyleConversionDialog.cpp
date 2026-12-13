@@ -705,7 +705,8 @@ void StyleConversionDialog::startBatchConversion()
     config.negativePromptNodeId = QStringLiteral("4");
     config.samplerNodeId = QStringLiteral("6");
     config.saveImageNodeId = QStringLiteral("8");
-    config.maskImageNodeId = m_maskNode->text().trimmed();
+    config.maskImageNodeId = m_maskNode->text().trimmed().isEmpty()
+        ? QStringLiteral("9") : m_maskNode->text().trimmed();
     const QString modelId = m_model->text().trimmed();
     const int slotCount = batch.materials.size();
 
@@ -901,7 +902,8 @@ void StyleConversionDialog::startConversion()
     config.negativePromptNodeId = QStringLiteral("4");
     config.samplerNodeId = QStringLiteral("6");
     config.saveImageNodeId = QStringLiteral("8");
-    config.maskImageNodeId = m_maskNode->text().trimmed();
+    config.maskImageNodeId = m_maskNode->text().trimmed().isEmpty()
+        ? QStringLiteral("9") : m_maskNode->text().trimmed();
 
     const QString modelId = m_model->text().trimmed();
     m_run->setEnabled(false);
