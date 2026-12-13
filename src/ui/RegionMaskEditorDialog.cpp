@@ -128,25 +128,41 @@ void RegionMaskCanvas::pushUndo()
 
 void RegionMaskCanvas::paintDab(const QPointF &point)
 {
+    // Paint in image-pixel space rather than relying on QPainter's ellipse
+    // rasterization. This makes sub-pixel centers, 1px brushes and feathered
+    // edges deterministic across Qt raster backends and headless CI.
     const qreal radius = qMax(0.5, m_brushSize / 2.0);
-    const qreal hardness = m_brushHardness / 100.0;
-    const QColor color = m_paintWhite ? Qt::white : Qt::black;
-    // imagePoint() returns integer pixel indices; QPainter coordinates address
-    // pixel boundaries, so shift to the pixel center to keep a 1px brush visible.
-    const QPointF pixelCenter = point + QPointF(0.5, 0.5);
-    QRadialGradient gradient(pixelCenter, radius);
-    const QColor opaqueColor(color.red(), color.green(), color.blue(),
-                              qRound(255.0 * m_brushOpacity / 100.0));
-    gradient.setColorAt(0.0, opaqueColor);
-    if (hardness > 0.0)
-        gradient.setColorAt(qMin(0.999, hardness), opaqueColor);
-    gradient.setColorAt(1.0, QColor(color.red(), color.green(), color.blue(), 0));
-    QPainter painter(&m_mask);
-    painter.setRenderHint(QPainter::Antialiasing, true);
-    painter.setPen(Qt::NoPen);
-    painter.setBrush(gradient);
-    painter.drawEllipse(QRectF(point.x() - radius, point.y() - radius,
-                               radius * 2.0, radius * 2.0));
+    const qreal innerRadius = radius * (m_brushHardness / 100.0);
+    const qreal opacity = qBound(0, m_brushOpacity, 100) / 100.0;
+    const int target = m_paintWhite ? 255 : 0;
+
+    const int left = qMax(0, qFloor(point.x() - radius - 0.5));
+    const int top = qMax(0, qFloor(point.y() - radius - 0.5));
+    const int right = qMin(m_mask.width() - 1, qCeil(point.x() + radius - 0.5));
+    const int bottom = qMin(m_mask.height() - 1, qCeil(point.y() + radius - 0.5));
+
+    for (int y = top; y <= bottom; ++y) {
+        auto *line = reinterpret_cast<QRgb *>(m_mask.scanLine(y));
+        for (int x = left; x <= right; ++x) {
+            const qreal dx = (x + 0.5) - (point.x() + 0.5);
+            const qreal dy = (y + 0.5) - (point.y() + 0.5);
+            const qreal distance = std::sqrt(dx * dx + dy * dy);
+            if (distance >= radius) continue;
+
+            qreal falloff = 1.0;
+            if (distance > innerRadius) {
+                const qreal featherWidth = radius - innerRadius;
+                falloff = featherWidth > 0.0
+                    ? (radius - distance) / featherWidth : 0.0;
+            }
+            const int alpha = qBound(0, qRound(255.0 * opacity * falloff), 255);
+            if (alpha == 0) continue;
+
+            const int current = qGray(line[x]);
+            const int blended = (target * alpha + current * (255 - alpha) + 127) / 255;
+            line[x] = qRgba(blended, blended, blended, 255);
+        }
+    }
 }
 
 void RegionMaskCanvas::paintSegment(const QPoint &from, const QPoint &to)
