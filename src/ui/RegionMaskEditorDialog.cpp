@@ -261,18 +261,21 @@ RegionMaskEditorDialog::RegionMaskEditorDialog(const QImage &source,
     m_mode->addItem(tr("Paint — convert"), true);
     m_mode->addItem(tr("Erase — preserve"), false);
     controls->addWidget(m_mode);
+    layout->addLayout(controls);
+
+    auto *actions = new QHBoxLayout();
     m_undo = new QPushButton(tr("Undo"), this);
     m_redo = new QPushButton(tr("Redo"), this);
     m_undo->setEnabled(false);
     m_redo->setEnabled(false);
-    controls->addWidget(m_undo);
-    controls->addWidget(m_redo);
+    actions->addWidget(m_undo);
+    actions->addWidget(m_redo);
     m_fillBlack = new QPushButton(tr("Fill: Preserve"), this);
     m_fillWhite = new QPushButton(tr("Fill: Convert"), this);
-    controls->addWidget(m_fillBlack);
-    controls->addWidget(m_fillWhite);
-    controls->addStretch(1);
-    layout->addLayout(controls);
+    actions->addWidget(m_fillBlack);
+    actions->addWidget(m_fillWhite);
+    actions->addStretch(1);
+    layout->addLayout(actions);
 
     auto *buttons = new QHBoxLayout();
     buttons->addStretch(1);
