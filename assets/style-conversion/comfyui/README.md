@@ -28,9 +28,17 @@ under ComfyUI `models/checkpoints` in the MakeSkin dialog. The MakeSkin strength
 value is mapped to KSampler denoise (0.65 for the default 65%).
 
 When a mask node ID is configured, MakeSkin validates that the configured
-LoadImage node is an ancestor of a `VAEEncodeForInpaint` node's `mask` input,
-and that inpaint node feeds the configured KSampler's `latent_image`. A
-disconnected mask node is rejected before any texture is uploaded.
+node is actually a `LoadImage` node and that it is an ancestor of a
+`VAEEncodeForInpaint` node's `mask` input, and that the inpaint node feeds the
+configured KSampler's `latent_image`. A disconnected or incorrectly typed
+mask node is rejected before any texture is uploaded.
+
+The desktop dialog defaults the mask LoadImage binding to node `9`. For a
+request without a painted region mask, MakeSkin uploads a generated all-white
+mask to that node so the starter inpainting graph can run without referring to
+the placeholder filename. A supplied grayscale mask is uploaded instead;
+MakeSkin also applies it again after inference, so protected black/gray areas
+are enforced centrally even if a workflow's inpainting behavior is imperfect.
 
 Use the workflow's API JSON export, not the regular UI workflow export.
 The ComfyUI provider is configured with node IDs so custom checkpoints,
