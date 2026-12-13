@@ -19,6 +19,11 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFormLayout>
+#include <QGraphicsView>
+#include <QGraphicsScene>
+#include <QGraphicsPixmapItem>
+#include <QPainter>
+#include <QSlider>
 #include <QHBoxLayout>
 #include <QImage>
 #include <QJsonDocument>
@@ -59,6 +64,92 @@ QString safeAssetId(QString value)
 }
 
 
+
+class TextureCompareView final : public QGraphicsView
+{
+public:
+    explicit TextureCompareView(QWidget *parent = nullptr) : QGraphicsView(parent)
+    {
+        setDragMode(QGraphicsView::ScrollHandDrag);
+        setRenderHint(QPainter::SmoothPixmapTransform);
+        setBackgroundBrush(palette().base());
+    }
+protected:
+    void wheelEvent(QWheelEvent *event) override
+    {
+        const qreal factor = event->angleDelta().y() > 0 ? 1.2 : 1.0 / 1.2;
+        scale(factor, factor);
+        event->accept();
+    }
+};
+
+class TextureCompareDialog final : public QDialog
+{
+public:
+    TextureCompareDialog(const QImage &source, const QImage &result,
+                         const QImage &mask, QWidget *parent = nullptr)
+        : QDialog(parent), m_source(source), m_result(result), m_mask(mask)
+    {
+        setWindowTitle(tr("Full-resolution Texture Comparison"));
+        resize(1000, 760);
+        auto *layout = new QVBoxLayout(this);
+        m_scene = new QGraphicsScene(this);
+        m_view = new TextureCompareView(this);
+        m_view->setScene(m_scene);
+        m_item = m_scene->addPixmap(QPixmap());
+        layout->addWidget(m_view, 1);
+        auto *controls = new QHBoxLayout();
+        controls->addWidget(new QLabel(tr("Result opacity"), this));
+        m_opacity = new QSlider(Qt::Horizontal, this);
+        m_opacity->setRange(0, 100);
+        m_opacity->setValue(50);
+        controls->addWidget(m_opacity, 1);
+        m_maskToggle = new QCheckBox(tr("Show conversion mask"), this);
+        m_maskToggle->setEnabled(!m_mask.isNull());
+        controls->addWidget(m_maskToggle);
+        auto *fit = new QPushButton(tr("Fit"), this);
+        controls->addWidget(fit);
+        layout->addLayout(controls);
+        connect(m_opacity, &QSlider::valueChanged, this, [this] { refresh(); });
+        connect(m_maskToggle, &QCheckBox::toggled, this, [this] { refresh(); });
+        connect(fit, &QPushButton::clicked, this, [this] {
+            m_view->resetTransform();
+            m_view->fitInView(m_item, Qt::KeepAspectRatio);
+        });
+        refresh();
+        m_view->fitInView(m_item, Qt::KeepAspectRatio);
+    }
+private:
+    void refresh()
+    {
+        QImage composed = m_source.convertToFormat(QImage::Format_ARGB32);
+        QPainter painter(&composed);
+        painter.setOpacity(m_opacity->value() / 100.0);
+        painter.drawImage(QPoint(0, 0), m_result);
+        painter.setOpacity(1.0);
+        if (m_maskToggle->isChecked() && !m_mask.isNull()) {
+            const QImage gray = m_mask.convertToFormat(QImage::Format_Grayscale8);
+            QImage tint(gray.size(), QImage::Format_ARGB32);
+            tint.fill(Qt::transparent);
+            for (int y = 0; y < gray.height(); ++y) {
+                const uchar *src = gray.constScanLine(y);
+                QRgb *dst = reinterpret_cast<QRgb *>(tint.scanLine(y));
+                for (int x = 0; x < gray.width(); ++x)
+                    dst[x] = qRgba(0, 150, 255, qBound(0, int(src[x] * 0.45), 115));
+            }
+            painter.drawImage(QPoint(0, 0), tint);
+        }
+        painter.end();
+        m_item->setPixmap(QPixmap::fromImage(composed));
+        m_scene->setSceneRect(m_item->boundingRect());
+    }
+    QImage m_source, m_result, m_mask;
+    QGraphicsScene *m_scene = nullptr;
+    TextureCompareView *m_view = nullptr;
+    QGraphicsPixmapItem *m_item = nullptr;
+    QSlider *m_opacity = nullptr;
+    QCheckBox *m_maskToggle = nullptr;
+};
 
 } // namespace
 
@@ -282,6 +373,28 @@ StyleConversionDialog::StyleConversionDialog(QWidget *parent)
     resultPreviewColumn->addWidget(m_resultPreview, 1);
     previewLayout->addLayout(sourcePreviewColumn, 1);
     previewLayout->addLayout(resultPreviewColumn, 1);
+    auto *compareButton = new QPushButton(tr("Compare Overlay..."), previewRow);
+    compareButton->setToolTip(tr("Open a full-resolution comparison. Use the mouse wheel to zoom and drag to pan."));
+    previewLayout->addWidget(compareButton);
+    connect(compareButton, &QPushButton::clicked, this, [this] {
+        const int row = m_batchQueue->currentRow();
+        if (row < 0 || !m_batchQueue->item(row)) {
+            QMessageBox::information(this, tr("Select a Material Slot"),
+                                     tr("Select a batch material slot to compare its source and converted result."));
+            return;
+        }
+        const QListWidgetItem *entry = m_batchQueue->item(row);
+        const QImage source(entry->data(Qt::UserRole + 1).toString());
+        const QImage result(entry->data(Qt::UserRole + 2).toString());
+        const QImage mask(entry->data(Qt::UserRole + 3).toString());
+        if (source.isNull() || result.isNull() || source.size() != result.size()) {
+            QMessageBox::information(this, tr("Comparison Unavailable"),
+                tr("A completed result with matching dimensions is required for this material slot."));
+            return;
+        }
+        TextureCompareDialog dialog(source, result, mask, this);
+        dialog.exec();
+    });
     layout->addWidget(previewRow);
     connect(m_source, &QLineEdit::textChanged, this, [this](const QString &path) {
         const QImage image(path);
