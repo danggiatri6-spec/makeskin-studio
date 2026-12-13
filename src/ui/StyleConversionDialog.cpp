@@ -337,7 +337,7 @@ StyleConversionDialog::StyleConversionDialog(QWidget *parent)
     m_model = new QLineEdit(QStringLiteral("REPLACE_WITH_INSTALLED_CHECKPOINT.safetensors"), this);
     form->addRow(tr("ComfyUI checkpoint filename"), m_model);
 
-    m_maskNode = new QLineEdit(this);
+    m_maskNode = new QLineEdit(QStringLiteral("9"), this);
     m_maskNode->setPlaceholderText(tr("Optional LoadImage node ID — required when a region mask is used"));
     m_maskNode->setToolTip(tr("Set this to the LoadImage node that receives the uploaded per-slot mask. The workflow must connect that node to an inpainting or latent-mask input."));
     form->addRow(tr("ComfyUI mask LoadImage node ID"), m_maskNode);
@@ -705,8 +705,7 @@ void StyleConversionDialog::startBatchConversion()
     config.negativePromptNodeId = QStringLiteral("4");
     config.samplerNodeId = QStringLiteral("6");
     config.saveImageNodeId = QStringLiteral("8");
-    config.maskImageNodeId = m_maskNode->text().trimmed().isEmpty()
-        ? QStringLiteral("9") : m_maskNode->text().trimmed();
+    config.maskImageNodeId = m_maskNode->text().trimmed();
     const QString modelId = m_model->text().trimmed();
     const int slotCount = batch.materials.size();
 
@@ -902,8 +901,7 @@ void StyleConversionDialog::startConversion()
     config.negativePromptNodeId = QStringLiteral("4");
     config.samplerNodeId = QStringLiteral("6");
     config.saveImageNodeId = QStringLiteral("8");
-    config.maskImageNodeId = m_maskNode->text().trimmed().isEmpty()
-        ? QStringLiteral("9") : m_maskNode->text().trimmed();
+    config.maskImageNodeId = m_maskNode->text().trimmed();
 
     const QString modelId = m_model->text().trimmed();
     m_run->setEnabled(false);
