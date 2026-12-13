@@ -52,6 +52,26 @@ int main(int argc, char **argv)
     canvas.undo();
     CHECK(qGray(canvas.maskImage().pixel(8, 8)) > 200);
 
+    RegionMaskCanvas soft(source, QImage());
+    soft.resize(160, 160);
+    soft.setBrushSize(8);
+    soft.setBrushHardness(0);
+    soft.setBrushOpacity(50);
+    soft.show();
+    QApplication::processEvents();
+    stroke(soft, center);
+    const QImage feathered = soft.maskImage();
+    CHECK(qGray(feathered.pixel(8, 8)) >= 100 && qGray(feathered.pixel(8, 8)) <= 155);
+    CHECK(qGray(feathered.pixel(12, 8)) < 10);
+    soft.fillMask(true);
+    CHECK(qGray(soft.maskImage().pixel(0, 0)) == 255);
+    soft.undo();
+    CHECK(qGray(soft.maskImage().pixel(8, 8)) >= 100);
+    soft.fillMask(false);
+    CHECK(qGray(soft.maskImage().pixel(8, 8)) == 0);
+    soft.undo();
+    CHECK(qGray(soft.maskImage().pixel(8, 8)) >= 100);
+
     RegionMaskCanvas fresh(source, QImage());
     CHECK(qGray(fresh.maskImage().pixel(0, 0)) == 0);
     CHECK(fresh.maskImage().size() == source.size());
