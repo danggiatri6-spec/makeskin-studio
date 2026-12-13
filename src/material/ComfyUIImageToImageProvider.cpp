@@ -277,7 +277,9 @@ bool ComfyUIImageToImageProvider::isAvailable(QString *reason) const
         !hasInput(m_config.samplerNodeId, QStringLiteral("denoise")) ||
         !hasInput(m_config.saveImageNodeId, QStringLiteral("images")) ||
         (!m_config.maskImageNodeId.isEmpty() &&
-         !hasInput(m_config.maskImageNodeId, QStringLiteral("image")))) {
+         (!hasInput(m_config.maskImageNodeId, QStringLiteral("image")) ||
+          workflow.value(m_config.maskImageNodeId).toObject()
+              .value(QStringLiteral("class_type")).toString() != QStringLiteral("LoadImage")))) {
         if (reason) *reason = QStringLiteral("ComfyUI workflow is missing one or more configured nodes or required inputs.");
         return false;
     }
@@ -356,13 +358,21 @@ bool ComfyUIImageToImageProvider::generate(const ImageToImageProviderRequest &re
         return false;
     }
 
-    if (request.hasRegionMask) {
-        if (m_config.maskImageNodeId.isEmpty()) {
-            result->error = QStringLiteral("A mask was supplied but the workflow has no mask-image node binding.");
-            return false;
+    if (request.hasRegionMask && m_config.maskImageNodeId.isEmpty()) {
+        result->error = QStringLiteral("A mask was supplied but the workflow has no mask-image node binding.");
+        return false;
+    }
+    if (!m_config.maskImageNodeId.isEmpty()) {
+        // The starter workflow always uses VAEEncodeForInpaint. Supply an all-white
+        // mask when the user did not paint one, otherwise ComfyUI would try to load
+        // the template's placeholder filename and fail before inference.
+        QImage effectiveMask = request.regionMask;
+        if (!request.hasRegionMask) {
+            effectiveMask = QImage(request.referenceImage.size(), QImage::Format_Grayscale8);
+            effectiveMask.fill(255);
         }
         QString maskName;
-        if (!uploadImage(manager, m_config.baseUrl, request.regionMask,
+        if (!uploadImage(manager, m_config.baseUrl, effectiveMask,
                          QStringLiteral("makeskin_region_mask_%1.png").arg(requestId), remaining(), &maskName, &error) ||
             !setNodeInput(&workflow, m_config.maskImageNodeId, QStringLiteral("image"),
                           maskName, &error)) {
