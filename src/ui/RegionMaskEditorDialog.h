@@ -23,6 +23,9 @@ public:
     QImage maskImage() const;
     void setBrushSize(int pixels);
     void setPaintWhite(bool enabled);
+    void setBrushHardness(int percent);
+    void setBrushOpacity(int percent);
+    void fillMask(bool white);
     void undo();
     void redo();
     bool canUndo() const noexcept;
@@ -42,6 +45,8 @@ private:
     QPoint imagePoint(const QPoint &widgetPoint) const;
     void beginStroke(const QPoint &point);
     void continueStroke(const QPoint &point);
+    void paintDab(const QPointF &point);
+    void paintSegment(const QPoint &from, const QPoint &to);
     void pushUndo();
 
     QImage m_source;
@@ -50,6 +55,8 @@ private:
     QVector<QImage> m_redo;
     QPoint m_lastPoint;
     int m_brushSize = 32;
+    int m_brushHardness = 80;
+    int m_brushOpacity = 100;
     bool m_paintWhite = true;
     bool m_drawing = false;
 };
@@ -69,9 +76,13 @@ private:
 
     RegionMaskCanvas *m_canvas = nullptr;
     QSpinBox *m_brushSize = nullptr;
+    QSpinBox *m_brushHardness = nullptr;
+    QSpinBox *m_brushOpacity = nullptr;
     QComboBox *m_mode = nullptr;
     QPushButton *m_undo = nullptr;
     QPushButton *m_redo = nullptr;
+    QPushButton *m_fillBlack = nullptr;
+    QPushButton *m_fillWhite = nullptr;
     QString m_savedPath;
     QString m_sourcePath;
 };
