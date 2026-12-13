@@ -170,7 +170,7 @@ void RegionMaskCanvas::beginStroke(const QPoint &point)
 
 void RegionMaskCanvas::continueStroke(const QPoint &point)
 {
-    if (!m_drawing) return;
+    if (!m_drawing || point == m_lastPoint) return;
     paintSegment(m_lastPoint, point);
     m_lastPoint = point;
     update();
