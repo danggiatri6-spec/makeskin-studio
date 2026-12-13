@@ -194,7 +194,9 @@ int main(int argc, char **argv)
     CHECK(qAbs(compositeOutput.pixelColor(20, 0).blue() - 125) <= 1);
 
     request.profile = profile;
+    request.input = maskedInput;
     request.regionMaskPath.clear();
+    request.outputRoot = QDir(root).filePath(QStringLiteral("variants-tampered-mask"));
     validatedMask.fill(255);
     CHECK(validatedMask.save(validatedMaskPath));
     request.outputRoot = QDir(root).filePath(QStringLiteral("variants-tampered-mask"));
