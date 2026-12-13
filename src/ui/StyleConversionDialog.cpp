@@ -24,6 +24,7 @@
 #include <QGraphicsPixmapItem>
 #include <QPainter>
 #include <QSlider>
+#include <QWheelEvent>
 #include <QHBoxLayout>
 #include <QImage>
 #include <QJsonDocument>
