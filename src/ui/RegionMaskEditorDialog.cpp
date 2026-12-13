@@ -14,6 +14,7 @@
 #include <QPen>
 #include <QPushButton>
 #include <QSaveFile>
+#include <QtMath>
 #include <QSpinBox>
 #include <QVBoxLayout>
 
@@ -230,8 +231,8 @@ RegionMaskEditorDialog::RegionMaskEditorDialog(const QImage &source,
     auto *layout = new QVBoxLayout(this);
     auto *help = new QLabel(
         tr("Paint over the texture to select regions for AI conversion. "
-           "Red overlay / white mask = convert; unpainted black = preserve source. "
-           "Brush size is measured in source texture pixels."), this);
+           "Red overlay / white mask = convert; black = preserve source. "
+           "Adjust brush size, hardness and opacity; use Fill to set the entire mask."), this);
     help->setWordWrap(true);
     layout->addWidget(help);
 
