@@ -9,6 +9,7 @@
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QRadialGradient>
 #include <QPaintEvent>
 #include <QPen>
 #include <QPushButton>
@@ -17,6 +18,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <cmath>
 
 RegionMaskCanvas::RegionMaskCanvas(const QImage &source, const QImage &mask,
                                    QWidget *parent)
@@ -49,6 +51,24 @@ void RegionMaskCanvas::setBrushSize(int pixels)
 void RegionMaskCanvas::setPaintWhite(bool enabled)
 {
     m_paintWhite = enabled;
+}
+
+void RegionMaskCanvas::setBrushHardness(int percent)
+{
+    m_brushHardness = qBound(0, percent, 100);
+}
+
+void RegionMaskCanvas::setBrushOpacity(int percent)
+{
+    m_brushOpacity = qBound(0, percent, 100);
+}
+
+void RegionMaskCanvas::fillMask(bool white)
+{
+    if (m_mask.isNull()) return;
+    pushUndo();
+    m_mask.fill(white ? Qt::white : Qt::black);
+    update();
 }
 
 QRectF RegionMaskCanvas::imageRect() const
@@ -105,31 +125,51 @@ void RegionMaskCanvas::pushUndo()
     emit historyChanged(canUndo(), canRedo());
 }
 
+void RegionMaskCanvas::paintDab(const QPointF &point)
+{
+    const qreal radius = qMax(0.5, m_brushSize / 2.0);
+    const qreal hardness = m_brushHardness / 100.0;
+    const QColor color = m_paintWhite ? Qt::white : Qt::black;
+    QRadialGradient gradient(point, radius);
+    gradient.setColorAt(0.0, QColor(color.red(), color.green(), color.blue(),
+                                    qRound(255.0 * m_brushOpacity / 100.0)));
+    gradient.setColorAt(hardness, QColor(color.red(), color.green(), color.blue(),
+                                         qRound(255.0 * m_brushOpacity / 100.0)));
+    gradient.setColorAt(1.0, QColor(color.red(), color.green(), color.blue(), 0));
+    QPainter painter(&m_mask);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(gradient);
+    painter.drawEllipse(QRectF(point.x() - radius, point.y() - radius,
+                               radius * 2.0, radius * 2.0));
+}
+
+void RegionMaskCanvas::paintSegment(const QPoint &from, const QPoint &to)
+{
+    const qreal dx = to.x() - from.x();
+    const qreal dy = to.y() - from.y();
+    const qreal distance = std::sqrt(dx * dx + dy * dy);
+    const qreal spacing = qMax(1.0, m_brushSize * 0.2);
+    const int steps = qMax(1, qCeil(distance / spacing));
+    for (int i = 0; i <= steps; ++i) {
+        const qreal t = static_cast<qreal>(i) / steps;
+        paintDab(QPointF(from.x() + dx * t, from.y() + dy * t));
+    }
+}
+
 void RegionMaskCanvas::beginStroke(const QPoint &point)
 {
     pushUndo();
     m_drawing = true;
     m_lastPoint = point;
-    QPainter painter(&m_mask);
-    QPen pen(m_paintWhite ? Qt::white : Qt::black);
-    pen.setWidth(m_brushSize);
-    pen.setCapStyle(Qt::RoundCap);
-    pen.setJoinStyle(Qt::RoundJoin);
-    painter.setPen(pen);
-    painter.drawPoint(point);
+    paintDab(point);
     update();
 }
 
 void RegionMaskCanvas::continueStroke(const QPoint &point)
 {
     if (!m_drawing) return;
-    QPainter painter(&m_mask);
-    QPen pen(m_paintWhite ? Qt::white : Qt::black);
-    pen.setWidth(m_brushSize);
-    pen.setCapStyle(Qt::RoundCap);
-    pen.setJoinStyle(Qt::RoundJoin);
-    painter.setPen(pen);
-    painter.drawLine(m_lastPoint, point);
+    paintSegment(m_lastPoint, point);
     m_lastPoint = point;
     update();
 }
@@ -204,6 +244,16 @@ RegionMaskEditorDialog::RegionMaskEditorDialog(const QImage &source,
     m_brushSize->setRange(1, 2048);
     m_brushSize->setValue(32);
     controls->addWidget(m_brushSize);
+    controls->addWidget(new QLabel(tr("Hardness (%)"), this));
+    m_brushHardness = new QSpinBox(this);
+    m_brushHardness->setRange(0, 100);
+    m_brushHardness->setValue(80);
+    controls->addWidget(m_brushHardness);
+    controls->addWidget(new QLabel(tr("Opacity (%)"), this));
+    m_brushOpacity = new QSpinBox(this);
+    m_brushOpacity->setRange(0, 100);
+    m_brushOpacity->setValue(100);
+    controls->addWidget(m_brushOpacity);
     controls->addSpacing(12);
     controls->addWidget(new QLabel(tr("Mode"), this));
     m_mode = new QComboBox(this);
@@ -216,6 +266,10 @@ RegionMaskEditorDialog::RegionMaskEditorDialog(const QImage &source,
     m_redo->setEnabled(false);
     controls->addWidget(m_undo);
     controls->addWidget(m_redo);
+    m_fillBlack = new QPushButton(tr("Fill: Preserve"), this);
+    m_fillWhite = new QPushButton(tr("Fill: Convert"), this);
+    controls->addWidget(m_fillBlack);
+    controls->addWidget(m_fillWhite);
     controls->addStretch(1);
     layout->addLayout(controls);
 
@@ -229,6 +283,14 @@ RegionMaskEditorDialog::RegionMaskEditorDialog(const QImage &source,
 
     connect(m_brushSize, qOverload<int>(&QSpinBox::valueChanged),
             m_canvas, &RegionMaskCanvas::setBrushSize);
+    connect(m_brushHardness, qOverload<int>(&QSpinBox::valueChanged),
+            m_canvas, &RegionMaskCanvas::setBrushHardness);
+    connect(m_brushOpacity, qOverload<int>(&QSpinBox::valueChanged),
+            m_canvas, &RegionMaskCanvas::setBrushOpacity);
+    connect(m_fillBlack, &QPushButton::clicked, this,
+            [this]() { m_canvas->fillMask(false); });
+    connect(m_fillWhite, &QPushButton::clicked, this,
+            [this]() { m_canvas->fillMask(true); });
     connect(m_mode, qOverload<int>(&QComboBox::currentIndexChanged),
             this, [this](int index) { m_canvas->setPaintWhite(index == 0); });
     connect(m_undo, &QPushButton::clicked, m_canvas, &RegionMaskCanvas::undo);
