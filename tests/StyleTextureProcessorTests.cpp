@@ -274,5 +274,34 @@ int main(int argc, char **argv)
     CHECK(qGray(maskCanvas.maskImage().pixel(39, 32)) < 30);
     CHECK(maskCanvas.maskImage().size() == maskEditorSource.size());
 
+    // Soft-edge brush: hardness 0 creates a feathered edge and 50% opacity
+    // produces a partially covered center pixel.
+    RegionMaskCanvas softCanvas(maskEditorSource, QImage());
+    softCanvas.resize(520, 360);
+    softCanvas.setBrushSize(20);
+    softCanvas.setBrushHardness(0);
+    softCanvas.setBrushOpacity(50);
+    softCanvas.setPaintWhite(true);
+    softCanvas.show();
+    QApplication::processEvents();
+    QMouseEvent softPress(QEvent::MouseButtonPress, maskCenter,
+                          Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(&softCanvas, &softPress);
+    QMouseEvent softRelease(QEvent::MouseButtonRelease, maskCenter,
+                            Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(&softCanvas, &softRelease);
+    const QImage softMask = softCanvas.maskImage();
+    CHECK(qGray(softMask.pixel(32, 32)) >= 100 && qGray(softMask.pixel(32, 32)) <= 155);
+    CHECK(qGray(softMask.pixel(42, 32)) < 10);
+
+    softCanvas.fillMask(true);
+    CHECK(qGray(softCanvas.maskImage().pixel(0, 0)) == 255);
+    softCanvas.undo();
+    CHECK(qGray(softCanvas.maskImage().pixel(32, 32)) >= 100);
+    softCanvas.fillMask(false);
+    CHECK(qGray(softCanvas.maskImage().pixel(32, 32)) == 0);
+    softCanvas.undo();
+    CHECK(qGray(softCanvas.maskImage().pixel(32, 32)) >= 100);
+
     return 0;
 }
