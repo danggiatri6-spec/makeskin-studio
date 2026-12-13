@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "target_style": "semi_realistic",
+  "strength": 65,
+  "preserve_original_design": true,
+  "preserve_source_assets": true,
+  "preserve_uv_layout": true,
+  "preserve_topology": true,
+  "preserve_rig_and_weights": true,
+  "categories": [
+    "shape",
+    "skin",
+    "cloth",
+    "hair",
+    "shoes",
+    "accessories"
+  ]
+}

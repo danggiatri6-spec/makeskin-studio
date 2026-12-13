@@ -8,8 +8,11 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets OpenGL OpenGLWidgets LinguistTools)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets OpenGL OpenGLWidgets LinguistTools Network)
 find_package(ZLIB REQUIRED)
+
+# Local AI texture provider integration (ComfyUI) uses Qt Network.
+# Its synchronous HTTP client is exercised by a dedicated configuration test.
 
 qt_add_executable(MakeSkinStudio
     src/main.cpp
@@ -26,6 +29,10 @@ qt_add_executable(MakeSkinStudio
     src/ui/FusionPanel.cpp
     src/ui/FusionPanel.h
     src/ui/SkinAssetBrowserDialog.cpp
+    src/ui/StyleConversionDialog.cpp
+    src/ui/StyleConversionDialog.h
+    src/ui/RegionMaskEditorDialog.cpp
+    src/ui/RegionMaskEditorDialog.h
     src/ui/SkinAssetBrowserDialog.h
     src/ui/AssetLibraryDock.cpp
     src/ui/AssetLibraryDock.h
@@ -49,9 +56,29 @@ qt_add_executable(MakeSkinStudio
     src/material/MacroTargetStack.h
     src/material/AvatarStyleProfile.cpp
     src/material/AvatarStyleProfile.h
+    src/material/StyleConversionProfile.cpp
+    src/material/StyleConversionProfile.h
+    src/material/StyleTextureInput.cpp
+    src/material/StyleTextureInput.h
+    src/material/StyleTextureProcessor.cpp
+    src/material/StyleTextureProcessor.h
+    src/material/StyleTextureBatchProcessor.cpp
+    src/material/StyleTextureBatchProcessor.h
+    src/material/StyleTextureBatchManifest.cpp
+    src/material/StyleTextureBatchManifest.h
+    src/material/DeterministicColorGradeBackend.cpp
+    src/material/DeterministicColorGradeBackend.h
+    src/material/IStyleTextureBackend.h
+    src/material/StylePromptPolicy.cpp
+    src/material/StylePromptPolicy.h
+    src/material/IImageToImageProvider.h
+    src/material/AIStyleTextureBackend.cpp
+    src/material/AIStyleTextureBackend.h
+    src/material/ComfyUIImageToImageProvider.cpp
+    src/material/ComfyUIImageToImageProvider.h
 )
 
-target_link_libraries(MakeSkinStudio PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets ZLIB::ZLIB)
+target_link_libraries(MakeSkinStudio PRIVATE Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets Qt6::Network ZLIB::ZLIB)
 target_include_directories(MakeSkinStudio PRIVATE src)
 
 if(WIN32)
@@ -132,6 +159,124 @@ if(BUILD_TESTING)
     add_test(NAME AvatarStyleProfileTests COMMAND AvatarStyleProfileTests)
     set_tests_properties(AvatarStyleProfileTests PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 
+    add_executable(StyleConversionProfileTests
+        tests/StyleConversionProfileTests.cpp
+        src/material/StyleConversionProfile.cpp
+        src/material/StyleConversionProfile.h
+    )
+    target_include_directories(StyleConversionProfileTests PRIVATE src)
+    target_link_libraries(StyleConversionProfileTests PRIVATE Qt6::Core)
+    add_test(NAME StyleConversionProfileTests COMMAND StyleConversionProfileTests)
+
+    add_executable(StylePromptPolicyTests
+        tests/StylePromptPolicyTests.cpp
+        src/material/StylePromptPolicy.cpp
+        src/material/StylePromptPolicy.h
+        src/material/StyleConversionProfile.cpp
+        src/material/StyleConversionProfile.h
+    )
+    target_include_directories(StylePromptPolicyTests PRIVATE src)
+    target_link_libraries(StylePromptPolicyTests PRIVATE Qt6::Core)
+    add_test(NAME StylePromptPolicyTests COMMAND StylePromptPolicyTests)
+
+    add_executable(AIStyleTextureBackendTests
+        tests/AIStyleTextureBackendTests.cpp
+        src/material/AIStyleTextureBackend.cpp
+        src/material/AIStyleTextureBackend.h
+        src/material/IImageToImageProvider.h
+        src/material/StylePromptPolicy.cpp
+        src/material/StylePromptPolicy.h
+        src/material/StyleConversionProfile.cpp
+        src/material/StyleConversionProfile.h
+        src/material/IStyleTextureBackend.h
+    )
+    target_include_directories(AIStyleTextureBackendTests PRIVATE src)
+    target_link_libraries(AIStyleTextureBackendTests PRIVATE Qt6::Core Qt6::Gui)
+    add_test(NAME AIStyleTextureBackendTests COMMAND AIStyleTextureBackendTests)
+
+    add_executable(ComfyUIImageToImageProviderTests
+        tests/ComfyUIImageToImageProviderTests.cpp
+        src/material/ComfyUIImageToImageProvider.cpp
+        src/material/ComfyUIImageToImageProvider.h
+        src/material/IImageToImageProvider.h
+    )
+    target_include_directories(ComfyUIImageToImageProviderTests PRIVATE src)
+    target_link_libraries(ComfyUIImageToImageProviderTests PRIVATE Qt6::Core Qt6::Gui Qt6::Network)
+    add_test(NAME ComfyUIImageToImageProviderTests COMMAND ComfyUIImageToImageProviderTests)
+
+    add_executable(RegionMaskEditorTests
+        tests/RegionMaskEditorTests.cpp
+        src/ui/RegionMaskEditorDialog.cpp
+        src/ui/RegionMaskEditorDialog.h
+    )
+    target_include_directories(RegionMaskEditorTests PRIVATE src)
+    target_link_libraries(RegionMaskEditorTests PRIVATE Qt6::Widgets)
+    add_test(NAME RegionMaskEditorTests COMMAND RegionMaskEditorTests)
+    set_tests_properties(RegionMaskEditorTests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+    add_executable(StyleTextureInputTests
+        tests/StyleTextureInputTests.cpp
+        src/material/StyleTextureInput.cpp
+        src/material/StyleTextureInput.h
+    )
+    target_include_directories(StyleTextureInputTests PRIVATE src)
+    target_link_libraries(StyleTextureInputTests PRIVATE Qt6::Core Qt6::Gui)
+    add_test(NAME StyleTextureInputTests COMMAND StyleTextureInputTests)
+
+    # The processor suite also exercises the Qt region-mask painting canvas.
+    add_executable(StyleTextureProcessorTests
+        tests/StyleTextureProcessorTests.cpp
+        src/ui/RegionMaskEditorDialog.cpp
+        src/ui/RegionMaskEditorDialog.h
+        src/material/StyleConversionProfile.cpp
+        src/material/StyleConversionProfile.h
+        src/material/StyleTextureInput.cpp
+        src/material/StyleTextureInput.h
+        src/material/StyleTextureProcessor.cpp
+        src/material/StyleTextureProcessor.h
+        src/material/DeterministicColorGradeBackend.cpp
+        src/material/DeterministicColorGradeBackend.h
+        src/material/IStyleTextureBackend.h
+        src/material/IImageToImageProvider.h
+        src/material/AIStyleTextureBackend.cpp
+        src/material/AIStyleTextureBackend.h
+        src/material/StylePromptPolicy.cpp
+        src/material/StylePromptPolicy.h
+    )
+    target_include_directories(StyleTextureProcessorTests PRIVATE src)
+    target_link_libraries(StyleTextureProcessorTests PRIVATE Qt6::Widgets Qt6::Gui)
+    add_test(NAME StyleTextureProcessorTests COMMAND StyleTextureProcessorTests)
+    set_tests_properties(StyleTextureProcessorTests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+    add_executable(StyleTextureBatchProcessorTests
+        tests/StyleTextureBatchProcessorTests.cpp
+        src/material/StyleConversionProfile.cpp
+        src/material/StyleConversionProfile.h
+        src/material/StyleTextureInput.cpp
+        src/material/StyleTextureInput.h
+        src/material/StyleTextureProcessor.cpp
+        src/material/StyleTextureProcessor.h
+        src/material/StyleTextureBatchProcessor.cpp
+        src/material/StyleTextureBatchProcessor.h
+        src/material/DeterministicColorGradeBackend.cpp
+        src/material/DeterministicColorGradeBackend.h
+        src/material/IStyleTextureBackend.h
+    )
+    target_include_directories(StyleTextureBatchProcessorTests PRIVATE src)
+    target_link_libraries(StyleTextureBatchProcessorTests PRIVATE Qt6::Core Qt6::Gui)
+    add_test(NAME StyleTextureBatchProcessorTests COMMAND StyleTextureBatchProcessorTests)
+
+    add_executable(StyleTextureBatchManifestTests
+        tests/StyleTextureBatchManifestTests.cpp
+        src/material/StyleTextureBatchManifest.cpp
+        src/material/StyleTextureBatchManifest.h
+        src/material/StyleTextureInput.cpp
+        src/material/StyleTextureInput.h
+    )
+    target_include_directories(StyleTextureBatchManifestTests PRIVATE src)
+    target_link_libraries(StyleTextureBatchManifestTests PRIVATE Qt6::Core Qt6::Gui)
+    add_test(NAME StyleTextureBatchManifestTests COMMAND StyleTextureBatchManifestTests)
+
     add_executable(UVGuideLayerTests
         tests/UVGuideLayerTests.cpp
         src/ui/UVEditor.cpp
@@ -192,12 +337,22 @@ add_custom_command(TARGET MakeSkinStudio POST_BUILD
             "$<TARGET_FILE_DIR:MakeSkinStudio>/assets/avatar-styles"
 )
 
+add_custom_command(TARGET MakeSkinStudio POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_SOURCE_DIR}/assets/style-conversion"
+            "$<TARGET_FILE_DIR:MakeSkinStudio>/assets/style-conversion"
+)
+
 install(DIRECTORY "${CMAKE_SOURCE_DIR}/assets/makehuman/"
         DESTINATION bin/assets/makehuman
         OPTIONAL)
 
 install(DIRECTORY "${CMAKE_SOURCE_DIR}/assets/avatar-styles/"
         DESTINATION bin/assets/avatar-styles
+        OPTIONAL)
+
+install(DIRECTORY "${CMAKE_SOURCE_DIR}/assets/style-conversion/"
+        DESTINATION bin/assets/style-conversion
         OPTIONAL)
 
 

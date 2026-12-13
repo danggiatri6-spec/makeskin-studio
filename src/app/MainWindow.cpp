@@ -7,6 +7,7 @@
 #include "ui/ShapeEditorDock.h"
 #include "ui/Preview3D.h"
 #include "ui/SkinAssetBrowserDialog.h"
+#include "ui/StyleConversionDialog.h"
 #include "ui/UVEditor.h"
 #include "uv/UVGuideGenerator.h"
 
@@ -594,6 +595,18 @@ void MainWindow::createMenus()
     auto *exportMaterial = fileMenu->addAction(tr("Export Combined Skin + MHMAT..."));
     connect(exportMaterial, &QAction::triggered, this, &MainWindow::exportMaterialFile);
     fileMenu->addSeparator();
+
+    auto *styleMenu = menuBar()->addMenu(tr("&Style Conversion"));
+    auto *aiStyleConversion = styleMenu->addAction(tr("AI Texture Style Conversion..."));
+    connect(aiStyleConversion, &QAction::triggered, this, [this] {
+        StyleConversionDialog dialog(this);
+        dialog.exec();
+    });
+    styleMenu->addSeparator();
+    auto *styleDocs = styleMenu->addAction(tr("Open Style Conversion Documentation"));
+    connect(styleDocs, &QAction::triggered, this, [] {
+        QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/danggiatri6-spec/makeskin-studio/blob/work/style-conversion-profile-core/docs/STYLE_CONVERSION_ENGINE.md")));
+    });
 
     auto *makeHumanMenu = menuBar()->addMenu(tr("&MakeHuman Assets"));
     auto *loadSkin = makeHumanMenu->addAction(tr("Load MakeHuman Skin..."));
