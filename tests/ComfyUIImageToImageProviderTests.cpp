@@ -57,6 +57,14 @@ int main(int argc, char **argv)
     ComfyUIImageToImageProvider maskConfigured(config);
     CHECK(maskConfigured.isAvailable(&reason));
 
+    // The configured mask binding must be a LoadImage node, not merely any
+    // node with an input named "image" (e.g. ImageToMask).
+    config.maskImageNodeId = QStringLiteral("7");
+    ComfyUIImageToImageProvider wrongMaskNode(config);
+    CHECK(!wrongMaskNode.isAvailable(&reason));
+    CHECK(reason.contains(QStringLiteral("missing one or more configured nodes")));
+    config.maskImageNodeId = QStringLiteral("6");
+
     // A LoadImage node alone is not enough: reject a mask disconnected from
     // VAEEncodeForInpaint even though the configured node and image input exist.
     QByteArray disconnected = templateJson;
