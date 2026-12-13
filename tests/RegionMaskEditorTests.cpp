@@ -37,7 +37,7 @@ int main(int argc, char **argv)
 
     // QWidget enforces a 520x360 minimum; use the actual displayed image center
     // instead of assuming resize(160, 160) changes the widget's effective size.
-    const QPoint center = canvas.rect().center();
+    const QPoint center(canvas.width() / 2, canvas.height() / 2);
     stroke(canvas, center);
     CHECK(qGray(canvas.maskImage().pixel(8, 8)) > 200);
     CHECK(qGray(canvas.maskImage().pixel(0, 0)) == 0);
@@ -61,7 +61,7 @@ int main(int argc, char **argv)
     soft.setBrushOpacity(50);
     soft.show();
     QApplication::processEvents();
-    const QPoint softCenter = soft.rect().center();
+    const QPoint softCenter(soft.width() / 2, soft.height() / 2);
     stroke(soft, softCenter);
     const QImage feathered = soft.maskImage();
     CHECK(qGray(feathered.pixel(8, 8)) >= 100 && qGray(feathered.pixel(8, 8)) <= 155);
