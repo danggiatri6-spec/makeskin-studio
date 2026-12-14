@@ -64,7 +64,7 @@ int main()
     const auto unicodeFile = unicodeRoot / std::filesystem::u8path(u8"皮肤.mhmat");
     {
         std::ofstream output(unicodeFile, std::ios::binary);
-        output << "name Unicode Test\\n";
+        output << "name Unicode Test\n";
     }
     makeskin::MhMatDocument unicodeDocument;
     require(unicodeDocument.loadFromFile(unicodeFile.u8string(), &error),
