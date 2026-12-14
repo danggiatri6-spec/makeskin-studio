@@ -1,6 +1,8 @@
 #include "material/MhMatDocument.h"
 
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <string>
 
@@ -45,6 +47,31 @@ int main()
                 "materials/skin.mhmat", "textures/skin.png") ==
             "materials/textures/skin.png",
             "resolves relative texture path");
+
+    require(makeskin::MhMatDocument::resolveTexturePath(
+                "materials/skin.mhmat", "../outside.png").empty(),
+            "rejects parent-directory texture traversal");
+    require(makeskin::MhMatDocument::resolveTexturePath(
+                "materials/skin.mhmat", "/outside/secret.png").empty(),
+            "rejects absolute texture references");
+    require(makeskin::MhMatDocument::resolveTexturePath(
+                "materials/skin.mhmat", R"(\\\\server\\share\\secret.png)").empty(),
+            "rejects UNC texture references");
+
+    const auto unicodeRoot = std::filesystem::temp_directory_path() /
+        std::filesystem::u8path(u8"MakeSkin_日本語_测试");
+    std::filesystem::create_directories(unicodeRoot);
+    const auto unicodeFile = unicodeRoot / std::filesystem::u8path(u8"皮肤.mhmat");
+    {
+        std::ofstream output(unicodeFile, std::ios::binary);
+        output << "name Unicode Test\\n";
+    }
+    makeskin::MhMatDocument unicodeDocument;
+    require(unicodeDocument.loadFromFile(unicodeFile.u8string(), &error),
+            "loads files from non-ASCII paths");
+    require(unicodeDocument.value("name") == "Unicode Test",
+            "reads content from non-ASCII paths");
+    std::filesystem::remove_all(unicodeRoot);
 
     require(!document.parse("missingValue\n", &error), "malformed line rejected");
     require(!error.empty(), "parse error explains malformed line");
