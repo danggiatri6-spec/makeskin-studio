@@ -89,7 +89,8 @@ inline std::string resolveContainedAssetPath(const std::string& descriptorFile,
         if (!isWithinDirectory(root, canonicalCandidate))
             return {};
 
-        return candidate.generic_string();
+        const auto originalDescriptor = std::filesystem::u8path(descriptorFile);
+        return (originalDescriptor.parent_path() / ref).lexically_normal().generic_string();
     } catch (const std::filesystem::filesystem_error&) {
         return {};
     } catch (const std::exception&) {
