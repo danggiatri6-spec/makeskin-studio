@@ -205,10 +205,13 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
     // Explicit editor composites remain higher-priority preview overrides.
     QHash<QString, QImage> importedMaterialImages;
     if (!materialLibraryReference.isEmpty()) {
-        const QString materialPath = QFileInfo(path).absoluteDir().filePath(materialLibraryReference);
+        const std::string safeMaterialPath = makeskin::MtlDocument::resolveTexturePath(
+            path.toStdString(), materialLibraryReference.toStdString());
         makeskin::MtlDocument materialDocument;
         std::string materialError;
-        if (materialDocument.loadFromFile(materialPath.toStdString(), &materialError)) {
+        if (!safeMaterialPath.empty() &&
+            materialDocument.loadFromFile(safeMaterialPath, &materialError)) {
+            const QString materialPath = QString::fromUtf8(safeMaterialPath.c_str());
             for (const auto &material : materialDocument.materials()) {
                 const std::string rawMap = material.value("map_Kd");
                 if (rawMap.empty()) continue;
