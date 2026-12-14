@@ -82,7 +82,7 @@ int main()
     const auto unicodeFile = unicodeRoot / std::filesystem::u8path(u8"材质.mtl");
     {
         std::ofstream output(unicodeFile, std::ios::binary);
-        output << "newmtl Unicode_Material\\nKd 0.8 0.6 0.5\\n";
+        output << "newmtl Unicode_Material\nKd 0.8 0.6 0.5\n";
     }
     makeskin::MtlDocument unicodeDocument;
     require(unicodeDocument.loadFromFile(unicodeFile.u8string(), &error),
