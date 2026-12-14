@@ -43,6 +43,12 @@ int main()
         proxyPath.string(), document.materialFile(), ".mhmat");
     assert(std::filesystem::exists(mesh));
     assert(std::filesystem::exists(material));
+    assert(makeskin::MhProxyDocument::resolveReferencePath(
+        proxyPath.string(), "../outside.obj", ".obj").empty());
+    assert(makeskin::MhProxyDocument::resolveReferencePath(
+        proxyPath.string(), "/outside/secret.obj", ".obj").empty());
+    assert(makeskin::MhProxyDocument::resolveReferencePath(
+        proxyPath.string(), R"(\\\\server\\share\\secret.obj)", ".obj").empty());
 
     {
         std::ofstream invalid(root / "invalid.proxy");
