@@ -1,6 +1,8 @@
 #include "material/MtlDocument.h"
 
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <string>
 
@@ -73,6 +75,21 @@ int main()
     require(makeskin::MtlDocument::resolveTexturePath(
                 "models/avatar/materials/avatar.mtl", R"(\\\\server\\share\\secret.png)").empty(),
             "rejects UNC texture references");
+
+    const auto unicodeRoot = std::filesystem::temp_directory_path() /
+        std::filesystem::u8path(u8"MakeSkin_MTL_日本語");
+    std::filesystem::create_directories(unicodeRoot);
+    const auto unicodeFile = unicodeRoot / std::filesystem::u8path(u8"材质.mtl");
+    {
+        std::ofstream output(unicodeFile, std::ios::binary);
+        output << "newmtl Unicode_Material\\nKd 0.8 0.6 0.5\\n";
+    }
+    makeskin::MtlDocument unicodeDocument;
+    require(unicodeDocument.loadFromFile(unicodeFile.u8string(), &error),
+            "loads MTL files from non-ASCII paths");
+    require(unicodeDocument.material("unicode_material") != nullptr,
+            "parses MTL content from non-ASCII paths");
+    std::filesystem::remove_all(unicodeRoot);
     require(!document.parse("Kd 1 1 1\n", &error),
             "property before newmtl is rejected");
     require(!error.empty(), "parse error includes a diagnostic");
