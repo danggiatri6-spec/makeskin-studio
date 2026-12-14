@@ -52,7 +52,7 @@ inline std::string resolveContainedAssetPath(const std::string& descriptorFile,
             ref.has_root_directory())
             return {};
 
-        const std::string normalizedReference = ref.generic_string();
+        const std::string normalizedReference = ref.generic_u8string();
         if (normalizedReference.rfind("//", 0) == 0 ||
             normalizedReference.rfind("\\\\", 0) == 0 ||
             (normalizedReference.size() >= 2 &&
@@ -90,7 +90,7 @@ inline std::string resolveContainedAssetPath(const std::string& descriptorFile,
             return {};
 
         const auto originalDescriptor = std::filesystem::u8path(descriptorFile);
-        return (originalDescriptor.parent_path() / ref).lexically_normal().generic_string();
+        return (originalDescriptor.parent_path() / ref).lexically_normal().generic_u8string();
     } catch (const std::filesystem::filesystem_error&) {
         return {};
     } catch (const std::exception&) {
