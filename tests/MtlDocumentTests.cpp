@@ -63,6 +63,16 @@ int main()
                 "models/avatar/materials/avatar.mtl", "textures/skin.png") ==
             "models/avatar/materials/textures/skin.png",
             "relative texture path resolves against MTL directory");
+
+    require(makeskin::MtlDocument::resolveTexturePath(
+                "models/avatar/materials/avatar.mtl", "../outside.png").empty(),
+            "rejects parent-directory texture traversal");
+    require(makeskin::MtlDocument::resolveTexturePath(
+                "models/avatar/materials/avatar.mtl", "C:/outside/secret.png").empty(),
+            "rejects Windows absolute texture references");
+    require(makeskin::MtlDocument::resolveTexturePath(
+                "models/avatar/materials/avatar.mtl", R"(\\\\server\\share\\secret.png)").empty(),
+            "rejects UNC texture references");
     require(!document.parse("Kd 1 1 1\n", &error),
             "property before newmtl is rejected");
     require(!error.empty(), "parse error includes a diagnostic");
