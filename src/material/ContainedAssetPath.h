@@ -1,8 +1,11 @@
 #pragma once
 
+#include <cctype>
+#include <exception>
 #include <filesystem>
 #include <string>
 #include <system_error>
+#include <utility>
 
 #ifdef _WIN32
 #include <cwchar>
