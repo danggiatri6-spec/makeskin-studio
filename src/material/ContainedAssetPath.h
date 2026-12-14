@@ -69,6 +69,7 @@ inline std::string resolveContainedAssetPath(const std::string& descriptorFile,
             std::filesystem::u8path(descriptorFile)).lexically_normal();
         const auto root = std::filesystem::weakly_canonical(descriptor.parent_path());
         auto candidate = (descriptor.parent_path() / ref).lexically_normal();
+        bool appendedExtension = false;
 
         // Do not probe the filesystem until lexical containment is established.
         const auto lexicalRoot = std::filesystem::weakly_canonical(descriptor.parent_path());
@@ -81,8 +82,10 @@ inline std::string resolveContainedAssetPath(const std::string& descriptorFile,
             auto withExtension = candidate;
             withExtension += defaultExtension;
             const auto canonicalWithExtension = std::filesystem::weakly_canonical(withExtension);
-            if (isWithinDirectory(root, canonicalWithExtension))
+            if (isWithinDirectory(root, canonicalWithExtension)) {
                 candidate = std::move(withExtension);
+                appendedExtension = true;
+            }
         }
 
         const auto canonicalCandidate = std::filesystem::weakly_canonical(candidate);
@@ -90,7 +93,10 @@ inline std::string resolveContainedAssetPath(const std::string& descriptorFile,
             return {};
 
         const auto originalDescriptor = std::filesystem::u8path(descriptorFile);
-        return (originalDescriptor.parent_path() / ref).lexically_normal().generic_u8string();
+        auto result = (originalDescriptor.parent_path() / ref).lexically_normal();
+        if (appendedExtension)
+            result += defaultExtension;
+        return result.generic_u8string();
     } catch (const std::filesystem::filesystem_error&) {
         return {};
     } catch (const std::exception&) {
