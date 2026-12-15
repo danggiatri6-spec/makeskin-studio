@@ -1,6 +1,8 @@
 #pragma once
 
 #include <QDockWidget>
+#include <QFutureWatcher>
+#include <QVariant>
 #include <QString>
 
 class QLabel;
@@ -25,4 +27,5 @@ private:
     QTreeWidget *m_tree = nullptr;
     QLineEdit *m_search = nullptr;
     QLabel *m_status = nullptr;
+    QFutureWatcher<QVariantList> *m_scanWatcher = nullptr;
 };
