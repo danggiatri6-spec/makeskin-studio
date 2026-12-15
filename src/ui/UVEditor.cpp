@@ -139,7 +139,7 @@ bool UVEditor::addPhotoLayer(const QString &path)
     emitSelectedLayerChanged();
     emit layerListChanged();
     emit layerSelectionChanged(selectedLayerIndex());
-    updateComposite();
+    scheduleCompositeUpdate();
     return true;
 }
 
@@ -200,7 +200,7 @@ void UVEditor::setPhotoLayerVisible(int index, bool visible)
     auto *item = m_photoLayers.at(index);
     item->setVisible(visible);
     if (!visible && item->isSelected()) item->setSelected(false);
-    updateComposite();
+    scheduleCompositeUpdate();
     emit layerListChanged();
     emitSelectedLayerChanged();
     emit layerSelectionChanged(selectedLayerIndex());
@@ -225,7 +225,7 @@ void UVEditor::movePhotoLayer(int index, int direction)
     updateLayerStack();
     selectPhotoLayer(target);
     emit layerListChanged();
-    updateComposite();
+    scheduleCompositeUpdate();
 }
 
 void UVEditor::updateLayerStack()
@@ -272,7 +272,7 @@ void UVEditor::setSelectedLayerMask(int shape, int featherPixels)
     if (!item) return;
     item->setData(LayerMaskShapeData, qBound(0, shape, 1));
     item->setData(LayerFeatherData, qBound(0, featherPixels, 128));
-    updateComposite();
+    scheduleCompositeUpdate();
 }
 
 void UVEditor::setSelectedLayerTransform(qreal scalePercent, qreal rotationDegrees, int opacityPercent)
@@ -285,7 +285,7 @@ void UVEditor::setSelectedLayerTransform(qreal scalePercent, qreal rotationDegre
     item->setRotation(qBound(-180.0, rotationDegrees, 180.0));
     item->setOpacity(qBound(0, opacityPercent, 100) / 100.0);
     emitSelectedLayerChanged();
-    updateComposite();
+    scheduleCompositeUpdate();
 }
 
 void UVEditor::resetSelectedPhotoLayer()
@@ -297,7 +297,7 @@ void UVEditor::resetSelectedPhotoLayer()
     item->setOpacity(0.85);
     item->setPos(item->data(OriginalPositionData).toPointF());
     emitSelectedLayerChanged();
-    updateComposite();
+    scheduleCompositeUpdate();
 }
 
 QImage UVEditor::compositeImage() const
