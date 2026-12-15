@@ -45,6 +45,13 @@ int resolveObjIndex(int index, int count)
 {
     return index > 0 ? index - 1 : count + index;
 }
+
+bool parseFiniteFloat(const QByteArray& token, float& value)
+{
+    bool ok = false;
+    value = QString::fromLatin1(token).toFloat(&ok);
+    return ok && std::isfinite(value);
+}
 }
 
 Preview3D::Preview3D(QWidget *parent) : QOpenGLWidget(parent)
@@ -125,15 +132,38 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
         const QList<QByteArray> values = raw.simplified().split(' ');
         if (values.isEmpty()) continue;
 
-        if (values[0] == "v" && values.size() >= 4) {
-            QVector3D p(values[1].toFloat(), values[2].toFloat(), values[3].toFloat());
+        if (values[0] == "v") {
+            float x = 0.0f, y = 0.0f, z = 0.0f;
+            if (values.size() < 4 ||
+                !parseFiniteFloat(values[1], x) ||
+                !parseFiniteFloat(values[2], y) ||
+                !parseFiniteFloat(values[3], z)) {
+                if (error) *error = "OBJ vertex contains a missing, invalid or non-finite coordinate.";
+                return false;
+            }
+            const QVector3D p(x, y, z);
             positions.append(p);
             minP.setX(qMin(minP.x(), p.x())); minP.setY(qMin(minP.y(), p.y())); minP.setZ(qMin(minP.z(), p.z()));
             maxP.setX(qMax(maxP.x(), p.x())); maxP.setY(qMax(maxP.y(), p.y())); maxP.setZ(qMax(maxP.z(), p.z()));
-        } else if (values[0] == "vt" && values.size() >= 3) {
-            texcoords.append(QVector2D(values[1].toFloat(), values[2].toFloat()));
-        } else if (values[0] == "vn" && values.size() >= 4) {
-            normals.append(QVector3D(values[1].toFloat(), values[2].toFloat(), values[3].toFloat()).normalized());
+        } else if (values[0] == "vt") {
+            float u = 0.0f, v = 0.0f;
+            if (values.size() < 3 ||
+                !parseFiniteFloat(values[1], u) ||
+                !parseFiniteFloat(values[2], v)) {
+                if (error) *error = "OBJ texture coordinate contains a missing, invalid or non-finite value.";
+                return false;
+            }
+            texcoords.append(QVector2D(u, v));
+        } else if (values[0] == "vn") {
+            float x = 0.0f, y = 0.0f, z = 0.0f;
+            if (values.size() < 4 ||
+                !parseFiniteFloat(values[1], x) ||
+                !parseFiniteFloat(values[2], y) ||
+                !parseFiniteFloat(values[3], z)) {
+                if (error) *error = "OBJ normal contains a missing, invalid or non-finite coordinate.";
+                return false;
+            }
+            normals.append(QVector3D(x, y, z).normalized());
         } else if (values[0] == "mtllib" && raw.size() > 7) {
             materialLibraryReference = QString::fromUtf8(raw.mid(7)).trimmed();
             if (materialLibraryReference.size() >= 2 &&
@@ -419,15 +449,31 @@ void Preview3D::applyMorphWeight()
         QVector<QVector3D> accumulated(m_sourcePositions.size(), QVector3D());
         for (int i = 0; i + 2 < m_indices.size(); i += 3) {
             const auto a = m_indices[i], b = m_indices[i + 1], c = m_indices[i + 2];
+            if (a >= quint32(m_vertices.size()) ||
+                b >= quint32(m_vertices.size()) ||
+                c >= quint32(m_vertices.size()))
+                continue;
+            const int sourceA = m_vertices[a].sourcePosition;
+            const int sourceB = m_vertices[b].sourcePosition;
+            const int sourceC = m_vertices[c].sourcePosition;
+            if (sourceA < 0 || sourceB < 0 || sourceC < 0 ||
+                sourceA >= accumulated.size() ||
+                sourceB >= accumulated.size() ||
+                sourceC >= accumulated.size())
+                continue;
             const QVector3D pa(m_vertices[a].px, m_vertices[a].py, m_vertices[a].pz);
             const QVector3D pb(m_vertices[b].px, m_vertices[b].py, m_vertices[b].pz);
             const QVector3D pc(m_vertices[c].px, m_vertices[c].py, m_vertices[c].pz);
             const QVector3D faceNormal = QVector3D::crossProduct(pb - pa, pc - pa);
-            accumulated[m_vertices[a].sourcePosition] += faceNormal;
-            accumulated[m_vertices[b].sourcePosition] += faceNormal;
-            accumulated[m_vertices[c].sourcePosition] += faceNormal;
+            accumulated[sourceA] += faceNormal;
+            accumulated[sourceB] += faceNormal;
+            accumulated[sourceC] += faceNormal;
         }
         for (auto &vertex : m_vertices) {
+            if (vertex.sourcePosition < 0 || vertex.sourcePosition >= accumulated.size()) {
+                vertex.nx = vertex.ny = vertex.nz = 0.0f;
+                continue;
+            }
             const QVector3D normal = accumulated[vertex.sourcePosition].normalized();
             vertex.nx = normal.x(); vertex.ny = normal.y(); vertex.nz = normal.z();
         }
