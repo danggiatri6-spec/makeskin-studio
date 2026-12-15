@@ -56,5 +56,23 @@ int main(int argc, char **argv)
     const auto neutralResult = makeskin::MorphTargetBlend::apply(base, {}, 0.0f, {});
     if (!check(near(neutralResult[0].x(), base[0].x()) &&
                near(neutralResult[1].y(), base[1].y()), "empty channels preserve base mesh")) return 1;
+    QHash<int, QVector3D> invalidDeltas;
+    invalidDeltas.insert(0, QVector3D(std::numeric_limits<float>::quiet_NaN(), 0.0f, 0.0f));
+    invalidDeltas.insert(1, QVector3D(0.0f, std::numeric_limits<float>::infinity(), 0.0f));
+    const auto invalidResult = makeskin::MorphTargetBlend::apply(
+        base, invalidDeltas, std::numeric_limits<float>::quiet_NaN(), {});
+    if (!check(near(invalidResult[0].x(), base[0].x()) &&
+               near(invalidResult[1].y(), base[1].y()),
+               "non-finite weights and deltas are ignored")) return 1;
+
+    makeskin::MorphTargetChannel invalidChannel;
+    invalidChannel.weight = std::numeric_limits<float>::quiet_NaN();
+    invalidChannel.increaseDeltas.insert(2, QVector3D(0.0f, 0.0f, 10.0f));
+    QHash<QString, makeskin::MorphTargetChannel> invalidChannels;
+    invalidChannels.insert("invalid", invalidChannel);
+    const auto invalidChannelResult = makeskin::MorphTargetBlend::apply(
+        base, {}, 0.0f, invalidChannels);
+    if (!check(near(invalidChannelResult[2].z(), base[2].z()),
+               "non-finite channel weight stays neutral")) return 1;
     return 0;
 }
