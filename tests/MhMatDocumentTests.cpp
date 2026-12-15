@@ -55,7 +55,7 @@ int main()
                 "materials/skin.mhmat", "/outside/secret.png").empty(),
             "rejects absolute texture references");
     require(makeskin::MhMatDocument::resolveTexturePath(
-                "materials/skin.mhmat", R"(\\\\server\\share\\secret.png)").empty(),
+                "materials/skin.mhmat", R"(\\server\share\secret.png)").empty(),
             "rejects UNC texture references");
 
     const auto unicodeRoot = std::filesystem::temp_directory_path() /
