@@ -27,7 +27,7 @@ bool parseObjIndex(const QString &token, ObjIndex &out)
 {
     const QStringList parts = token.split('/');
     bool ok = false;
-    if (parts.isEmpty() || parts[0].isEmpty()) return false;
+    if (parts.isEmpty() || parts.size() > 3 || parts[0].isEmpty()) return false;
     out.p = parts[0].toInt(&ok);
     if (!ok || out.p == 0) return false;
     if (parts.size() > 1 && !parts[1].isEmpty()) {
@@ -147,12 +147,13 @@ bool Preview3D::loadObjMesh(const QString &path, QString *error)
             maxP.setX(qMax(maxP.x(), p.x())); maxP.setY(qMax(maxP.y(), p.y())); maxP.setZ(qMax(maxP.z(), p.z()));
         } else if (values[0] == "vt") {
             float u = 0.0f, v = 0.0f;
-            if (values.size() < 3 ||
+            if (values.size() < 2 ||
                 !parseFiniteFloat(values[1], u) ||
-                !parseFiniteFloat(values[2], v)) {
-                if (error) *error = "OBJ texture coordinate contains a missing, invalid or non-finite value.";
+                (values.size() >= 3 && !parseFiniteFloat(values[2], v))) {
+                if (error) *error = "OBJ texture coordinate contains an invalid or non-finite value.";
                 return false;
             }
+            // Wavefront permits one-dimensional texture coordinates; default V to zero.
             texcoords.append(QVector2D(u, v));
         } else if (values[0] == "vn") {
             float x = 0.0f, y = 0.0f, z = 0.0f;
