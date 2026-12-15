@@ -48,7 +48,7 @@ int main()
     assert(makeskin::MhProxyDocument::resolveReferencePath(
         proxyPath.string(), "/outside/secret.obj", ".obj").empty());
     assert(makeskin::MhProxyDocument::resolveReferencePath(
-        proxyPath.string(), R"(\\\\server\\share\\secret.obj)", ".obj").empty());
+        proxyPath.string(), R"(\\server\share\secret.obj)", ".obj").empty());
 
     {
         std::ofstream invalid(root / "invalid.proxy");
