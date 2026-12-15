@@ -73,7 +73,7 @@ int main()
                 "models/avatar/materials/avatar.mtl", "C:/outside/secret.png").empty(),
             "rejects Windows absolute texture references");
     require(makeskin::MtlDocument::resolveTexturePath(
-                "models/avatar/materials/avatar.mtl", R"(\\\\server\\share\\secret.png)").empty(),
+                "models/avatar/materials/avatar.mtl", R"(\\server\share\secret.png)").empty(),
             "rejects UNC texture references");
 
     const auto unicodeRoot = std::filesystem::temp_directory_path() /
