@@ -401,6 +401,7 @@ bool Preview3D::loadMuscleTargetPair(const QString &lowPath, const QString &high
 
 void Preview3D::setMorphWeight(float weight)
 {
+    if (!std::isfinite(weight)) return;
     const float clamped = qBound(0.0f, weight, 1.0f);
     if (m_morphChannels.contains("muscularity")) {
         setMorphChannelWeight("muscularity", clamped);
@@ -413,6 +414,7 @@ void Preview3D::setMorphWeight(float weight)
 
 void Preview3D::setMorphChannelWeight(const QString &channelId, float weight)
 {
+    if (!std::isfinite(weight)) return;
     auto it = m_morphChannels.find(channelId);
     if (it == m_morphChannels.end()) return;
     const float clamped = qBound(0.0f, weight, 1.0f);
