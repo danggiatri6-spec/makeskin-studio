@@ -75,5 +75,15 @@ int main(int argc, char **argv)
         base, {}, 0.0f, invalidChannels);
     if (!check(near(invalidChannelResult[2].z(), base[2].z()),
                "non-finite channel weight stays neutral")) return 1;
+
+    const float maxFloat = std::numeric_limits<float>::max();
+    const QVector<QVector3D> extremeBase = { QVector3D(maxFloat, 0.0f, 0.0f) };
+    QHash<int, QVector3D> extremeDelta;
+    extremeDelta.insert(0, QVector3D(maxFloat, 0.0f, 0.0f));
+    const auto overflowResult = makeskin::MorphTargetBlend::apply(
+        extremeBase, extremeDelta, 1.0f, {});
+    if (!check(std::isfinite(overflowResult[0].x()) &&
+               overflowResult[0].x() == maxFloat,
+               "finite morph inputs that would overflow are ignored")) return 1;
     return 0;
 }
