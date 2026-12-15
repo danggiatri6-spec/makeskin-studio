@@ -3,6 +3,7 @@
 #include <QCoreApplication>
 #include <QDebug>
 #include <cmath>
+#include <limits>
 
 static bool near(float a, float b)
 {
