@@ -3,6 +3,7 @@
 #include <QtGlobal>
 
 #include <cmath>
+#include <limits>
 
 namespace makeskin {
 
@@ -23,7 +24,17 @@ QVector<QVector3D> MorphTargetBlend::apply(
             if (!std::isfinite(delta.x()) || !std::isfinite(delta.y()) ||
                 !std::isfinite(delta.z()))
                 continue;
-            result[index] += delta * weight;
+            const QVector3D &base = result[index];
+            const double x = static_cast<double>(base.x()) + static_cast<double>(delta.x()) * weight;
+            const double y = static_cast<double>(base.y()) + static_cast<double>(delta.y()) * weight;
+            const double z = static_cast<double>(base.z()) + static_cast<double>(delta.z()) * weight;
+            const double maxFloat = static_cast<double>(std::numeric_limits<float>::max());
+            if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z) ||
+                std::abs(x) > maxFloat || std::abs(y) > maxFloat || std::abs(z) > maxFloat)
+                continue;
+            result[index] = QVector3D(static_cast<float>(x),
+                                      static_cast<float>(y),
+                                      static_cast<float>(z));
         }
     };
 
