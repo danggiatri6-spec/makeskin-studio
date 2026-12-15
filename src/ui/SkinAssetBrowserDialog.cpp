@@ -66,7 +66,7 @@ SkinAssetBrowserDialog::SkinAssetBrowserDialog(const QString& assetRoot, QWidget
                               .arg(m_list->count()).arg(m_missingReferences).arg(result.value("scanned").toInt()));
         if (m_list->count() == 0) {
             m_details->setText(
-                "No usable MakeHuman skin materials were found.\\n\\n"
+                "No usable MakeHuman skin materials were found.\n\n"
                 "Run tools/Download-MakeHumanAssets.ps1 from the repository root, "
                 "then reopen this browser. A material is listed only when its diffuse texture exists.");
         }
