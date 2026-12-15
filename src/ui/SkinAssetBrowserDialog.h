@@ -1,11 +1,14 @@
 #pragma once
 
 #include <QDialog>
+#include <QFutureWatcher>
+#include <QVariant>
 #include <QString>
 
 class QLabel;
 class QListWidget;
 class QListWidgetItem;
+class QPushButton;
 
 class SkinAssetBrowserDialog final : public QDialog
 {
@@ -21,4 +24,7 @@ private:
     QLabel *m_details = nullptr;
     QString m_selectedTexture;
     int m_missingReferences = 0;
+    QLabel *m_status = nullptr;
+    QPushButton *m_applyButton = nullptr;
+    QFutureWatcher<QVariantMap> *m_scanWatcher = nullptr;
 };
