@@ -79,6 +79,7 @@ function Expand-SafeArchive([string]$ArchivePath, [string]$DestinationPath) {
     $root = [System.IO.Path]::GetFullPath($DestinationPath).TrimEnd([char[]]@([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar))
     $rootPrefix = $root + [IO.Path]::DirectorySeparatorChar
     $archive = [System.IO.Compression.ZipFile]::OpenRead($ArchivePath)
+    $actualTotalBytes = [int64]0
     try {
         foreach ($entry in $archive.Entries) {
             $name = $entry.FullName.Replace("\", "/")
@@ -96,7 +97,20 @@ function Expand-SafeArchive([string]$ArchivePath, [string]$DestinationPath) {
             $inputStream = $entry.Open()
             try {
                 $outputStream = [IO.File]::Open($target, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
-                try { $inputStream.CopyTo($outputStream) } finally { $outputStream.Dispose() }
+                try {
+                    $buffer = New-Object byte[] 81920
+                    $actualEntryBytes = [int64]0
+                    while (($read = $inputStream.Read($buffer, 0, $buffer.Length)) -gt 0) {
+                        $actualEntryBytes += $read
+                        $actualTotalBytes += $read
+                        if ($actualEntryBytes -gt 1GB -or $actualTotalBytes -gt 4GB) {
+                            throw "Archive expanded beyond the configured extraction size limits."
+                        }
+                        $outputStream.Write($buffer, 0, $read)
+                    }
+                } finally {
+                    $outputStream.Dispose()
+                }
             } finally {
                 $inputStream.Dispose()
             }
