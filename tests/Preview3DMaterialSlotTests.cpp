@@ -95,5 +95,20 @@ int main(int argc, char **argv)
         std::cerr << "OBJ parser accepted a non-finite normal.\n";
         return 1;
     }
+    QFile oneDimensionalUv(directory.filePath("one-dimensional-vt.obj"));
+    const QByteArray oneDimensionalMesh =
+        "v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0.25\nf 1/1 2/1 3/1\n";
+    if (!oneDimensionalUv.open(QIODevice::WriteOnly | QIODevice::Text) ||
+        oneDimensionalUv.write(oneDimensionalMesh) != oneDimensionalMesh.size()) {
+        std::cerr << "Could not write one-dimensional UV fixture.\n";
+        return 1;
+    }
+    oneDimensionalUv.close();
+    QString oneDimensionalError;
+    if (!preview.loadObjMesh(oneDimensionalUv.fileName(), &oneDimensionalError)) {
+        std::cerr << "Valid one-dimensional OBJ texture coordinate was rejected: "
+                  << oneDimensionalError.toStdString() << "\n";
+        return 1;
+    }
     return 0;
 }
