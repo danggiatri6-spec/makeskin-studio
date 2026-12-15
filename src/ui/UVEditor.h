@@ -3,6 +3,7 @@
 #include <QImage>
 #include <QList>
 #include <QSize>
+#include <QTimer>
 class QGraphicsPixmapItem;
 class QGraphicsScene;
 class QWheelEvent;
@@ -51,6 +52,7 @@ private:
     void updateLayerStack();
     void updateUvGuideItem();
     void updateComposite();
+    void scheduleCompositeUpdate();
     void emitSelectedLayerChanged();
     QGraphicsScene *m_scene = nullptr;
     QGraphicsPixmapItem *m_baseItem = nullptr;
@@ -60,4 +62,5 @@ private:
     QList<QGraphicsPixmapItem *> m_photoLayers;
     QImage m_baseImage;
     qreal m_zoom = 1.0;
+    QTimer m_compositeUpdateTimer;
 };
