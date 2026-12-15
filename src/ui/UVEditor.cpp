@@ -8,6 +8,7 @@
 #include <QVariant>
 #include <QFileInfo>
 #include <QtMath>
+#include <QTimer>
 
 namespace {
 constexpr int OriginalScaleData = 0;
@@ -29,8 +30,11 @@ UVEditor::UVEditor(QWidget *parent)
     setTransformationAnchor(QGraphicsView::AnchorUnderMouse);
     setResizeAnchor(QGraphicsView::AnchorViewCenter);
     setFrameShape(QFrame::StyledPanel);
+    m_compositeUpdateTimer.setSingleShot(true);
+    m_compositeUpdateTimer.setInterval(16);
+    connect(&m_compositeUpdateTimer, &QTimer::timeout, this, &UVEditor::updateComposite);
     connect(m_scene, &QGraphicsScene::changed, this,
-            [this](const QList<QRectF> &) { updateComposite(); });
+            [this](const QList<QRectF> &) { scheduleCompositeUpdate(); });
     connect(m_scene, &QGraphicsScene::selectionChanged,
             this, &UVEditor::emitSelectedLayerChanged);
 }
@@ -52,7 +56,7 @@ bool UVEditor::setBaseTexture(const QString &path)
     emitSelectedLayerChanged();
     emit layerListChanged();
     emit layerSelectionChanged(-1);
-    updateComposite();
+    scheduleCompositeUpdate();
     return true;
 }
 
@@ -347,6 +351,12 @@ QImage UVEditor::compositeImage() const
     }
     painter.end();
     return result;
+}
+
+void UVEditor::scheduleCompositeUpdate()
+{
+    if (!m_compositeUpdateTimer.isActive())
+        m_compositeUpdateTimer.start();
 }
 
 void UVEditor::updateComposite() { emit compositeChanged(compositeImage()); }
