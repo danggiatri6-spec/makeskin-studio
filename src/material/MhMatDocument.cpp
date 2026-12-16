@@ -1,4 +1,5 @@
 #include "MhMatDocument.h"
+#include "ContainedAssetPath.h"
 
 #include <algorithm>
 #include <cctype>
@@ -100,7 +101,7 @@ std::string MhMatDocument::serialize() const
 
 bool MhMatDocument::loadFromFile(const std::string& path, std::string* error)
 {
-    std::ifstream input(path, std::ios::binary);
+    std::ifstream input(std::filesystem::u8path(path), std::ios::binary);
     if (!input) {
         if (error) *error = "Cannot open file: " + path;
         return false;
@@ -116,7 +117,7 @@ bool MhMatDocument::loadFromFile(const std::string& path, std::string* error)
 
 bool MhMatDocument::saveToFile(const std::string& path, std::string* error) const
 {
-    std::ofstream output(path, std::ios::binary | std::ios::trunc);
+    std::ofstream output(std::filesystem::u8path(path), std::ios::binary | std::ios::trunc);
     if (!output) {
         if (error) *error = "Cannot write file: " + path;
         return false;
@@ -173,11 +174,7 @@ void MhMatDocument::remove(const std::string& key)
 std::string MhMatDocument::resolveTexturePath(const std::string& materialFile,
                                                const std::string& texturePath)
 {
-    if (texturePath.empty()) return {};
-    const std::filesystem::path texture(texturePath);
-    if (texture.is_absolute()) return texture.lexically_normal().generic_string();
-    return (std::filesystem::path(materialFile).parent_path() / texture)
-        .lexically_normal().generic_string();
+    return detail::resolveContainedAssetPath(materialFile, texturePath);
 }
 
 } // namespace makeskin

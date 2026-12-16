@@ -43,6 +43,12 @@ int main()
         proxyPath.string(), document.materialFile(), ".mhmat");
     assert(std::filesystem::exists(mesh));
     assert(std::filesystem::exists(material));
+    assert(makeskin::MhProxyDocument::resolveReferencePath(
+        proxyPath.string(), "../outside.obj", ".obj").empty());
+    assert(makeskin::MhProxyDocument::resolveReferencePath(
+        proxyPath.string(), "/outside/secret.obj", ".obj").empty());
+    assert(makeskin::MhProxyDocument::resolveReferencePath(
+        proxyPath.string(), R"(\\server\share\secret.obj)", ".obj").empty());
 
     {
         std::ofstream invalid(root / "invalid.proxy");
@@ -51,6 +57,23 @@ int main()
     assert(!document.loadFromFile((root / "invalid.proxy").string(), &error));
     assert(!error.empty());
 
+    const auto unicodeProxy = root / std::filesystem::u8path(u8"服装_日本.proxy");
+    {
+        std::ofstream proxy(unicodeProxy);
+        proxy << "name Unicode Proxy\nobj_file body\n";
+    }
+    assert(document.loadFromFile(unicodeProxy.u8string(), &error));
+    assert(document.name() == "Unicode Proxy");
+
+    const auto outside = root.parent_path() / (root.filename().string() + "_outside");
+    std::filesystem::create_directories(outside);
+    std::error_code symlinkError;
+    std::filesystem::create_directory_symlink(outside, root / "linked-out", symlinkError);
+    if (!symlinkError) {
+        assert(makeskin::MhProxyDocument::resolveReferencePath(
+            proxyPath.string(), "linked-out/secret.obj", ".obj").empty());
+    }
+    std::filesystem::remove_all(outside);
     std::filesystem::remove_all(root);
     std::cout << "MhProxyDocument tests passed\\n";
     return 0;

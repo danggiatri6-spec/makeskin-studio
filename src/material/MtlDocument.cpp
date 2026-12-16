@@ -1,4 +1,5 @@
 #include "MtlDocument.h"
+#include "ContainedAssetPath.h"
 
 #include <algorithm>
 #include <cctype>
@@ -156,7 +157,7 @@ bool MtlDocument::parse(const std::string& text, std::string* error)
 
 bool MtlDocument::loadFromFile(const std::string& path, std::string* error)
 {
-    std::ifstream input(path, std::ios::binary);
+    std::ifstream input(std::filesystem::u8path(path), std::ios::binary);
     if (!input) {
         if (error) *error = "Cannot open MTL file: " + path;
         return false;
@@ -224,11 +225,7 @@ std::string MtlDocument::extractTextureReference(const std::string& mapValue,
 std::string MtlDocument::resolveTexturePath(const std::string& materialFile,
                                              const std::string& textureReference)
 {
-    if (textureReference.empty()) return {};
-    std::filesystem::path reference(textureReference);
-    if (reference.is_absolute()) return reference.lexically_normal().generic_string();
-    return (std::filesystem::path(materialFile).parent_path() / reference)
-        .lexically_normal().generic_string();
+    return detail::resolveContainedAssetPath(materialFile, textureReference);
 }
 
 } // namespace makeskin

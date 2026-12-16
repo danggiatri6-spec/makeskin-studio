@@ -1,4 +1,5 @@
 #include "MhProxyDocument.h"
+#include "ContainedAssetPath.h"
 
 #include <algorithm>
 #include <cctype>
@@ -22,7 +23,7 @@ std::string trim(const std::string& value)
 
 bool MhProxyDocument::loadFromFile(const std::string& path, std::string* error)
 {
-    std::ifstream input(path);
+    std::ifstream input(std::filesystem::u8path(path));
     if (!input) {
         if (error) *error = "Cannot open proxy file: " + path;
         return false;
@@ -76,17 +77,7 @@ std::string MhProxyDocument::resolveReferencePath(const std::string& proxyFile,
                                                    const std::string& reference,
                                                    const std::string& defaultExtension)
 {
-    if (reference.empty()) return {};
-    std::filesystem::path candidate(reference);
-    if (candidate.is_relative())
-        candidate = std::filesystem::path(proxyFile).parent_path() / candidate;
-    if (!std::filesystem::exists(candidate) && candidate.extension().empty() &&
-        !defaultExtension.empty()) {
-        auto withExtension = candidate;
-        withExtension += defaultExtension;
-        if (std::filesystem::exists(withExtension)) candidate = withExtension;
-    }
-    return candidate.lexically_normal().string();
+    return detail::resolveContainedAssetPath(proxyFile, reference, defaultExtension);
 }
 
 } // namespace makeskin

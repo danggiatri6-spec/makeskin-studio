@@ -19,18 +19,21 @@ int main(int argc, char *argv[])
     const QString basePath = temp.filePath("base.png");
     const QString replacementBasePath = temp.filePath("replacement.png");
     const QString guidePath = temp.filePath("uv-guide.png");
+    const QString photoPath = temp.filePath("photo.png");
 
     QImage base(32, 32, QImage::Format_ARGB32);
     base.fill(QColor(180, 120, 90));
     QImage replacement(32, 32, QImage::Format_ARGB32);
     replacement.fill(QColor(90, 120, 180));
+    QImage photo(16, 16, QImage::Format_ARGB32);
+    photo.fill(QColor(220, 40, 60, 255));
     QImage guide(32, 32, QImage::Format_ARGB32);
     guide.fill(Qt::transparent);
     for (int x = 4; x < 28; ++x)
         guide.setPixelColor(x, 4, QColor(0, 255, 255, 255));
 
     if (!base.save(basePath) || !replacement.save(replacementBasePath) ||
-        !guide.save(guidePath)) {
+        !guide.save(guidePath) || !photo.save(photoPath)) {
         std::cerr << "Could not create test images\n";
         return 1;
     }
@@ -69,6 +72,26 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    std::cout << "UV guide display/composite isolation tests passed\n";
+    if (!editor.addPhotoLayer(photoPath)) {
+        std::cerr << "Could not add photo layer for mask test\n";
+        return 1;
+    }
+    editor.setSelectedLayerMask(1, 0);
+    const QImage hardEllipse = editor.compositeImage();
+    editor.setSelectedLayerMask(1, 12);
+    const QImage featheredEllipse = editor.compositeImage();
+    if (hardEllipse.isNull() || featheredEllipse.isNull() ||
+        hardEllipse == featheredEllipse) {
+        std::cerr << "Changing ellipse feather did not invalidate the cached mask\n";
+        return 1;
+    }
+    editor.setSelectedLayerMask(0, 12);
+    const QImage unmasked = editor.compositeImage();
+    if (unmasked == featheredEllipse) {
+        std::cerr << "Disabling the ellipse mask did not update the composite\n";
+        return 1;
+    }
+
+    std::cout << "UV guide and ellipse mask cache tests passed\n";
     return 0;
 }

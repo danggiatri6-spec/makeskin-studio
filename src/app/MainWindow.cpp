@@ -585,7 +585,7 @@ void MainWindow::createMenus()
     connect(openMaterial, &QAction::triggered, this, &MainWindow::openMaterialFile);
     auto *exportSkin = fileMenu->addAction(tr("Export Skin Texture Only..."));
     connect(exportSkin, &QAction::triggered, this, &MainWindow::exportSkinTexture);
-    auto *exportMaterial = fileMenu->addAction(tr("Export Combined Skin + MHMAT..."));
+    auto *exportMaterial = fileMenu->addAction(tr("Export Skin Material Package..."));
     connect(exportMaterial, &QAction::triggered, this, &MainWindow::exportMaterialFile);
     fileMenu->addSeparator();
 
@@ -857,41 +857,97 @@ void MainWindow::exportSkinTexture()
 
 void MainWindow::exportMaterialFile()
 {
+    const bool split = m_textureLayoutMode->currentData().toString() == "split";
     const QString path = QFileDialog::getSaveFileName(
-        this, "Export Combined Skin Material", QString(),
-        "MakeHuman Material (*.mhmat)");
+        this, split ? tr("Export Head + Body Material Package")
+                    : tr("Export Skin Material"),
+        QString(), tr("MakeHuman Material (*.mhmat)"));
     if (path.isEmpty()) return;
 
-    const QFileInfo materialInfo(path);
-    const QString textureName = materialInfo.completeBaseName() + ".png";
-    const QString texturePath = materialInfo.dir().filePath(textureName);
-    const QImage composite = m_uvEditor->compositeImage();
-    if (composite.isNull()) {
-        QMessageBox::warning(this, "Nothing to export",
-                             "Load a base texture before exporting a skin material.");
-        return;
-    }
-    if (!composite.save(texturePath, "PNG")) {
-        QMessageBox::warning(this, "Texture export failed",
-                             "Could not write the combined skin texture: " + texturePath);
+    const QFileInfo selectedInfo(path);
+    const QString baseName = selectedInfo.completeBaseName();
+    const QString directory = selectedInfo.absolutePath();
+
+    const auto writeMaterial = [&](const QImage &composite,
+                                   const QString &target,
+                                   const QString &suffix,
+                                   const QString &materialPath) -> bool {
+        if (composite.isNull()) return false;
+
+        const QString textureName = baseName + suffix + ".png";
+        const QString texturePath = QDir(directory).filePath(textureName);
+        const int configuredWidth = target == m_textureTarget->currentData().toString()
+            ? (m_targetExportWidth ? m_targetExportWidth->value() : composite.width())
+            : QSettings().value("textureLayout/resolution/" + target + "/width",
+                                composite.width()).toInt();
+        const int targetWidth = qBound(16, configuredWidth, 8192);
+        const int targetHeight = qMax(1, qRound(
+            double(composite.height()) * targetWidth / qMax(1, composite.width())));
+        const QImage output = composite.size() == QSize(targetWidth, targetHeight)
+            ? composite
+            : composite.scaled(targetWidth, targetHeight,
+                               Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+        if (!output.save(texturePath, "PNG")) {
+            QMessageBox::warning(this, tr("Texture export failed"),
+                tr("Could not write the %1 texture: %2").arg(target, texturePath));
+            return false;
+        }
+
+        makeskin::MhMatDocument material;
+        material.setValue("name", (baseName + suffix).toStdString());
+        material.setValue("diffuseTexture", textureName.toStdString());
+        std::string error;
+        if (!material.saveToFile(materialPath.toStdString(), &error)) {
+            QFile::remove(texturePath);
+            QMessageBox::warning(this, tr("Material export failed"),
+                                 QString::fromStdString(error));
+            return false;
+        }
+        return true;
+    };
+
+    if (split) {
+        const QImage head = m_headEditor->compositeImage();
+        const QImage body = m_bodyEditor->compositeImage();
+        if (head.isNull() || body.isNull()) {
+            QMessageBox::warning(this, tr("Incomplete split skin"),
+                tr("Load both Head and Body base textures before exporting the split material package."));
+            return;
+        }
+
+        const QString headMaterialPath = QDir(directory).filePath(baseName + "-head.mhmat");
+        const QString bodyMaterialPath = QDir(directory).filePath(baseName + "-body.mhmat");
+        if (!writeMaterial(head, "head", "-head", headMaterialPath) ||
+            !writeMaterial(body, "body", "-body", bodyMaterialPath)) {
+            return;
+        }
+
+        QMessageBox::information(this, tr("Split skin exported"),
+            tr("Head and Body were exported as separate MakeHuman materials.\n\n"
+               "Head material: %1\nHead texture: %2\n\n"
+               "Body material: %3\nBody texture: %4\n\n"
+               "Assign each material to its matching mesh material slot.")
+                .arg(headMaterialPath,
+                     QDir(directory).filePath(baseName + "-head.png"),
+                     bodyMaterialPath,
+                     QDir(directory).filePath(baseName + "-body.png")));
+        statusBar()->showMessage(tr("Head + Body material package exported."), 6000);
         return;
     }
 
-    makeskin::MhMatDocument material;
-    material.setValue("name", materialInfo.completeBaseName().toStdString());
-    material.setValue("diffuseTexture", textureName.toStdString());
-
-    std::string error;
-    if (!material.saveToFile(path.toStdString(), &error)) {
-        QMessageBox::warning(this, "Material export failed",
-                             QString::fromStdString(error));
+    const QString materialPath = path;
+    if (!writeMaterial(m_uvEditor->compositeImage(), "atlas", QString(), materialPath)) {
+        if (m_uvEditor->compositeImage().isNull())
+            QMessageBox::warning(this, tr("Nothing to export"),
+                                 tr("Load a base skin texture before exporting."));
         return;
     }
 
-    QMessageBox::information(this, "Skin exported",
-        "Combined Head + Body texture and MHMAT material were exported.\n\n"
-        "Texture: " + texturePath + "\nMaterial: " + path);
-    statusBar()->showMessage("Combined skin material exported: " + path, 6000);
+    QMessageBox::information(this, tr("Skin exported"),
+        tr("Skin texture and MHMAT material were exported.\n\n"
+           "Texture: %1\nMaterial: %2")
+            .arg(QDir(directory).filePath(baseName + ".png"), materialPath));
+    statusBar()->showMessage(tr("Skin material exported: %1").arg(materialPath), 6000);
 }
 
 void MainWindow::loadAvatarMesh()
@@ -1055,7 +1111,11 @@ void MainWindow::loadMakeHumanProxy()
     updatePreviewMaterialTextures();
 
     m_morphWeight->setEnabled(false);
+    m_chestWeight->setEnabled(false);
+    m_backWeight->setEnabled(false);
     m_morphWeight->setValue(50);
+    m_chestWeight->setValue(50);
+    m_backWeight->setValue(50);
     m_morphTargetLabel->setText(tr("No muscle preset loaded"));
 
     makeskin::MhMatDocument material;

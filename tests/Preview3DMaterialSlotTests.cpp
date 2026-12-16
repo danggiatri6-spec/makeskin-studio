@@ -71,5 +71,44 @@ int main(int argc, char **argv)
         std::cerr << "MTL diffuse texture was not resolved and loaded for its material.\n";
         return 1;
     }
+    const auto rejectsInvalidObj = [&](const QString& fileName, const QByteArray& contents) {
+        QFile invalid(directory.filePath(fileName));
+        if (!invalid.open(QIODevice::WriteOnly | QIODevice::Text)) return false;
+        if (invalid.write(contents) != contents.size()) return false;
+        invalid.close();
+        QString invalidError;
+        return !preview.loadObjMesh(invalid.fileName(), &invalidError) &&
+               !invalidError.isEmpty();
+    };
+    if (!rejectsInvalidObj("nan-vertex.obj",
+            "v nan 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n")) {
+        std::cerr << "OBJ parser accepted a non-finite vertex coordinate.\n";
+        return 1;
+    }
+    if (!rejectsInvalidObj("invalid-uv.obj",
+            "v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 inf\nf 1/1 2 3\n")) {
+        std::cerr << "OBJ parser accepted a non-finite texture coordinate.\n";
+        return 1;
+    }
+    if (!rejectsInvalidObj("invalid-normal.obj",
+            "v 0 0 0\nv 1 0 0\nv 0 1 0\nvn 0 0 -inf\nf 1//1 2//1 3//1\n")) {
+        std::cerr << "OBJ parser accepted a non-finite normal.\n";
+        return 1;
+    }
+    QFile oneDimensionalUv(directory.filePath("one-dimensional-vt.obj"));
+    const QByteArray oneDimensionalMesh =
+        "v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0.25\nf 1/1 2/1 3/1\n";
+    if (!oneDimensionalUv.open(QIODevice::WriteOnly | QIODevice::Text) ||
+        oneDimensionalUv.write(oneDimensionalMesh) != oneDimensionalMesh.size()) {
+        std::cerr << "Could not write one-dimensional UV fixture.\n";
+        return 1;
+    }
+    oneDimensionalUv.close();
+    QString oneDimensionalError;
+    if (!preview.loadObjMesh(oneDimensionalUv.fileName(), &oneDimensionalError)) {
+        std::cerr << "Valid one-dimensional OBJ texture coordinate was rejected: "
+                  << oneDimensionalError.toStdString() << "\n";
+        return 1;
+    }
     return 0;
 }

@@ -48,7 +48,17 @@ Run in PowerShell from the repository root:
     Set-ExecutionPolicy -Scope Process Bypass
     .\tools\Download-MakeHumanAssets.ps1
 
-The script preserves each archive's internal directory structure under `assets/makehuman/packs/<pack-id>` so relative OBJ/MHMAT/texture references remain intact. It writes `download-manifest.json` with archive SHA-256 hashes and extracted counts, and generates `skin-catalog.json` and `proxy-catalog.json` with candidate compatibility marked `unverified`. The CMake install step copies the staged folder into the application distribution. The app's MakeHuman Assets menu starts browsing in the extracted `packs` directory.
+The script preserves each archive's internal directory structure under `assets/makehuman/packs/<pack-id>` so relative OBJ/MHMAT/texture references remain intact. Before extraction it rejects absolute/traversal paths, Windows-invalid names, duplicate/case-colliding entries, symbolic links/reparse points, and archives exceeding configured entry or expanded-size limits. Downloads use a temporary file and are validated before replacing the cache; extraction occurs in a staging directory and replaces an existing pack only after successful extraction. Existing extracted packs are reused only when their extraction stamp matches the cached archive SHA-256. It writes `download-manifest.json` with archive SHA-256 hashes, integrity mode and extracted counts, and generates `skin-catalog.json` and `proxy-catalog.json` with candidate compatibility marked `unverified`. No publisher checksum is assumed: by default the first download relies on HTTPS and records its digest. If you have independently verified publisher digests, pass them explicitly, for example:
+
+```powershell
+.\tools\Download-MakeHumanAssets.ps1 -ExpectedSha256 @{
+  "makehuman-system-assets" = "<64-character-sha256>"
+  "makehuman-skins-female" = "<64-character-sha256>"
+  "makehuman-skins-male" = "<64-character-sha256>"
+}
+```
+
+The CMake install step copies the staged folder into the application distribution. The app's MakeHuman Assets menu starts browsing in the extracted `packs` directory.
 
 The selected core assets are explicitly shared under CC0. Other MakeHuman community packs can have CC-BY or other licenses and are excluded until separately reviewed. MakeHuman application source code is AGPL-3.0; this asset bundle does not include or embed that application code.
 

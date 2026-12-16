@@ -13,6 +13,7 @@
 #include <QVBoxLayout>
 #include <QHash>
 #include <QFile>
+#include <QtConcurrent/QtConcurrentRun>
 
 namespace {
 enum DataRole { PathRole = Qt::UserRole, KindRole = Qt::UserRole + 1 };
@@ -101,56 +102,72 @@ AssetLibraryDock::AssetLibraryDock(const QString &assetRoot, QWidget *parent)
         emit assetActivated(item->data(0, PathRole).toString(),
                             item->data(0, KindRole).toString());
     });
+    m_scanWatcher = new QFutureWatcher<QVariantList>(this);
+    connect(m_scanWatcher, &QFutureWatcher<QVariantList>::finished, this, [this]() {
+        const QVariantList entries = m_scanWatcher->result();
+        QHash<QString, QTreeWidgetItem *> categories;
+        QHash<QString, int> counts;
+        for (const QVariant &entryValue : entries) {
+            const QVariantMap entry = entryValue.toMap();
+            const QString category = entry.value("category").toString();
+            QTreeWidgetItem *parent = categories.value(category, nullptr);
+            if (!parent) {
+                parent = new QTreeWidgetItem(m_tree, QStringList{category});
+                parent->setExpanded(true);
+                categories.insert(category, parent);
+            }
+            auto *item = new QTreeWidgetItem(parent, QStringList{entry.value("name").toString()});
+            item->setData(0, PathRole, entry.value("path"));
+            item->setData(0, KindRole, entry.value("kind"));
+            item->setToolTip(0, entry.value("relative").toString());
+            ++counts[category];
+        }
+        for (auto it = categories.begin(); it != categories.end(); ++it) {
+            it.value()->setText(0, QString("%1 (%2)").arg(it.key()).arg(counts.value(it.key())));
+            it.value()->sortChildren(0, Qt::AscendingOrder);
+        }
+        m_tree->sortItems(0, Qt::AscendingOrder);
+        m_status->setText(tr("%1 supported resources found.").arg(entries.size()));
+        filterItems(m_search->text());
+    });
     scanAssets();
 }
 
 void AssetLibraryDock::scanAssets()
 {
-    m_tree->clear();
-    QHash<QString, QTreeWidgetItem *> categories;
-    QHash<QString, int> counts;
-    int scanned = 0;
-    int listed = 0;
+    if (!m_scanWatcher || m_scanWatcher->isRunning())
+        return;
 
+    m_tree->clear();
     if (!QDir(m_assetRoot).exists()) {
         m_status->setText(tr("Resource folder not found. Expected: %1").arg(m_assetRoot));
         return;
     }
 
-    QDirIterator it(m_assetRoot, QDir::Files, QDirIterator::Subdirectories);
-    while (it.hasNext()) {
-        const QString path = it.next();
-        const QFileInfo info(path);
-        const QString suffix = info.suffix().toLower();
-        QString kind;
-        const QString category = categoryFor(path, suffix, &kind);
-        ++scanned;
-        if (category.isEmpty())
-            continue;
+    m_status->setText(tr("Scanning MakeHuman resources..."));
+    const QString root = m_assetRoot;
+    m_scanWatcher->setFuture(QtConcurrent::run([root]() {
+        QVariantList entries;
+        QDirIterator it(root, QDir::Files, QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            const QString path = it.next();
+            const QFileInfo info(path);
+            const QString suffix = info.suffix().toLower();
+            QString kind;
+            const QString category = categoryFor(path, suffix, &kind);
+            if (category.isEmpty())
+                continue;
 
-        QTreeWidgetItem *parent = categories.value(category, nullptr);
-        if (!parent) {
-            parent = new QTreeWidgetItem(m_tree, QStringList{category});
-            parent->setExpanded(true);
-            categories.insert(category, parent);
+            QVariantMap entry;
+            entry.insert("path", path);
+            entry.insert("name", info.fileName());
+            entry.insert("relative", QDir(root).relativeFilePath(path));
+            entry.insert("kind", kind);
+            entry.insert("category", category);
+            entries.append(entry);
         }
-        const QString relative = QDir(m_assetRoot).relativeFilePath(path);
-        auto *item = new QTreeWidgetItem(parent, QStringList(info.fileName()));
-        item->setData(0, PathRole, path);
-        item->setData(0, KindRole, kind);
-        item->setToolTip(0, relative);
-        ++counts[category];
-        ++listed;
-    }
-
-    for (auto it = categories.begin(); it != categories.end(); ++it) {
-        it.value()->setText(0, QString("%1 (%2)").arg(it.key()).arg(counts.value(it.key())));
-        it.value()->sortChildren(0, Qt::AscendingOrder);
-    }
-    m_tree->sortItems(0, Qt::AscendingOrder);
-    m_status->setText(tr("%1 resources listed from %2 scanned files. Double-click an item to open supported assets.")
-                          .arg(listed).arg(scanned));
-    filterItems(m_search->text());
+        return entries;
+    }));
 }
 
 void AssetLibraryDock::filterItems(const QString &query)
