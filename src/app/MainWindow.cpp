@@ -585,7 +585,7 @@ void MainWindow::createMenus()
     connect(openMaterial, &QAction::triggered, this, &MainWindow::openMaterialFile);
     auto *exportSkin = fileMenu->addAction(tr("Export Skin Texture Only..."));
     connect(exportSkin, &QAction::triggered, this, &MainWindow::exportSkinTexture);
-    auto *exportMaterial = fileMenu->addAction(tr("Export Combined Skin + MHMAT..."));
+    auto *exportMaterial = fileMenu->addAction(tr("Export Skin Material Package..."));
     connect(exportMaterial, &QAction::triggered, this, &MainWindow::exportMaterialFile);
     fileMenu->addSeparator();
 
