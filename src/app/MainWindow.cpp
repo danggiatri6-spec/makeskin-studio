@@ -876,9 +876,10 @@ void MainWindow::exportMaterialFile()
 
         const QString textureName = baseName + suffix + ".png";
         const QString texturePath = QDir(directory).filePath(textureName);
-        const int configuredWidth = QSettings().value(
-            "textureLayout/resolution/" + target + "/width",
-            composite.width()).toInt();
+        const int configuredWidth = target == m_textureTarget->currentData().toString()
+            ? (m_targetExportWidth ? m_targetExportWidth->value() : composite.width())
+            : QSettings().value("textureLayout/resolution/" + target + "/width",
+                                composite.width()).toInt();
         const int targetWidth = qBound(16, configuredWidth, 8192);
         const int targetHeight = qMax(1, qRound(
             double(composite.height()) * targetWidth / qMax(1, composite.width())));
