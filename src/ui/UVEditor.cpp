@@ -17,6 +17,7 @@ constexpr int LayerNameData = 2;
 constexpr int LayerLockedData = 3;
 constexpr int LayerMaskShapeData = 4; // 0 = none, 1 = ellipse
 constexpr int LayerFeatherData = 5;
+constexpr int LayerMaskCacheData = 6; // Cached source-space alpha-masked image.
 }
 
 UVEditor::UVEditor(QWidget *parent)
@@ -272,6 +273,7 @@ void UVEditor::setSelectedLayerMask(int shape, int featherPixels)
     if (!item) return;
     item->setData(LayerMaskShapeData, qBound(0, shape, 1));
     item->setData(LayerFeatherData, qBound(0, featherPixels, 128));
+    item->setData(LayerMaskCacheData, QVariant());
     scheduleCompositeUpdate();
 }
 
@@ -308,40 +310,44 @@ QImage UVEditor::compositeImage() const
     QPainter painter(&result);
     painter.setRenderHint(QPainter::SmoothPixmapTransform);
     painter.drawImage(QPoint(0, 0), m_baseImage);
-    for (const auto *item : m_photoLayers) {
+    for (auto *item : m_photoLayers) {
         if (!item->isVisible()) continue;
         painter.save();
         painter.setOpacity(item->opacity());
         painter.setWorldTransform(item->sceneTransform());
         const int maskShape = item->data(LayerMaskShapeData).toInt();
         if (maskShape == 1) {
-            // Per-layer soft elliptical alpha mask. The signed radial distance is
-            // approximated in pixels so the feather width remains predictable.
-            QImage masked = item->pixmap().toImage().convertToFormat(QImage::Format_ARGB32);
-            const int width = masked.width();
-            const int height = masked.height();
-            const qreal rx = qMax(1.0, width / 2.0);
-            const qreal ry = qMax(1.0, height / 2.0);
-            const qreal feather = item->data(LayerFeatherData).toInt();
-            const qreal featherSpan = qMax(1.0, feather * 2.0);
-            for (int y = 0; y < height; ++y) {
-                auto *line = reinterpret_cast<QRgb *>(masked.scanLine(y));
-                const qreal ny = (y + 0.5 - ry) / ry;
-                for (int x = 0; x < width; ++x) {
-                    const qreal nx = (x + 0.5 - rx) / rx;
-                    const qreal radial = qSqrt(nx * nx + ny * ny);
-                    qreal maskAlpha = 0.0;
-                    if (feather <= 0) {
-                        maskAlpha = radial <= 1.0 ? 1.0 : 0.0;
-                    } else {
-                        const qreal signedDistance = (1.0 - radial) * qMin(rx, ry);
-                        qreal t = qBound(0.0, (signedDistance + feather) / featherSpan, 1.0);
-                        t = t * t * (3.0 - 2.0 * t);
-                        maskAlpha = t;
+            // Cache the expensive source-space alpha mask. Transform, opacity and
+            // layer stacking do not affect the mask and therefore reuse this image.
+            QImage masked = item->data(LayerMaskCacheData).value<QImage>();
+            if (masked.isNull()) {
+                masked = item->pixmap().toImage().convertToFormat(QImage::Format_ARGB32);
+                const int width = masked.width();
+                const int height = masked.height();
+                const qreal rx = qMax(1.0, width / 2.0);
+                const qreal ry = qMax(1.0, height / 2.0);
+                const qreal feather = item->data(LayerFeatherData).toInt();
+                const qreal featherSpan = qMax(1.0, feather * 2.0);
+                for (int y = 0; y < height; ++y) {
+                    auto *line = reinterpret_cast<QRgb *>(masked.scanLine(y));
+                    const qreal ny = (y + 0.5 - ry) / ry;
+                    for (int x = 0; x < width; ++x) {
+                        const qreal nx = (x + 0.5 - rx) / rx;
+                        const qreal radial = qSqrt(nx * nx + ny * ny);
+                        qreal maskAlpha = 0.0;
+                        if (feather <= 0) {
+                            maskAlpha = radial <= 1.0 ? 1.0 : 0.0;
+                        } else {
+                            const qreal signedDistance = (1.0 - radial) * qMin(rx, ry);
+                            qreal t = qBound(0.0, (signedDistance + feather) / featherSpan, 1.0);
+                            t = t * t * (3.0 - 2.0 * t);
+                            maskAlpha = t;
+                        }
+                        const int alpha = qRound(qAlpha(line[x]) * maskAlpha);
+                        line[x] = qRgba(qRed(line[x]), qGreen(line[x]), qBlue(line[x]), alpha);
                     }
-                    const int alpha = qRound(qAlpha(line[x]) * maskAlpha);
-                    line[x] = qRgba(qRed(line[x]), qGreen(line[x]), qBlue(line[x]), alpha);
                 }
+                item->setData(LayerMaskCacheData, masked);
             }
             painter.drawImage(QPointF(0, 0), masked);
         } else {
