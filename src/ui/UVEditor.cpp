@@ -18,6 +18,7 @@ constexpr int LayerLockedData = 3;
 constexpr int LayerMaskShapeData = 4; // 0 = none, 1 = ellipse
 constexpr int LayerFeatherData = 5;
 constexpr int LayerMaskCacheData = 6; // Cached source-space alpha-masked image.
+constexpr qint64 MaxCachedMaskBytes = 64LL * 1024 * 1024;
 }
 
 UVEditor::UVEditor(QWidget *parent)
@@ -200,7 +201,11 @@ void UVEditor::setPhotoLayerVisible(int index, bool visible)
     if (index < 0 || index >= m_photoLayers.size()) return;
     auto *item = m_photoLayers.at(index);
     item->setVisible(visible);
-    if (!visible && item->isSelected()) item->setSelected(false);
+    if (!visible) {
+        // Hidden layers do not need to retain their derived mask image.
+        item->setData(LayerMaskCacheData, QVariant());
+        if (item->isSelected()) item->setSelected(false);
+    }
     scheduleCompositeUpdate();
     emit layerListChanged();
     emitSelectedLayerChanged();
@@ -320,6 +325,7 @@ QImage UVEditor::compositeImage() const
             // Cache the expensive source-space alpha mask. Transform, opacity and
             // layer stacking do not affect the mask and therefore reuse this image.
             QImage masked = item->data(LayerMaskCacheData).value<QImage>();
+            bool cacheMask = false;
             if (masked.isNull()) {
                 masked = item->pixmap().toImage().convertToFormat(QImage::Format_ARGB32);
                 const int width = masked.width();
@@ -347,7 +353,16 @@ QImage UVEditor::compositeImage() const
                         line[x] = qRgba(qRed(line[x]), qGreen(line[x]), qBlue(line[x]), alpha);
                     }
                 }
-                item->setData(LayerMaskCacheData, masked);
+                // Keep the derived cache bounded per editor. Large source images
+                // are still composited correctly, but their masks remain temporary.
+                qint64 cachedBytes = 0;
+                for (const auto *layer : m_photoLayers) {
+                    const QImage cached = layer->data(LayerMaskCacheData).value<QImage>();
+                    if (!cached.isNull()) cachedBytes += cached.sizeInBytes();
+                }
+                cacheMask = masked.sizeInBytes() <= MaxCachedMaskBytes - cachedBytes;
+                if (cacheMask)
+                    item->setData(LayerMaskCacheData, masked);
             }
             painter.drawImage(QPointF(0, 0), masked);
         } else {
