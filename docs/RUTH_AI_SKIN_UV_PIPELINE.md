@@ -39,10 +39,11 @@ blender --background Ruth2v4Dev.blend --python tools/ruth_ai_skin_uv/export_ruth
 Alternatively open the Ruth blend file, select one or more body mesh objects, then run the script from Blender's Text Editor.
 
 Outputs:
-- `uv_atlas.png`: exact UV wireframe on a neutral background.
-- `uv_atlas.svg`: scalable UV edge guide.
-- `uv_report.json`: mesh/UV statistics and connected UV island bounds.
+- One `<object>_<material>_uv.png` and `.svg` per material slot, so overlapping UVs that sample different material images are never incorrectly combined.
+- `uv_report.json`: mesh/UV statistics, per-material UV island counts and bounds, and out-of-bounds UV loop counts.
 - `semantic_regions.template.json`: editable semantic region polygon template.
+
+The supplied `Ruth2v4_skin_textured.dae` was inspected as an initial test asset: 10,708 position vertices, 21,306 triangles, seven material groups, and 25 UV-connected islands across those material groups. Several material groups occupy overlapping UV coordinates. Therefore the exporter now creates a separate guide per material slot; a single combined atlas would be misleading.
 
 The tool never changes mesh UVs, vertex positions, materials, armature modifiers or weights.
 
