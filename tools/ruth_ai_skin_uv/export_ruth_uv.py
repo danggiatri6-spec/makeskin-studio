@@ -17,7 +17,7 @@ from collections import defaultdict
 def args_after_dashes():
     argv = sys.argv
     if "--" not in argv:
-        return [], 2048
+        return "./ruth_uv_export", 2048
     args = argv[argv.index("--") + 1:]
     out_dir = "./ruth_uv_export"
     resolution = 2048
