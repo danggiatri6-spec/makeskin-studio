@@ -67,9 +67,9 @@ def uv_to_px(uv, res):
     # UV origin is bottom-left; PNG origin is top-left.
     return int(round(uv.x * (res - 1))), int(round((1.0 - uv.y) * (res - 1)))
 
-def face_uv_edges(mesh, uv_layer):
+def face_uv_edges(mesh, uv_layer, polygons):
     edges = defaultdict(list)
-    for poly in mesh.polygons:
+    for poly in polygons:
         loops = list(poly.loop_indices)
         for i, li in enumerate(loops):
             lj = loops[(i + 1) % len(loops)]
@@ -81,8 +81,8 @@ def face_uv_edges(mesh, uv_layer):
             edges[key].append(poly.index)
     return edges
 
-def island_components(mesh, uv_layer):
-    parent = list(range(len(mesh.polygons)))
+def island_components(mesh, uv_layer, polygons):
+    parent = {p.index: p.index for p in polygons}
     def find(x):
         while parent[x] != x:
             parent[x] = parent[parent[x]]
@@ -91,11 +91,11 @@ def island_components(mesh, uv_layer):
     def union(a, b):
         ra, rb = find(a), find(b)
         if ra != rb: parent[rb] = ra
-    for faces in face_uv_edges(mesh, uv_layer).values():
+    for faces in face_uv_edges(mesh, uv_layer, polygons).values():
         if len(faces) > 1:
             for f in faces[1:]: union(faces[0], f)
     groups = defaultdict(list)
-    for p in mesh.polygons: groups[find(p.index)].append(p.index)
+    for p in polygons: groups[find(p.index)].append(p.index)
     return list(groups.values())
 
 def export_mesh(obj, out_dir, resolution, global_edges):
@@ -105,55 +105,83 @@ def export_mesh(obj, out_dir, resolution, global_edges):
     uv_layer = mesh.uv_layers.active
     if uv_layer is None:
         return {"object": obj.name, "error": "No active UV layer"}
-    islands = island_components(mesh, uv_layer)
-    island_rows = []
-    for island_id, faces in enumerate(islands):
-        coords = []
-        area = 0.0
-        for fi in faces:
-            poly = mesh.polygons[fi]
-            uv = [uv_layer.data[li].uv.copy() for li in poly.loop_indices]
-            coords.extend(uv)
-            # Polygon UV area (shoelace).
-            for i, a in enumerate(uv):
-                b = uv[(i + 1) % len(uv)]
-                area += (a.x * b.y - b.x * a.y) * 0.5
-        island_rows.append({
-            "island_id": island_id,
-            "face_count": len(faces),
-            "uv_bounds": {
-                "min": [min(v.x for v in coords), min(v.y for v in coords)],
-                "max": [max(v.x for v in coords), max(v.y for v in coords)]
-            },
-            "absolute_uv_area": abs(area)
-        })
-    out_of_bounds = 0
-    overlap_edge_count = 0
-    for loop in uv_layer.data:
-        if loop.uv.x < -1e-6 or loop.uv.x > 1.000001 or loop.uv.y < -1e-6 or loop.uv.y > 1.000001:
-            out_of_bounds += 1
-    for faces in face_uv_edges(mesh, uv_layer).values():
-        if len(faces) > 2: overlap_edge_count += 1
 
-    stem = bpy.path.clean_name(obj.name)
-    svg_path = os.path.join(out_dir, stem + "_uv.svg")
-    png_path = os.path.join(out_dir, stem + "_uv.png")
-    svg = ['<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">',
-           '<rect width="1024" height="1024" fill="#f5f1ec"/>']
-    buf = bytearray(bytes((245, 241, 236)) * resolution * resolution)
+    # Material slots can intentionally reuse the same 0-1 UV coordinates while
+    # sampling different images. Export each slot independently to avoid
+    # drawing unrelated/overlapping texture layouts into one misleading atlas.
+    groups = defaultdict(list)
     for poly in mesh.polygons:
-        ids = list(poly.loop_indices)
-        for i, li in enumerate(ids):
-            a = uv_layer.data[li].uv
-            b = uv_layer.data[ids[(i + 1) % len(ids)]].uv
-            x0, y0 = uv_to_px(a, resolution); x1, y1 = uv_to_px(b, resolution)
-            line(buf, resolution, resolution, x0, y0, x1, y1, (63, 77, 91))
-            sx0, sy0 = int(round(a.x * 1024)), int(round((1-a.y) * 1024))
-            sx1, sy1 = int(round(b.x * 1024)), int(round((1-b.y) * 1024))
-            svg.append('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#3f4d5b" stroke-width="0.7"/>' % (sx0, sy0, sx1, sy1))
-    svg.append('</svg>')
-    with open(svg_path, "w", encoding="utf-8") as f: f.write("\n".join(svg))
-    png_write_rgb(png_path, resolution, resolution, buf)
+        mat_index = poly.material_index
+        if mat_index < len(mesh.materials) and mesh.materials[mat_index]:
+            mat_name = mesh.materials[mat_index].name
+        else:
+            mat_name = "unassigned_%d" % mat_index
+        groups[(mat_index, mat_name)].append(poly)
+
+    material_reports = []
+    for (mat_index, mat_name), polygons in sorted(groups.items(), key=lambda x: (x[0][0], x[0][1])):
+        islands = island_components(mesh, uv_layer, polygons)
+        island_rows = []
+        for island_id, faces in enumerate(islands):
+            coords = []
+            area = 0.0
+            for fi in faces:
+                poly = mesh.polygons[fi]
+                uv = [uv_layer.data[li].uv.copy() for li in poly.loop_indices]
+                coords.extend(uv)
+                for i, a in enumerate(uv):
+                    b = uv[(i + 1) % len(uv)]
+                    area += (a.x * b.y - b.x * a.y) * 0.5
+            island_rows.append({
+                "island_id": island_id,
+                "face_count": len(faces),
+                "uv_bounds": {
+                    "min": [min(v.x for v in coords), min(v.y for v in coords)],
+                    "max": [max(v.x for v in coords), max(v.y for v in coords)]
+                },
+                "absolute_uv_area": abs(area)
+            })
+
+        loop_indices = [li for poly in polygons for li in poly.loop_indices]
+        out_of_bounds = sum(
+            1 for li in loop_indices
+            if uv_layer.data[li].uv.x < -1e-6 or uv_layer.data[li].uv.x > 1.000001
+            or uv_layer.data[li].uv.y < -1e-6 or uv_layer.data[li].uv.y > 1.000001
+        )
+        edges = face_uv_edges(mesh, uv_layer, polygons)
+        over_shared_edges = sum(1 for faces in edges.values() if len(faces) > 2)
+
+        stem = bpy.path.clean_name(obj.name) + "_" + bpy.path.clean_name(mat_name)
+        svg_path = os.path.join(out_dir, stem + "_uv.svg")
+        png_path = os.path.join(out_dir, stem + "_uv.png")
+        svg = ['<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">',
+               '<rect width="1024" height="1024" fill="#f5f1ec"/>']
+        buf = bytearray(bytes((245, 241, 236)) * resolution * resolution)
+        for poly in polygons:
+            ids = list(poly.loop_indices)
+            for i, li in enumerate(ids):
+                a = uv_layer.data[li].uv
+                b = uv_layer.data[ids[(i + 1) % len(ids)]].uv
+                x0, y0 = uv_to_px(a, resolution); x1, y1 = uv_to_px(b, resolution)
+                line(buf, resolution, resolution, x0, y0, x1, y1, (63, 77, 91))
+                sx0, sy0 = int(round(a.x * 1024)), int(round((1-a.y) * 1024))
+                sx1, sy1 = int(round(b.x * 1024)), int(round((1-b.y) * 1024))
+                svg.append('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#3f4d5b" stroke-width="0.7"/>' % (sx0, sy0, sx1, sy1))
+        svg.append('</svg>')
+        with open(svg_path, "w", encoding="utf-8") as f: f.write("\n".join(svg))
+        png_write_rgb(png_path, resolution, resolution, buf)
+
+        material_reports.append({
+            "material_index": mat_index,
+            "material": mat_name,
+            "face_count": len(polygons),
+            "uv_loop_count": len(loop_indices),
+            "uv_island_count": len(islands),
+            "uv_out_of_bounds_loop_count": out_of_bounds,
+            "uv_edges_shared_by_more_than_two_faces": over_shared_edges,
+            "islands": island_rows,
+            "files": {"png": os.path.basename(png_path), "svg": os.path.basename(svg_path)}
+        })
 
     return {
         "object": obj.name,
@@ -161,12 +189,8 @@ def export_mesh(obj, out_dir, resolution, global_edges):
         "mesh_edges": len(mesh.edges),
         "mesh_polygons": len(mesh.polygons),
         "uv_layer": uv_layer.name,
-        "uv_loop_count": len(uv_layer.data),
-        "uv_island_count": len(islands),
-        "uv_out_of_bounds_loop_count": out_of_bounds,
-        "non_manifold_uv_edge_count": overlap_edge_count,
-        "islands": island_rows,
-        "files": {"png": os.path.basename(png_path), "svg": os.path.basename(svg_path)}
+        "material_group_count": len(material_reports),
+        "materials": material_reports
     }
 
 def main():
