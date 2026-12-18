@@ -140,7 +140,7 @@ def export_mesh(obj, out_dir, resolution, global_edges):
     png_path = os.path.join(out_dir, stem + "_uv.png")
     svg = ['<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">',
            '<rect width="1024" height="1024" fill="#f5f1ec"/>']
-    buf = bytearray([245, 241, 236] * resolution * resolution)
+    buf = bytearray(bytes((245, 241, 236)) * resolution * resolution)
     for poly in mesh.polygons:
         ids = list(poly.loop_indices)
         for i, li in enumerate(ids):
