@@ -9,6 +9,7 @@ The user's previously supplied Library asset `Ruth2v4_skin_textured.dae` was par
 - Geometry: 10,708 position vertices.
 - Triangles: 21,306.
 - UV source: one Collada TEXCOORD set (set 0), with 63,918 UV coordinate records.
+- Skin controller: one Collada skin controller with 10,708 vertex-weight entries and 103 joint names, including SL/Bento-style face, finger, torso, arm and leg joints. The file contains no animation clips; exact runtime skeleton compatibility still needs a bind-pose and joint-definition comparison.
 - Material groups: 7.
 - UV-connected islands when counted independently within each material group: 25.
 
@@ -24,6 +25,10 @@ The user's previously supplied Library asset `Ruth2v4_skin_textured.dae` was par
 
 Bounds are reported from UV coordinates, not from semantic body-part recognition. Material names are preserved as source labels and have not been reinterpreted as definitive anatomy.
 
+## Material / skin texture resolution
+
+The Collada material graph shows that `mat_head`, `mat_neck` and `mat_hands` sample the same external image, `Ruth2v4_skin_basecolor.png`. The other four slots (`mat_tank`, `mat_sleeves`, `mat_shorts`, `mat_stockings`) use flat diffuse colors in this DAE, not the shared skin image. The referenced PNG is external to the DAE and was not embedded in the supplied file. This means the supplied DAE is a weighted avatar with skin plus colored clothing/underwear-like material regions, not a clean all-skin texture atlas. A clean base-body source is still needed before treating torso, arms and legs as skin-paint targets.
+
 ## Important finding
 
 Material groups reuse overlapping portions of the same normalized UV square. This is expected when each material slot samples a different image. Rasterizing every material into one combined UV guide causes unrelated layouts to overlap and makes an AI skin atlas confusing.
@@ -32,12 +37,13 @@ Therefore the exporter must create a separate guide per material slot. A future 
 
 ## What this proves — and does not prove
 
-It proves the supplied DAE has multiple overlapping material-specific UV layouts and that its UV topology is fragmented into multiple islands. It does not prove that the UV is unsuitable for photo projection, nor that the seven material groups correspond one-to-one with skin anatomy. A rendered 3D inspection and a comparison with the original material images are still required.
+It proves the supplied DAE has multiple material-specific UV layouts, a 103-joint skin controller, and fragmented UV topology. It does not prove that the UV is unsuitable for photo projection, that the 103 joints match every current SL viewer skeleton definition, or that the seven material groups correspond one-to-one with anatomy. A rendered 3D inspection, bind-pose comparison and review of the original texture image are still required.
 
 ## Next engineering step
 
 1. Export per-material UV guides.
-2. Import the DAE in Blender and render a front/back/side material-ID preview.
-3. Identify which material slots are actual skin versus clothing/underwear or other surfaces.
-4. Build reviewed semantic masks only for confirmed skin regions.
-5. Test photo projection and seam repair before designing a replacement UV.
+2. Recover or locate the referenced `Ruth2v4_skin_basecolor.png` and render a front/back/side material-ID preview in Blender.
+3. Obtain the clean Ruth2 v4 base-body source (not only the textured DAE) and compare its material slots and UVs.
+4. Verify the 103-joint skin controller against the target SL Bento skeleton and bind pose.
+5. Build reviewed semantic masks only for confirmed skin regions.
+6. Test photo projection and seam repair before designing a replacement UV.
