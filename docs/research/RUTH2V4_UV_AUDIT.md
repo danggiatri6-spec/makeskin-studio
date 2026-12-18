@@ -23,11 +23,11 @@ The user's previously supplied Library asset `Ruth2v4_skin_textured.dae` was par
 | mat_neck | 100 | 2 | U 0.179–0.835, V 0.945–0.993 |
 | mat_tank | 3,694 | 2 | U 0.019–0.980, V 0.376–0.975 |
 
-Bounds are reported from UV coordinates, not from semantic body-part recognition. Material names are preserved as source labels and have not been reinterpreted as definitive anatomy.
+Bounds are reported from UV coordinates, not from semantic body-part recognition. Material names are preserved as source labels. The DAE's vertical coordinate ranges support a first-pass anatomical interpretation: head 1.623–1.858, neck 1.591–1.631, hands 1.494–1.547, sleeves/arms 1.465–1.592, tank/upper torso 1.141–1.605, shorts/pelvis-upper legs 0.759–1.161, stockings/lower legs 0.144–0.773. These ranges are useful hints, not a substitute for a 3D visual review.
 
 ## Material / skin texture resolution
 
-The Collada material graph shows that `mat_head`, `mat_neck` and `mat_hands` sample the same external image, `Ruth2v4_skin_basecolor.png`. The other four slots (`mat_tank`, `mat_sleeves`, `mat_shorts`, `mat_stockings`) use flat diffuse colors in this DAE, not the shared skin image. The referenced PNG is external to the DAE and was not embedded in the supplied file. This means the supplied DAE is a weighted avatar with skin plus colored clothing/underwear-like material regions, not a clean all-skin texture atlas. A clean base-body source is still needed before treating torso, arms and legs as skin-paint targets.
+The Collada material graph shows that `mat_head`, `mat_neck` and `mat_hands` sample the same external image, `Ruth2v4_skin_basecolor.png`. The other four slots (`mat_tank`, `mat_sleeves`, `mat_shorts`, `mat_stockings`) use flat diffuse colors in this DAE, not the shared skin image. The referenced PNG is external to the DAE and was not embedded in the supplied file. This means the supplied DAE is a weighted avatar with skin plus colored clothing/underwear-like material regions, not a clean all-skin texture atlas. The geometry is a single Ruth2v4 mesh with seven material regions, not seven separate mesh objects. The torso, arms, pelvis and leg surfaces already have UV coordinates, but are currently assigned flat-color material regions named like clothing. This is promising: a skin workflow may be able to replace those material colors with generated skin textures without changing geometry or weights. We must first confirm in a 3D preview whether these are merely material zones on the body surface or include geometry-specific clothing details.
 
 ## Important finding
 
